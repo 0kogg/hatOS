@@ -158,5 +158,10 @@ fun main() {
     check("mail" !in state.pinnedApps && state.pageTwoApps.first() == "mail")
     state.moveAppToPage("mail", 0, 0)
     check(state.pinnedApps.first() == "mail" && "mail" !in state.pageTwoApps)
+    // Section B2.11 & B3 token checks
+    check(WidgetPickerTokens.sheetHandleWidth == 32.dp && WidgetPickerTokens.sheetHandleHeight == 4.dp)
+    check(AllAppsTokens.OPEN_DURATION_MS == 600 && AllAppsTokens.CLOSE_DURATION_MS == 300)
+    check(AllAppsTokens.headerPillHeight == 48.dp && AllAppsTokens.privateSpaceHeaderHeight == 72.dp)
+    check(AllAppsTokens.fastScrollPopupWidth == 75.dp && AllAppsTokens.fastScrollPopupHeight == 62.dp)
     println("Launcher profile and navigation verification passed")
 }

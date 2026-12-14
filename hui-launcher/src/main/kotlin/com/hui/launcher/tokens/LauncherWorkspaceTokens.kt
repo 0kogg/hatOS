@@ -266,3 +266,73 @@ object EditModeTokens {
     val minNextPageVisible = 48.dp
     val hotseatTopMargin = 76.dp
 }
+
+/**
+ * Widget picker sheet & widget resize frame tokens.
+ * Sources:
+ * - packages/apps/Launcher3/res/values/dimens.xml, styles.xml
+ */
+object WidgetPickerTokens {
+    val resizeFrameBackgroundPadding = 24.dp
+    val resizeFrameTouchTargetSize = 48.dp
+    val resizeFrameMargin = 23.dp
+    val sheetHandleWidth = 32.dp
+    val sheetHandleHeight = 4.dp
+    val sheetHandleCornerRadius = 2.dp
+    val sheetHandleMargin = 16.dp
+    val sheetCornerRadius = 28.dp
+    const val SEARCH_BAR_FONT_SIZE_SP = 20f
+    const val HEADER_APP_TITLE_SIZE_SP = 16f
+    const val HEADER_APP_SUBTITLE_SIZE_SP = 14f
+    const val DESCRIPTION_FONT_SIZE_SP = 12f
+}
+
+/**
+ * All Apps container, search pill, tabs, divider, Private Space & FastScroller tokens.
+ * Sources:
+ * - packages/apps/Launcher3/res/values/dimens.xml, config.xml, styles.xml
+ * - packages/apps/Launcher3/res/layout/{all_apps_fast_scroller.xml, all_apps_personal_work_tabs.xml,
+ *   floating_search_bar.xml, private_space_header.xml, search_container_all_apps.xml}
+ */
+object AllAppsTokens {
+    const val OPEN_DURATION_MS = 600
+    const val CLOSE_DURATION_MS = 300
+    const val BOTTOM_SHEET_OPEN_DURATION_MS = 267
+    const val BOTTOM_SHEET_CLOSE_DURATION_MS = 267
+
+    val searchBarFieldHeight = 48.dp
+    val searchBarBottomPadding = 16.dp
+    val floatingSearchMarginHoriz = 12.dp
+    val headerPillHeight = 48.dp
+    val headerPillCornerRadius = 12.dp
+    val tabsButtonHorizPadding = 4.dp
+    val tabsMarginTop = 8.dp
+    val headerBottomPadding = 14.dp
+    val dividerHeight = 2.dp
+    val dividerWidth = 128.dp
+    val dividerMarginVertical = 8.dp
+    val predictedIconVerticalPadding = 8.dp
+    val emptySearchTopOffset = 40.dp
+
+    val resultGroupRadius = 20.dp
+    val resultItemRadius = 4.dp
+    val resultDecoratorPadding = 2.dp
+
+    val fastScrollWidth = 44.dp
+    val fastScrollTrackMinWidth = 6.dp
+    val fastScrollTrackMaxWidth = 8.dp
+    val fastScrollThumbHeight = 52.dp
+    val fastScrollPopupWidth = 75.dp
+    val fastScrollPopupHeight = 62.dp
+    val fastScrollPopupPadding = 13.dp
+    val fastScrollPopupMargin = 19.dp
+    const val FASTSCROLL_POPUP_TEXT_DP = 32f
+    const val FASTSCROLL_LIST_LETTER_SP = 14f
+
+    val privateSpaceHeaderHeight = 72.dp
+    val privateSpaceHeaderMargin = 16.dp
+    val privateSpaceLockCornerRadius = 20.dp
+    val privateSpaceLockIconSize = 20.dp
+    val privateSpaceButtonHeight = 40.dp
+}
+

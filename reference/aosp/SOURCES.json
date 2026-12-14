@@ -414,5 +414,101 @@
         "target":  "reference/aosp/launcher3/SpringLoadedState.java",
         "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/states/SpringLoadedState.java",
         "sha256":  "a95d6dd9128791999ba5d8f5f631d5948a5ea860bd3919fb0a311a0eb955fc1b"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/all_apps_personal_work_tabs.xml",
+        "target":  "reference/aosp/launcher3/all_apps_personal_work_tabs.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/all_apps_personal_work_tabs.xml",
+        "sha256":  "86aff6487f35a2f4c59480e5d1ebdb0e512d2073e9455da711780ad5f5e4e73b"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/views/RecyclerViewFastScroller.java",
+        "target":  "reference/aosp/launcher3/RecyclerViewFastScroller.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/views/RecyclerViewFastScroller.java",
+        "sha256":  "6ca9c7f5588e33ac2d0f691ba1a84be099af9cd6339820081a16052a50e23466"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/app_widget_resize_frame_compose.xml",
+        "target":  "reference/aosp/launcher3/app_widget_resize_frame_compose.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/app_widget_resize_frame_compose.xml",
+        "sha256":  "a4056bd472011e13bcc381ab0d7fc54d3eacd6c12fbdd40cc289e81a4ff9cd33"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/widget_picker_activity.xml",
+        "target":  "reference/aosp/launcher3/widget_picker_activity.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/widget_picker_activity.xml",
+        "sha256":  "bd995e85665a387d4f34597ae9b7cdfe19af41fd8d982dc854130cedf4628521"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/search_container_all_apps.xml",
+        "target":  "reference/aosp/launcher3/search_container_all_apps.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/search_container_all_apps.xml",
+        "sha256":  "ed270a8264a7278b0b2f23183d3ea0204a76fb2c616fd72566e9a0dd988377df"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/all_apps_bottom_sheet_background.xml",
+        "target":  "reference/aosp/launcher3/all_apps_bottom_sheet_background.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/all_apps_bottom_sheet_background.xml",
+        "sha256":  "3207cb502d051f433998601d651c696f442ca74acbdf819a606bdcc318d9a3ea"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/floating_search_bar.xml",
+        "target":  "reference/aosp/launcher3/floating_search_bar.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/floating_search_bar.xml",
+        "sha256":  "9d1a07140493c97d644a150777c0aae250fe2b76e32e4c685ceac0896db25b08"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/all_apps_fast_scroller.xml",
+        "target":  "reference/aosp/launcher3/all_apps_fast_scroller.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/all_apps_fast_scroller.xml",
+        "sha256":  "c04429deb9b10799f31403b444f5b1e09d78b4e9bbee73588cd9adcb1caf7e2c"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/all_apps_empty_search.xml",
+        "target":  "reference/aosp/launcher3/all_apps_empty_search.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/all_apps_empty_search.xml",
+        "sha256":  "44262211eac78b1a9d76296585c5eba7978acbf102c72b9afa86826212e31d25"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/all_apps.xml",
+        "target":  "reference/aosp/launcher3/all_apps.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/all_apps.xml",
+        "sha256":  "23ddee7a3f0f05e96c2de590f7f02bf8862e9db1956225b67c550367d91526ac"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/allapps/WorkProfileManager.java",
+        "target":  "reference/aosp/launcher3/WorkProfileManager.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/allapps/WorkProfileManager.java",
+        "sha256":  "b4684008a1ef294c4f032ab38f56c8ecffcce9b5f9122384b1b88d3014579109"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/layout/private_space_header.xml",
+        "target":  "reference/aosp/launcher3/private_space_header.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/private_space_header.xml",
+        "sha256":  "ec36fc6e1e001770556cadfb4b20c4238551f677e4cfe0b256885e2a59ddaf54"
     }
 ]

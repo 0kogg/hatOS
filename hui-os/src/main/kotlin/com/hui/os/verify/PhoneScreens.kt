@@ -173,7 +173,16 @@ fun verifyPhoneScreens(outDir: File) {
         check("phone" in editing.launcher.pinnedApps && editing.launcher.shortcutsFor == null) {
             "PopupContainerWithArrow 'Add to Home screen' action failed (pt=$addPt page=${editing.launcher.page} pins=${editing.launcher.pinnedApps} sc=${editing.launcher.shortcutsFor})"
         }
-        println("PASS phone touch: workspace reorder, folder move, restore, removal, page dots & popup shortcuts")
+        editing.launcher.show(LauncherSurface.ALL_APPS); frame()
+        tap("Work")
+        check(editing.launcher.appProfile == com.hui.launcher.AppProfile.WORK) { "Work tab selection failed" }
+        tap("Private space")
+        check(editing.launcher.appProfile == com.hui.launcher.AppProfile.PRIVATE && !editing.launcher.privateSpaceOpen)
+        tap("Show apps")
+        check(editing.launcher.privateSpaceOpen) { "Private space unlock failed" }
+        tap("Personal")
+        check(editing.launcher.appProfile == com.hui.launcher.AppProfile.PERSONAL && !editing.launcher.privateSpaceOpen)
+        println("PASS phone touch: workspace reorder, folder move, restore, removal, page dots, popup shortcuts & All Apps profiles")
     }
     capture("C01_lock_notifications", phone(true))
     capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })

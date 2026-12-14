@@ -5,6 +5,8 @@ package com.hui.launcher.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -71,6 +73,7 @@ import com.hui.tokens.HuiPlatformTheme
 import com.hui.tokens.dimen.UiConfiguration
 import com.hui.tokens.effects.aospSurfaceBlur
 import com.hui.tokens.type.HuiSymbol
+import com.hui.tokens.motion.AospInterpolators
 import com.hui.tokens.motion.HuiMotionTokens
 import com.hui.tokens.motion.LocalAnimScale
 import kotlinx.coroutines.launch
@@ -139,8 +142,19 @@ fun LauncherScreen(
                         isRtl = config.isRtl,
                     )
                     AnimatedContent(state.surface, transitionSpec = {
-                        fadeIn(HuiMotionTokens.aospTween(200, animScale = animationScale)) togetherWith
-                            fadeOut(HuiMotionTokens.aospTween(150, animScale = animationScale))
+                        when {
+                            targetState == LauncherSurface.ALL_APPS ->
+                                (slideInVertically(HuiMotionTokens.aospTween(AllAppsTokens.OPEN_DURATION_MS, AospInterpolators.Emphasized, animScale = animationScale)) { it / 2 } +
+                                    fadeIn(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, AospInterpolators.Emphasized, animScale = animationScale))) togetherWith
+                                    fadeOut(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, animScale = animationScale))
+                            initialState == LauncherSurface.ALL_APPS ->
+                                fadeIn(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, animScale = animationScale)) togetherWith
+                                    (slideOutVertically(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, AospInterpolators.EmphasizedAccelerate, animScale = animationScale)) { it / 2 } +
+                                        fadeOut(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, animScale = animationScale)))
+                            else ->
+                                fadeIn(HuiMotionTokens.aospTween(200, animScale = animationScale)) togetherWith
+                                    fadeOut(HuiMotionTokens.aospTween(150, animScale = animationScale))
+                        }
                     }, label = "launcher surface") { surface ->
                         when (surface) {
                             LauncherSurface.HOME -> Workspace(
@@ -150,7 +164,7 @@ fun LauncherScreen(
                                 onPageProgress = { pageProgress = it },
                                 onAnchorPositioned = { key, rect -> anchorRects[key] = rect },
                             )
-                            LauncherSurface.ALL_APPS -> AllApps(state, profile)
+                            LauncherSurface.ALL_APPS -> AllAppsDrawer(state, profile)
                             LauncherSurface.OVERVIEW -> Overview(state, appContent, taskText)
                             LauncherSurface.APP -> {
                                 val app = state.activeApp
@@ -162,7 +176,12 @@ fun LauncherScreen(
                             LauncherSurface.SPLIT -> state.splitPair?.let { SplitWorkspace(state, it, appContent, config.gestureNav) }
                         }
                     }
-                    if (showStatusBar) StatusBar(state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW)
+                    if (showStatusBar) StatusBar(
+                        state.surface == LauncherSurface.HOME ||
+                            state.surface == LauncherSurface.OVERVIEW ||
+                            state.surface == LauncherSurface.ALL_APPS ||
+                            state.surface == LauncherSurface.WIDGETS,
+                    )
                     NavigationBar(state, config.gestureNav, onBack)
                 }
                 if (state.folderOpen) OpenFolderPopup(state, profile)
@@ -555,138 +574,6 @@ private fun WorkspacePin(
         interactive = !state.editingWorkspace,
         onAnchorPositioned = onAnchorPositioned,
     )
-}
-
-@Composable
-private fun SearchPill(query: String, onClick: () -> Unit, modifier: Modifier = Modifier, onQuery: ((String) -> Unit)? = null) {
-    Surface(modifier.clip(CircleShape).clickable(onClick = onClick), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = CircleShape) {
-        Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            HuiSymbol("search", size = 25.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (onQuery == null) Spacer(Modifier.weight(1f)) else BasicTextField(query, onQuery,
-                Modifier.weight(1f).padding(horizontal = 12.dp).semantics { contentDescription = "Search apps" }, singleLine = true,
-                textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp),
-                decorationBox = { inner -> Box { if (query.isEmpty()) Text("Search apps", color = MaterialTheme.colorScheme.onSurfaceVariant); inner() } })
-            if (query.isNotEmpty() && onQuery != null) IconButton(onClick = { onQuery("") }) { HuiSymbol("close") }
-            else HuiSymbol("mic", size = 22.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun AllApps(state: LauncherState, profile: LauncherProfile) {
-    val density = LocalDensity.current
-    fun dp(px: Int) = with(density) { px.toDp() }
-    val groups = state.filteredApps.groupBy { it.label.first().uppercaseChar() }
-    val searching = state.query.isNotBlank()
-    val grid = key(state.appProfile) { rememberLazyGridState() }
-    val scope = rememberCoroutineScope()
-    val sectionPositions = buildMap {
-        var item = 0
-        for ((letter, apps) in groups) {
-            put(letter, item)
-            item += apps.size + 1
-        }
-    }
-    LaunchedEffect(grid, state.query) { grid.scrollToItem(0) }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(top = 48.dp, bottom = 32.dp)) {
-            Box(Modifier.pointerInput(state) {
-                var drag = 0f
-                detectVerticalDragGestures(onDragStart = { drag = 0f }, onVerticalDrag = { change, amount -> drag += amount; change.consume() },
-                    onDragEnd = { if (drag > 48.dp.toPx()) state.home() })
-            }.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                SearchPill(state.query, {}, Modifier.fillMaxWidth().height(52.dp), onQuery = { state.query = it })
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(AppProfile.PERSONAL to "Personal", AppProfile.WORK to "Work").forEach { (appProfile, label) ->
-                    FilterChip(state.appProfile == appProfile, { state.selectAppProfile(appProfile) }, label = { Text(label) })
-                    Spacer(Modifier.width(8.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { state.selectAppProfile(AppProfile.PRIVATE) },
-                    modifier = Modifier.semantics { contentDescription = "Private space" }) { HuiSymbol("lock") }
-            }
-            if (state.appProfile == AppProfile.PRIVATE) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Private space preview", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = state::togglePrivateSpace) { Text(if (state.privateSpaceOpen) "Hide apps" else "Show apps") }
-                }
-            }
-            if (groups.isEmpty()) {
-                val message = if (state.appProfile == AppProfile.PRIVATE && !state.privateSpaceOpen) "Private apps are hidden" else "No apps found"
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                return@Column
-            }
-            Box(Modifier.fillMaxSize()) {
-                val indexed = !searching && sectionPositions.size > 1
-                val suggestions = !searching && state.appProfile == AppProfile.PERSONAL && state.suggestions
-                LazyVerticalGrid(GridCells.Fixed(profile.columns), Modifier.fillMaxSize(), state = grid,
-                    contentPadding = PaddingValues(start = dp(profile.allAppsMetrics.padding.left + profile.insets.left),
-                        end = if (indexed) maxOf(38.dp, dp(profile.allAppsMetrics.padding.right + profile.insets.right)) else dp(profile.allAppsMetrics.padding.right + profile.insets.right),
-                        top = 8.dp, bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(dp(profile.allAppsMetrics.gutterX)),
-                    verticalArrangement = Arrangement.spacedBy(dp(profile.allAppsMetrics.gutterY))) {
-                    if (suggestions) item(key = "suggestions", span = { GridItemSpan(maxLineSpan) }) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            listOf("phone", "messages", "photos", "settings").forEach {
-                                AppCell(LauncherApps.get(it), state, Modifier.weight(1f).height(84.dp),
-                                    labelColor = MaterialTheme.colorScheme.onSurface, iconSize = 44.dp)
-                            }
-                        }
-                    }
-                    if (searching) item(key = "results", span = { GridItemSpan(maxLineSpan) }) {
-                        Text("Apps", style = MaterialTheme.typography.titleSmall)
-                    }
-                    for ((letter, apps) in groups) {
-                        if (!searching) item(key = "section-$letter", span = { GridItemSpan(maxLineSpan) }) {
-                            Text(letter.toString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
-                        }
-                        items(apps, key = { it.id }) { app ->
-                            AppCell(app, state, Modifier.fillMaxWidth().heightIn(min = 76.dp),
-                                labelColor = MaterialTheme.colorScheme.onSurface, iconSize = dp(profile.allAppsMetrics.iconSizePx))
-                        }
-                    }
-                }
-                if (indexed) {
-                    AlphabetIndex(sectionPositions.keys.toList(), Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { letter ->
-                        scope.launch { grid.scrollToItem(sectionPositions.getValue(letter) + if (suggestions) 1 else 0) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AlphabetIndex(letters: List<Char>, modifier: Modifier, onJump: (Char) -> Unit) {
-    var draggingLetter by remember { mutableStateOf<Char?>(null) }
-    val jump by rememberUpdatedState(onJump)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        draggingLetter?.let { letter ->
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                Text(letter.toString(), Modifier.padding(14.dp), style = MaterialTheme.typography.titleLarge)
-            }
-        }
-        Column(Modifier.width(30.dp).heightIn(max = 340.dp).pointerInput(letters) {
-            fun select(y: Float) {
-                val letter = letters[(y / size.height * letters.size).toInt().coerceIn(0, letters.lastIndex)]
-                if (draggingLetter != letter) { draggingLetter = letter; jump(letter) }
-            }
-            detectVerticalDragGestures(onDragStart = { select(it.y) },
-                onDragEnd = { draggingLetter = null }, onDragCancel = { draggingLetter = null },
-                onVerticalDrag = { change, _ -> select(change.position.y); change.consume() })
-        }, horizontalAlignment = Alignment.CenterHorizontally) {
-            letters.forEach { letter ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 14.dp).weight(1f)
-                    .semantics { contentDescription = "Jump to $letter" }.clickable { jump(letter) },
-                    contentAlignment = Alignment.Center) {
-                    Text(letter.toString(), fontSize = 11.sp, maxLines = 1, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
 }
 
 @Composable
