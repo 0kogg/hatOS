@@ -101,6 +101,10 @@ class SystemUiState(
         PhoneNotification("message-1", "messages", "Messages", "chat_bubble", "Alex", "Are we still meeting at 6?", NotificationKind.MESSAGE),
         PhoneNotification("calendar-1", "calendar", "Calendar", "calendar_month", "Design review", "Today · 10:00–10:30"),
     )
+    var headsUp by mutableStateOf<PhoneNotification?>(null)
+        private set
+    private var headsUpUntil = 0L
+    private val snoozed = mutableMapOf<String, Pair<PhoneNotification, Long>>()
     val effectiveAnimationScale get() = if (removeAnimations) 0f else animationScale
 
     fun openShade(panel: ShadePanel) { shadePanel = panel; shadeProgress = 1f; editingTiles = false }
@@ -114,6 +118,7 @@ class SystemUiState(
         if (shadeProgress == 0f) { editingTiles = false; detailTile = null }
     }
     fun closeShade() { shadeProgress = 0f; editingTiles = false; detailTile = null }
+    fun hideHeadsUp() { headsUp = null }
     fun lock(sleep: Boolean = false) {
         locked = true; awake = !sleep; bouncer = false; credentialInput = ""; credentialError = null
         closeShade(); powerMenu = false; volumePanel = false
@@ -123,6 +128,21 @@ class SystemUiState(
         if (securityMode == SecurityMode.SWIPE) unlock() else { bouncer = true; credentialInput = ""; credentialError = null }
     }
     private fun unlock() { locked = false; awake = true; bouncer = false; credentialInput = ""; credentialError = null; failedAttempts = 0; lockoutUntil = 0L }
+    fun addPatternPoint(point: Int) {
+        if (point !in 1..9 || securityMode != SecurityMode.PATTERN) return
+        val points = credentialInput.split('-').mapNotNull(String::toIntOrNull).toMutableList()
+        if (point in points) return
+        points.lastOrNull()?.let { previous ->
+            val x = (previous - 1) % 3 + (point - 1) % 3
+            val y = (previous - 1) / 3 + (point - 1) / 3
+            if (x % 2 == 0 && y % 2 == 0) {
+                val middle = y / 2 * 3 + x / 2 + 1
+                if (middle !in points) points.add(middle)
+            }
+        }
+        points.add(point)
+        credentialInput = points.joinToString("-")
+    }
     fun submitCredential(nowMillis: Long = System.nanoTime() / 1_000_000): Boolean {
         if (nowMillis < lockoutUntil) { credentialError = "Try again in ${((lockoutUntil - nowMillis) / 1000) + 1} seconds"; return false }
         val expected = when (securityMode) { SecurityMode.PIN -> "1234"; SecurityMode.PATTERN -> "1-2-3-6-9"; SecurityMode.PASSWORD -> "android"; SecurityMode.SWIPE -> "" }
@@ -163,7 +183,40 @@ class SystemUiState(
         val to = (from + delta).coerceIn(0, tiles.lastIndex)
         if (from != to) { tiles.removeAt(from); tiles.add(to, id) }
     }
-    fun dismissNotification(id: String) { notifications.removeAll { it.id == id && !it.ongoing } }
-    fun clearNotifications() { notifications.removeAll { !it.ongoing } }
+    fun postNotification(notification: PhoneNotification, now: Long = System.nanoTime() / 1_000_000) {
+        notifications.removeAll { it.id == notification.id }
+        val deferred = snoozed[notification.id]
+        if (deferred != null && now < deferred.second) {
+            snoozed[notification.id] = notification to deferred.second
+            return
+        }
+        snoozed.remove(notification.id)
+        notifications.add(0, notification)
+        if (!notification.silent && !dnd) {
+            headsUp = notification
+            headsUpUntil = now + 5_000
+        }
+    }
+
+    fun snoozeNotification(id: String, now: Long = System.nanoTime() / 1_000_000) {
+        val notification = notifications.firstOrNull { it.id == id && !it.ongoing } ?: return
+        snoozed[id] = notification to (now + 60_000)
+        dismissNotification(id)
+    }
+
+    fun tickNotifications(now: Long = System.nanoTime() / 1_000_000) {
+        if (headsUp != null && now >= headsUpUntil) headsUp = null
+        val due = snoozed.values.filter { it.second <= now }.map { it.first }
+        for (notification in due) postNotification(notification, now)
+    }
+
+    fun dismissNotification(id: String) {
+        notifications.removeAll { it.id == id && !it.ongoing }
+        if (headsUp?.id == id) headsUp = null
+    }
+    fun clearNotifications() {
+        notifications.removeAll { !it.ongoing }
+        headsUp = null
+    }
     fun tapBuild() { buildTaps++; if (buildTaps >= 7) { developerOptions = true; toast = "Developer options enabled" } }
 }

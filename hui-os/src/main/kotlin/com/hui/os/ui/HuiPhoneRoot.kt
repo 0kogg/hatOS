@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +43,7 @@ class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked:
     val system = SystemUiState(launcher.darkThemeState, initiallyLocked)
     val settings = SettingsState()
     val apps = AppsState { notice ->
-        system.notifications.removeAll { it.id == notice.id }
-        system.notifications.add(0, PhoneNotification(notice.id, notice.appId, notice.appId.replaceFirstChar { it.uppercase() },
+        system.postNotification(PhoneNotification(notice.id, notice.appId, notice.appId.replaceFirstChar { it.uppercase() },
             if (notice.appId == "messages") "chat_bubble" else "notifications", notice.title, notice.text,
             if (notice.appId == "messages") NotificationKind.MESSAGE else NotificationKind.BIG_TEXT))
     }
@@ -80,7 +81,13 @@ class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked:
     fun openApp(id: String) {
         if (system.locked) { system.requestUnlock(); return }
         system.closeShade()
+        system.hideHeadsUp()
         launcher.launch(id)
+    }
+
+    fun simulateIncomingCall() {
+        val contact = apps.contacts.firstOrNull() ?: return
+        if (apps.receiveCall(contact.number) && !system.dnd) system.wake()
     }
 }
 
@@ -92,7 +99,7 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
     val effectiveConfig = config.copy(isNightMode = system.darkTheme || config.isNightMode, gestureNav = system.gestureNavigation,
         isRtl = system.rtl || config.isRtl)
     val seed = if (state.launcher.wallpaper == 0) Color(0xFF627DAB) else Color(0xFF697D5B)
-    LaunchedEffect(state) { while (true) { state.apps.tick(); state.updateClock(); delay(100) } }
+    LaunchedEffect(state) { while (true) { state.apps.tick(); system.tickNotifications(); state.updateClock(); delay(100) } }
     CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides if (effectiveConfig.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         HuiPlatformTheme(effectiveConfig, seedColor = seed, animationScale = system.effectiveAnimationScale, contrastLevel = if (system.highContrast) .7 else 0.0) {
             var pointer by remember { mutableStateOf(Offset.Zero) }
@@ -102,6 +109,7 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                     Key.F2 -> { system.lock(); true }
                     Key.F3 -> { system.powerMenu = true; true }
                     Key.F4 -> { system.volumePanel = true; true }
+                    Key.F6 -> { state.simulateIncomingCall(); true }
                     else -> false
                 }
             }.pointerInput(system.pointerLocation) {
@@ -123,6 +131,16 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                     onOpenApp = { state.openApp(it) }, onSettings = { state.openApp("settings") }, onReply = { notification, text ->
                         if (state.apps.replyToNotification(notification.id, text)) system.dismissNotification(notification.id)
                     })
+                val call = state.apps.call
+                if (system.awake && call != null && call.incoming && !system.bouncer && (!call.connected || system.locked)) {
+                    val answer = {
+                        if (state.apps.answerCall() && !system.locked) state.openApp("phone")
+                    }
+                    IncomingCall(state.apps.callerName(call.number), call.connected, system.locked, answer, state.apps::endCall) {
+                        system.requestUnlock()
+                        if (!system.locked) state.openApp("phone")
+                    }
+                }
                 if (system.brightness < .5f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (.5f - system.brightness) * .5f)))
                 if (system.gestureNavigation) {
                     BackEdge(true) { state.back() }
@@ -145,6 +163,30 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                     LaunchedEffect(message) { delay(2500); system.toast = null }
                     Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp, start = 24.dp, end = 24.dp), shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.inverseSurface) { Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.inverseOnSurface) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IncomingCall(caller: String, connected: Boolean, locked: Boolean, answer: () -> Unit,
+    end: () -> Unit, unlock: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = if (locked) Alignment.Center else Alignment.TopCenter) {
+        Surface(
+            if (locked) Modifier.fillMaxSize() else Modifier.widthIn(max = 520.dp).padding(horizontal = 12.dp, vertical = 42.dp),
+            shape = if (locked) androidx.compose.ui.graphics.RectangleShape else MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            val arrangement = if (locked) Arrangement.spacedBy(24.dp, Alignment.CenterVertically) else Arrangement.spacedBy(8.dp)
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = arrangement) {
+                HuiSymbol("call", size = if (locked) 52.dp else 24.dp, tint = MaterialTheme.colorScheme.primary)
+                Text(caller, style = if (locked) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge)
+                Text(if (connected) "Preview call connected" else "Incoming preview call")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = end) { Text(if (connected) "End call" else "Decline") }
+                    if (!connected) Button(onClick = answer) { Text("Answer") }
+                    else if (locked) Button(onClick = unlock) { Text("Unlock") }
                 }
             }
         }

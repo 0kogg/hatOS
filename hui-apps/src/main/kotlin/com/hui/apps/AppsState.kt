@@ -7,12 +7,15 @@ import java.time.LocalDate
 
 data class AppNotice(val id: String, val appId: String, val title: String, val text: String)
 data class Contact(val id: String, val name: String, val number: String, val favorite: Boolean = false)
-data class Message(val text: String, val fromMe: Boolean, val time: String = "9:41")
+data class Message(val text: String, val fromMe: Boolean, val time: String = "9:41",
+    val attachment: PreviewPhoto? = null, val reaction: String? = null)
 data class Conversation(val id: String, val name: String, val number: String, val messages: List<Message>)
-data class CallEntry(val number: String, val label: String)
-data class PreviewCall(val number: String, val connected: Boolean = false, val muted: Boolean = false, val speaker: Boolean = false)
+data class CallEntry(val number: String, val label: String, val outcome: String = "Outgoing")
+data class PreviewCall(val number: String, val connected: Boolean = false, val muted: Boolean = false,
+    val speaker: Boolean = false, val incoming: Boolean = false)
 data class Alarm(val id: Int, val hour: Int, val minute: Int, val enabled: Boolean = true, val label: String = "Alarm")
-data class PreviewPhoto(val id: Int, val title: String, val palette: Int)
+data class PreviewPhoto(val id: Int, val title: String, val palette: Int,
+    val zoom: Float = 1f, val mirrored: Boolean = false, val aspectRatio: Float = 3f / 4f)
 
 class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     val contacts = mutableStateListOf(Contact("alex", "Alex Morgan", "+1 555 0101", true), Contact("sam", "Sam Rivera", "+1 555 0102", true), Contact("taylor", "Taylor Chen", "+1 555 0103"))
@@ -22,10 +25,13 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     )
     var conversationId by mutableStateOf<String?>(null)
     var messageDraft by mutableStateOf("")
+    var messageAttachment by mutableStateOf<PreviewPhoto?>(null)
+    var messageSearch by mutableStateOf("")
     var newRecipient by mutableStateOf("")
     var composing by mutableStateOf(false)
     var dialedNumber by mutableStateOf("")
     var call by mutableStateOf<PreviewCall?>(null)
+    private var ringingUntil = 0L
     val callHistory = mutableStateListOf<CallEntry>()
     var phoneTab by mutableStateOf("Keypad")
     var clockTab by mutableStateOf("Alarm")
@@ -52,6 +58,13 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     var cameraZoom by mutableStateOf(1f)
     var cameraFlash by mutableStateOf(false)
     var cameraFront by mutableStateOf(false)
+    var cameraRatio by mutableStateOf("4:3")
+    var cameraGrid by mutableStateOf(false)
+    var cameraTimerSeconds by mutableStateOf(0)
+    var cameraCountdown by mutableStateOf(0)
+        private set
+    private var cameraDeadline = 0L
+    val cameraAspectRatio get() = when (cameraRatio) { "16:9" -> 9f / 16f; "1:1" -> 1f; else -> 3f / 4f }
     var recording by mutableStateOf(false)
     val photos = mutableStateListOf(PreviewPhoto(1, "Morning light", 0), PreviewPhoto(2, "Quiet coast", 1), PreviewPhoto(3, "Blue hour", 2))
     var selectedPhoto by mutableStateOf<Int?>(null)
@@ -61,7 +74,21 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     val calculator = CalculatorState()
     private var nextId = 10
 
-    fun openConversation(id: String) { require(conversations.any { it.id == id }); conversationId = id; composing = false; messageDraft = "" }
+    val matchingConversations: List<Conversation> get() {
+        val query = messageSearch.trim()
+        return conversations.filter { thread ->
+            thread.name.contains(query, ignoreCase = true) || thread.number.contains(query) ||
+                thread.messages.any { it.text.contains(query, ignoreCase = true) || it.attachment?.title?.contains(query, ignoreCase = true) == true }
+        }
+    }
+
+    fun openConversation(id: String) {
+        require(conversations.any { it.id == id })
+        conversationId = id
+        composing = false
+        messageDraft = ""
+        messageAttachment = null
+    }
     fun composeTo(number: String): Boolean {
         val cleaned = number.trim(); if (cleaned.isEmpty()) return false
         val existing = conversations.firstOrNull { it.number == cleaned || it.name.equals(cleaned, true) }
@@ -71,10 +98,22 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     }
     fun sendMessage(): Boolean {
         val id = conversationId ?: return false
-        val text = messageDraft.trim(); if (text.isEmpty()) return false
+        val text = messageDraft.trim(); if (text.isEmpty() && messageAttachment == null) return false
         val index = conversations.indexOfFirst { it.id == id }; if (index < 0) return false
-        conversations[index] = conversations[index].copy(messages = conversations[index].messages + Message(text, true))
-        messageDraft = ""; return true
+        conversations[index] = conversations[index].copy(messages = conversations[index].messages +
+            Message(text, true, attachment = messageAttachment))
+        messageDraft = ""
+        messageAttachment = null
+        return true
+    }
+
+    fun reactToMessage(threadId: String, index: Int, reaction: String) {
+        val threadIndex = conversations.indexOfFirst { it.id == threadId }
+        val thread = conversations.getOrNull(threadIndex) ?: return
+        val message = thread.messages.getOrNull(index) ?: return
+        val messages = thread.messages.toMutableList()
+        messages[index] = message.copy(reaction = reaction.takeUnless { it == message.reaction })
+        conversations[threadIndex] = thread.copy(messages = messages)
     }
     fun receiveMessage(id: String, text: String) {
         val index = conversations.indexOfFirst { it.id == id }; require(index >= 0)
@@ -90,10 +129,35 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
         return true
     }
     fun placeCall(number: String = dialedNumber): Boolean {
-        if (number.none { it.isDigit() }) return false
+        if (call != null || number.none { it.isDigit() }) return false
         call = PreviewCall(number); return true
     }
-    fun endCall() { call?.let { callHistory.add(0, CallEntry(it.number, contacts.firstOrNull { c -> c.number == it.number }?.name ?: it.number)) }; call = null }
+    fun callerName(number: String) = contacts.firstOrNull { it.number == number }?.name ?: number
+
+    fun receiveCall(number: String, now: Long = System.nanoTime() / 1_000_000): Boolean {
+        if (call != null || number.none { it.isDigit() }) return false
+        ringingUntil = now + 30_000
+        call = PreviewCall(number, incoming = true)
+        return true
+    }
+
+    fun answerCall(): Boolean {
+        val ringing = call?.takeIf { it.incoming && !it.connected } ?: return false
+        call = ringing.copy(connected = true)
+        return true
+    }
+
+    fun endCall() {
+        val active = call ?: return
+        finishCall(if (!active.incoming) "Outgoing" else if (active.connected) "Incoming" else "Declined")
+    }
+
+    private fun finishCall(outcome: String) {
+        val active = call ?: return
+        callHistory.add(0, CallEntry(active.number, callerName(active.number), outcome))
+        call = null
+        if (outcome == "Missed") notify(AppNotice("missed-call-${nextId++}", "phone", "Missed call", callerName(active.number)))
+    }
     fun addAlarm(): Boolean {
         val hour = alarmHour.toIntOrNull() ?: return false
         val minute = alarmMinute.toIntOrNull() ?: return false
@@ -111,6 +175,11 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     }
     fun cancelTimer() { timerRunning = false; timerRemaining = 0 }
     fun tick(now: Long = System.nanoTime() / 1_000_000) {
+        if (call?.let { it.incoming && !it.connected } == true && now >= ringingUntil) finishCall("Missed")
+        if (cameraCountdown > 0) {
+            cameraCountdown = ((cameraDeadline - now).coerceAtLeast(0) + 999).div(1000).toInt()
+            if (cameraCountdown == 0) takePhoto()
+        }
         if (stopwatchRunning) stopwatchMillis = stopwatchBase + (now - stopwatchStarted).coerceAtLeast(0)
         if (timerRunning) {
             timerRemaining = (timerEnd - now).coerceAtLeast(0)
@@ -125,11 +194,31 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     }
     fun takePhoto() {
         if (cameraMode == "Video") recording = !recording
-        else { photos.add(0, PreviewPhoto(nextId++, "Preview photo ${photos.size + 1}", photos.size % 3)); notify(AppNotice("camera", "camera", "Photo saved", "Added to local preview gallery")) }
+        else {
+            photos.add(0, PreviewPhoto(nextId++, "Preview photo ${photos.size + 1}", photos.size % 3,
+                cameraZoom, cameraFront, cameraAspectRatio))
+            notify(AppNotice("camera", "camera", "Photo saved", "Added to local preview gallery"))
+        }
+    }
+
+    fun pressShutter(now: Long = System.nanoTime() / 1_000_000) {
+        if (cameraCountdown > 0) {
+            cameraCountdown = 0
+        } else if (cameraTimerSeconds > 0 && cameraMode != "Video") {
+            cameraCountdown = cameraTimerSeconds
+            cameraDeadline = now + cameraTimerSeconds * 1000L
+        } else takePhoto()
+    }
+
+    fun selectCameraMode(mode: String) {
+        cameraCountdown = 0
+        cameraMode = mode
+        recording = false
     }
     fun back(appId: String): Boolean = when {
-        appId == "messages" && conversationId != null -> { conversationId = null; messageDraft = ""; true }
+        appId == "messages" && conversationId != null -> { conversationId = null; messageDraft = ""; messageAttachment = null; true }
         appId == "messages" && composing -> { composing = false; true }
+        appId == "messages" && messageSearch.isNotEmpty() -> { messageSearch = ""; true }
         appId == "phone" && call != null -> { endCall(); true }
         appId == "photos" && selectedPhoto != null -> { selectedPhoto = null; true }
         appId == "files" && selectedFile != null -> { selectedFile = null; true }

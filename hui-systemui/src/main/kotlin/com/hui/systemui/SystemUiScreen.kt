@@ -4,6 +4,8 @@ package com.hui.systemui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -37,6 +39,7 @@ import com.hui.tokens.type.HuiSymbol
 import com.hui.tokens.type.HuiTypefaces
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.ceil
 
 /** Shared chrome and overlays. Hardware behavior is simulated in SystemUiState. */
 @Composable
@@ -56,6 +59,13 @@ fun SystemUiLayer(
         }
         if (state.shadeProgress > 0f && state.awake) Shade(state, onOpenApp, onSettings, onReply)
         if (state.awake) StatusStrip(state, if (state.locked) !state.bouncer else onWallpaper)
+        if (!state.locked && !state.dnd && state.shadeProgress == 0f) {
+            state.headsUp?.let { notice ->
+                Box(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).padding(top = 42.dp, start = 12.dp, end = 12.dp)) {
+                    key(notice.id) { NotificationCard(notice, state, onOpenApp, onReply) }
+                }
+            }
+        }
         if (state.volumePanel) VolumePanel(state)
         if (state.powerMenu) PowerPanel(state)
         state.detailTile?.let { TileDetail(state, it) }
@@ -136,8 +146,27 @@ private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings:
                         if (state.notifications.isEmpty()) Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
                             Text("No notifications", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        state.notifications.sortedBy { it.silent }.forEach { notification ->
-                            key(notification.id) { NotificationCard(notification, state, onOpenApp, onReply) }
+                        val sections = listOf(
+                            "Conversations" to state.notifications.filter { !it.silent && it.kind == NotificationKind.MESSAGE },
+                            "Notifications" to state.notifications.filter { !it.silent && it.kind != NotificationKind.MESSAGE },
+                            "Silent" to state.notifications.filter { it.silent },
+                        )
+                        for ((title, notices) in sections) {
+                            if (notices.isEmpty()) continue
+                            Text(title, Modifier.padding(start = 8.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
+                            for ((app, group) in notices.groupBy { it.appId }) {
+                                key(title, app) {
+                                    var showAll by remember { mutableStateOf(false) }
+                                    if (group.size > 1) {
+                                        TextButton(onClick = { showAll = !showAll }) {
+                                            Text(if (showAll) "Collapse ${group.first().appName}" else "${group.first().appName} · ${group.size} notifications")
+                                        }
+                                    }
+                                    for (notification in if (showAll) group else group.take(1)) {
+                                        key(notification.id) { NotificationCard(notification, state, onOpenApp, onReply) }
+                                    }
+                                }
+                            }
                         }
                         TextButton(onClick = { state.clearNotifications() }, modifier = Modifier.align(Alignment.End)) { Text("Clear all") }
                     }
@@ -289,7 +318,10 @@ fun NotificationCard(notification: PhoneNotification, state: SystemUiState, onOp
                     TextButton(onClick = { val text = reply.trim(); if (text.isNotEmpty()) { onReply(notification, text); reply = ""; replying = false } }) { Text("Send") }
                 } else TextButton(onClick = { replying = true }) { Text("Reply") }
             }
-            if (expanded && !notification.ongoing) TextButton(onClick = { state.dismissNotification(notification.id) }) { Text("Dismiss") }
+            if (expanded && !notification.ongoing) Row {
+                TextButton(onClick = { state.dismissNotification(notification.id) }) { Text("Dismiss") }
+                if (!state.locked) TextButton(onClick = { state.snoozeNotification(notification.id) }) { Text("Snooze 1 min") }
+            }
         }
     }
 }
@@ -334,14 +366,8 @@ private fun CredentialScreen(state: SystemUiState) {
             HuiSymbol("lock", size = 32.dp, tint = MaterialTheme.colorScheme.primary)
             Text("Enter ${state.securityMode.name.lowercase()}", Modifier.padding(vertical = 20.dp), style = MaterialTheme.typography.headlineSmall)
             if (state.securityMode == SecurityMode.PATTERN) {
-                Text(state.credentialInput, style = MaterialTheme.typography.titleLarge)
-                repeat(3) { row -> Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    repeat(3) { col -> val digit = row * 3 + col + 1
-                        FilledTonalIconButton(onClick = {
-                            if (digit.toString() !in state.credentialInput.split('-')) state.credentialInput += (if (state.credentialInput.isEmpty()) "" else "-") + digit
-                        }, modifier = Modifier.size(64.dp).padding(8.dp)) { Text("$digit") }
-                    }
-                } }
+                PatternGrid(state)
+                TextButton(onClick = { state.credentialInput = "" }) { Text("Clear pattern") }
             } else {
                 OutlinedTextField(state.credentialInput, { state.credentialInput = it.take(64) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), label = { Text(if (state.securityMode == SecurityMode.PIN) "PIN" else "Password") })
@@ -359,6 +385,59 @@ private fun CredentialScreen(state: SystemUiState) {
             state.credentialError?.let { Text(it, Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
             if (state.securityMode != SecurityMode.PIN) Button(onClick = { state.submitCredential() }) { Text("Unlock") }
             TextButton(onClick = { state.credentialInput = ""; state.back() }) { Text("Cancel") }
+        }
+    }
+}
+
+@Composable
+private fun PatternGrid(state: SystemUiState) {
+    val active = MaterialTheme.colorScheme.primary
+    val inactive = MaterialTheme.colorScheme.outline
+    fun center(point: Int, width: Float, height: Float) =
+        Offset(((point - 1) % 3 + .5f) * width / 3, ((point - 1) / 3 + .5f) * height / 3)
+    Canvas(Modifier.widthIn(max = 252.dp).fillMaxWidth().aspectRatio(1f)
+        .semantics {
+            contentDescription = "Unlock pattern grid"
+            customActions = (1..9).map { point ->
+                CustomAccessibilityAction("Add dot $point") { state.addPatternPoint(point); true }
+            }
+        }
+        .pointerInput(state) {
+            awaitEachGesture {
+                fun sample(position: Offset) {
+                    val radius = minOf(size.width, size.height) / 9f
+                    (1..9).firstOrNull { (center(it, size.width.toFloat(), size.height.toFloat()) - position).getDistance() <= radius }
+                        ?.let(state::addPatternPoint)
+                }
+                val down = awaitFirstDown()
+                down.consume()
+                val priorPattern = state.credentialInput
+                state.credentialInput = ""
+                sample(down.position)
+                do {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    val delta = change.position - change.previousPosition
+                    val steps = (ceil(delta.getDistance() / 8.dp.toPx()).toInt()).coerceAtLeast(1)
+                    for (step in 1..steps) sample(change.previousPosition + delta * (step.toFloat() / steps))
+                    if (!change.pressed && delta == Offset.Zero && state.credentialInput.length == 1 && priorPattern.isNotBlank() &&
+                        (change.position - down.position).getDistance() < 8.dp.toPx()) {
+                        val point = state.credentialInput.toInt()
+                        state.credentialInput = priorPattern
+                        state.addPatternPoint(point)
+                    }
+                    change.consume()
+                } while (change.pressed)
+            }
+        }) {
+        val points = state.credentialInput.split('-').mapNotNull(String::toIntOrNull)
+        points.zipWithNext().forEach { (from, to) ->
+            drawLine(active, center(from, size.width, size.height), center(to, size.width, size.height), 3.dp.toPx())
+        }
+        for (point in 1..9) {
+            val selected = point in points
+            drawCircle(if (selected) active else inactive, if (selected) 9.dp.toPx() else 5.dp.toPx(),
+                center(point, size.width, size.height))
         }
     }
 }

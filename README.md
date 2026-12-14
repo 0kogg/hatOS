@@ -8,7 +8,7 @@ Run `test-hui.bat` from Windows, or use Java 21 and run:
 .\gradlew.bat :hui-os:run
 ```
 
-The preview starts locked. Swipe up or tap the fingerprint to unlock. The default mode is Swipe. Security settings can enable the documented preview PIN `1234`, password `android`, or tapped-node pattern `1–2–3–6–9`. These modes control the simulated screen only.
+The preview starts locked. Swipe up or tap the fingerprint to unlock. The default mode is Swipe. Security settings can enable preview PIN `1234`, password `android`, or pattern `1–2–3–6–9`. Draw the pattern or select dots individually and press Unlock.
 
 Swipe horizontally between home pages; swipe up or click search for All apps. Long press an app for Home actions, or empty workspace for Home settings, Widgets and Wallpaper & style. Widgets support search/add, long-press movement, collision checks, removal and grid-snapped resizing from their lower corner handle. Tap the navigation pill for Home; hold it for recents; swipe horizontally along it to switch recent apps. Escape or edge swipes go back. Three-button navigation is available in Settings.
 
@@ -24,7 +24,9 @@ Validate with:
 .\gradlew.bat check :hui-os:verifyScreens
 ```
 
-`check` includes profile/font/math, navigation, preference, security, notification and app behavior checks. `verifyScreens` produces 51 desktop captures and tests touch flows including widget resizing, recent-task dismissal, and split screen. Captures are written to `hui-os/build/verify-screens/`.
+Press F6 to simulate an incoming call. Expand a notification to dismiss it or snooze it for one minute. In Messages, use the attachment button to add a photo from the preview gallery. In Camera, open the options button to change the shutter timer, crop ratio, or grid.
+
+`check` includes profile/font/math, navigation, preference, security, notification and app behavior checks. `verifyScreens` produces 55 desktop captures and tests touch flows including widget resizing, split screen, incoming calls and pattern unlock. Captures are written to `hui-os/build/verify-screens/`.
 
 Pinned AOSP reference URLs, commits and hashes are recorded in [reference/aosp/SOURCES.json](reference/aosp/SOURCES.json). Verify them with `pwsh -File scripts/verify-aosp-reference.ps1`; add `-Fetch` to retrieve the same immutable snapshots.
 

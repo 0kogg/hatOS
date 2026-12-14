@@ -114,13 +114,13 @@ private fun PhoneScreen(state: AppsState) {
         Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
             Text("Preview call · no network call", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
             HuiSymbol("account_circle", size = 100.dp)
-            Text(state.contacts.firstOrNull { it.number == active.number }?.name ?: active.number, style = MaterialTheme.typography.headlineMedium)
-            Text(if (active.connected) "Connected locally" else "Calling…", style = MaterialTheme.typography.bodyLarge)
+            Text(state.callerName(active.number), style = MaterialTheme.typography.headlineMedium)
+            Text(if (active.connected) "Connected locally" else if (active.incoming) "Incoming call" else "Calling…", style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 FilterChip(active.muted, { state.call = active.copy(muted = !active.muted) }, label = { Text("Mute") })
                 FilterChip(active.speaker, { state.call = active.copy(speaker = !active.speaker) }, label = { Text("Speaker") })
             }
-            if (!active.connected) FilledTonalButton(onClick = { state.call = active.copy(connected = true) }) { Text("Connect preview") }
+            if (!active.connected && !active.incoming) FilledTonalButton(onClick = { state.call = active.copy(connected = true) }) { Text("Connect preview") }
             Button(onClick = { state.endCall() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error), modifier = Modifier.size(72.dp), contentPadding = PaddingValues(0.dp), shape = CircleShape) { HuiSymbol("call_end", tint = MaterialTheme.colorScheme.onError) }
         }
         return
@@ -133,7 +133,8 @@ private fun PhoneScreen(state: AppsState) {
             "Favorites" -> LazyColumn { items(state.contacts.filter { it.favorite }) { contact -> ContactRow(contact) { state.placeCall(contact.number) } } }
             "Recents" -> LazyColumn {
                 if (state.callHistory.isEmpty()) item { Text("No calls yet", Modifier.padding(24.dp)) }
-                items(state.callHistory.toList()) { call -> ListItem(headlineContent = { Text(call.label) }, supportingContent = { Text("Preview call") }, leadingContent = { HuiSymbol("call") }, modifier = Modifier.clickable { state.placeCall(call.number) }) }
+                items(state.callHistory.toList()) { call -> ListItem(headlineContent = { Text(call.label) }, supportingContent = { Text(call.outcome) }, leadingContent = { HuiSymbol("call") }, modifier = Modifier.clickable { state.placeCall(call.number) }) }
+                item { TextButton(onClick = { state.contacts.firstOrNull()?.let { state.receiveCall(it.number) } }) { Text("Simulate incoming call") } }
             }
             else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 Text(state.dialedNumber, Modifier.fillMaxWidth().padding(vertical = 24.dp), fontSize = 32.sp, textAlign = TextAlign.Center)
@@ -162,27 +163,77 @@ private fun MessagesScreen(state: AppsState) {
             OutlinedTextField(state.newRecipient, { state.newRecipient = it }, label = { Text("Name or number") }, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
             Button(onClick = { state.composeTo(state.newRecipient) }) { Text("Start chat") }
         }
-    } else if (thread == null) LazyColumn {
-        items(state.conversations, key = { it.id }) { conversation ->
-            ListItem(headlineContent = { Text(conversation.name) }, supportingContent = { Text(conversation.messages.lastOrNull()?.text ?: "New conversation", maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                leadingContent = { HuiSymbol("account_circle", size = 48.dp, tint = MaterialTheme.colorScheme.primary) }, modifier = Modifier.clickable { state.openConversation(conversation.id) })
+    } else if (thread == null) Column {
+        OutlinedTextField(state.messageSearch, { state.messageSearch = it }, modifier = Modifier.fillMaxWidth().padding(16.dp),
+            label = { Text("Search messages") }, singleLine = true)
+        LazyColumn {
+            if (state.matchingConversations.isEmpty()) item { Text("No conversations found", Modifier.padding(20.dp)) }
+            items(state.matchingConversations, key = { it.id }) { conversation ->
+                val latest = conversation.messages.lastOrNull()
+                val summary = latest?.text?.takeIf(String::isNotBlank) ?: latest?.attachment?.title ?: "New conversation"
+                ListItem(headlineContent = { Text(conversation.name) },
+                    supportingContent = { Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    leadingContent = { HuiSymbol("account_circle", size = 48.dp, tint = MaterialTheme.colorScheme.primary) },
+                    modifier = Modifier.clickable { state.openConversation(conversation.id) })
+            }
         }
     } else Column(Modifier.fillMaxSize()) {
+        var attaching by remember(thread.id) { mutableStateOf(false) }
         Text(thread.name, Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.headlineSmall)
         val scroll = rememberScrollState()
         LaunchedEffect(thread.messages.size) { scroll.scrollTo(scroll.maxValue) }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            thread.messages.forEach { message ->
+            thread.messages.forEachIndexed { index, message ->
+                var reacting by remember(thread.id, index) { mutableStateOf(false) }
                 Surface(Modifier.widthIn(max = 280.dp).align(if (message.fromMe) Alignment.End else Alignment.Start),
                     shape = RoundedCornerShape(20.dp), color = if (message.fromMe) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Column(Modifier.padding(14.dp)) { Text(message.text); Text(message.time, style = MaterialTheme.typography.labelSmall) }
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        message.attachment?.let { photo ->
+                            PreviewScene(photo.palette, Modifier.width(190.dp).height(105.dp).clip(RoundedCornerShape(12.dp)))
+                            Text(photo.title, style = MaterialTheme.typography.labelMedium)
+                        }
+                        if (message.text.isNotBlank()) Text(message.text)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(message.time, style = MaterialTheme.typography.labelSmall)
+                            Box {
+                                TextButton(onClick = { reacting = true }) { Text(message.reaction ?: "React") }
+                                DropdownMenu(reacting, { reacting = false }) {
+                                    for (reaction in listOf("👍", "❤️", "😂")) {
+                                        DropdownMenuItem(text = { Text(reaction) }, onClick = {
+                                            state.reactToMessage(thread.id, index, reaction)
+                                            reacting = false
+                                        })
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
         TextButton(onClick = { state.receiveMessage(thread.id, "Sounds good. See you soon!") }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Simulate incoming message") }
+        state.messageAttachment?.let { photo ->
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(photo.title, Modifier.weight(1f))
+                TextButton(onClick = { state.messageAttachment = null }) { Text("Remove photo") }
+            }
+        }
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                IconButton(onClick = { attaching = true }, modifier = Modifier.semantics { contentDescription = "Attach preview photo" }) {
+                    HuiSymbol("attach_file")
+                }
+                DropdownMenu(attaching, { attaching = false }) {
+                    if (state.photos.isEmpty()) DropdownMenuItem(text = { Text("No photos") }, onClick = {}, enabled = false)
+                    for (photo in state.photos) DropdownMenuItem(text = { Text(photo.title) }, onClick = {
+                        state.messageAttachment = photo
+                        attaching = false
+                    })
+                }
+            }
             OutlinedTextField(state.messageDraft, { state.messageDraft = it }, modifier = Modifier.weight(1f), label = { Text("Message") }, maxLines = 4)
-            IconButton(onClick = { state.sendMessage() }, enabled = state.messageDraft.isNotBlank()) { HuiSymbol("send") }
+            IconButton(onClick = { state.sendMessage() }, enabled = state.messageDraft.isNotBlank() || state.messageAttachment != null,
+                modifier = Modifier.semantics { contentDescription = "Send message" }) { HuiSymbol("send") }
         }
     }
 }
@@ -242,31 +293,56 @@ fun formatDuration(millis: Long): String {
 
 @Composable
 private fun CameraScreen(state: AppsState, onOpenApp: (String) -> Unit) {
+    var options by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             IconButton(onClick = { state.cameraFlash = !state.cameraFlash }) { HuiSymbol(if (state.cameraFlash) "flash_on" else "flash_off") }
-            Text("Preview scene", Modifier.padding(12.dp), style = MaterialTheme.typography.labelLarge)
+            Box {
+                IconButton(onClick = { options = true }, modifier = Modifier.semantics { contentDescription = "Camera options" }) { HuiSymbol("tune") }
+                DropdownMenu(options, { options = false }) {
+                    DropdownMenuItem(text = { Text("Timer · ${if (state.cameraTimerSeconds == 0) "Off" else "${state.cameraTimerSeconds} s"}") },
+                        onClick = { state.cameraTimerSeconds = when (state.cameraTimerSeconds) { 0 -> 3; 3 -> 10; else -> 0 } })
+                    DropdownMenuItem(text = { Text("Aspect ratio · ${state.cameraRatio}") },
+                        onClick = { state.cameraRatio = when (state.cameraRatio) { "4:3" -> "16:9"; "16:9" -> "1:1"; else -> "4:3" } })
+                    DropdownMenuItem(text = { Text(if (state.cameraGrid) "Hide grid" else "Show grid") },
+                        onClick = { state.cameraGrid = !state.cameraGrid })
+                }
+            }
             IconButton(onClick = { state.cameraFront = !state.cameraFront }) { HuiSymbol("flip_camera_android") }
         }
-        PreviewScene(state.photos.size % 3, Modifier.weight(1f).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(24.dp)), state.cameraZoom)
+        Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.aspectRatio(state.cameraAspectRatio).clip(RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
+                PreviewScene(state.photos.size % 3, Modifier.matchParentSize(), state.cameraZoom, state.cameraFront, state.cameraGrid)
+                if (state.cameraCountdown > 0) Text("${state.cameraCountdown}", color = Color.White, style = MaterialTheme.typography.displayLarge)
+                if (state.recording) Text("Video preview", Modifier.align(Alignment.TopCenter).padding(12.dp), color = Color.White)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(.5f, 1f, 2f, 5f).forEach { zoom -> FilterChip(state.cameraZoom == zoom, { state.cameraZoom = zoom }, label = { Text("${zoom}×") }) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
             IconButton(onClick = { onOpenApp("photos") }) { HuiSymbol("photo_library", size = 32.dp) }
-            Button(onClick = { state.takePhoto() }, modifier = Modifier.size(80.dp), contentPadding = PaddingValues(0.dp), shape = CircleShape) {
-                HuiSymbol(if (state.cameraMode == "Video") if (state.recording) "stop" else "videocam" else "photo_camera", size = 36.dp)
+            Button(onClick = { state.pressShutter() }, modifier = Modifier.size(80.dp).semantics {
+                contentDescription = if (state.cameraCountdown > 0) "Cancel countdown" else "Shutter"
+            }, contentPadding = PaddingValues(0.dp), shape = CircleShape) {
+                val symbol = when {
+                    state.cameraCountdown > 0 -> "close"
+                    state.recording -> "stop"
+                    state.cameraMode == "Video" -> "videocam"
+                    else -> "photo_camera"
+                }
+                HuiSymbol(symbol, size = 36.dp)
             }
             IconButton(onClick = { state.cameraFront = !state.cameraFront }) { HuiSymbol("cameraswitch", size = 32.dp) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            listOf("Photo", "Video", "Portrait").forEach { mode -> TextButton(onClick = { state.cameraMode = mode; state.recording = false }) { Text(mode, fontWeight = if (state.cameraMode == mode) FontWeight.Bold else FontWeight.Normal) } }
+            listOf("Photo", "Video", "Portrait").forEach { mode -> TextButton(onClick = { state.selectCameraMode(mode) }) { Text(mode, fontWeight = if (state.cameraMode == mode) FontWeight.Bold else FontWeight.Normal) } }
         }
     }
 }
 
 @Composable
-private fun PreviewScene(palette: Int, modifier: Modifier = Modifier, zoom: Float = 1f) {
+private fun PreviewScene(palette: Int, modifier: Modifier = Modifier, zoom: Float = 1f, mirrored: Boolean = false, grid: Boolean = false) {
     Canvas(modifier) {
         val colors = when (palette % 3) {
             0 -> listOf(Color(0xFF9FBCCB), Color(0xFFF3DAC5), Color(0xFF74908B))
@@ -274,9 +350,15 @@ private fun PreviewScene(palette: Int, modifier: Modifier = Modifier, zoom: Floa
             else -> listOf(Color(0xFF485B88), Color(0xFFC8B7D1), Color(0xFF334967))
         }
         drawRect(Brush.verticalGradient(colors.take(2)))
-        drawCircle(Color(0xFFFFE6B9), size.width * .13f * zoom.coerceAtMost(2f), Offset(size.width * .7f, size.height * .28f))
+        drawCircle(Color(0xFFFFE6B9), size.width * .13f * zoom.coerceAtMost(2f), Offset(size.width * if (mirrored) .3f else .7f, size.height * .28f))
         drawOval(colors[2], Offset(-size.width * .3f, size.height * .55f), androidx.compose.ui.geometry.Size(size.width * 1.7f, size.height))
         drawOval(colors[2].copy(alpha = .8f), Offset(size.width * .15f, size.height * .72f), androidx.compose.ui.geometry.Size(size.width * 1.6f, size.height))
+        if (grid) for (third in 1..2) {
+            val x = size.width * third / 3
+            val y = size.height * third / 3
+            drawLine(Color.White.copy(alpha = .55f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+            drawLine(Color.White.copy(alpha = .55f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+        }
     }
 }
 
@@ -284,13 +366,15 @@ private fun PreviewScene(palette: Int, modifier: Modifier = Modifier, zoom: Floa
 private fun PhotosScreen(state: AppsState) {
     val selected = state.photos.firstOrNull { it.id == state.selectedPhoto }
     if (selected != null) Column(Modifier.fillMaxSize()) {
-        PreviewScene(selected.palette, Modifier.weight(1f).fillMaxWidth())
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            PreviewScene(selected.palette, Modifier.aspectRatio(selected.aspectRatio), selected.zoom, selected.mirrored)
+        }
         Text(selected.title, Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
         TextButton(onClick = { state.photos.remove(selected); state.selectedPhoto = null }) { Text("Delete from preview gallery") }
     } else LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items(state.photos, key = { it.id }) { photo ->
             Column(Modifier.clickable { state.selectedPhoto = photo.id }) {
-                PreviewScene(photo.palette, Modifier.fillMaxWidth().height(180.dp))
+                PreviewScene(photo.palette, Modifier.fillMaxWidth().height(180.dp), photo.zoom, photo.mirrored)
                 Text(photo.title, Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium)
             }
         }

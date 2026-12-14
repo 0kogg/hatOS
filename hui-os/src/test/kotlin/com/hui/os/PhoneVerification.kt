@@ -50,6 +50,17 @@ fun main() {
     check(system.notifications.any { it.id == "message-alex" && it.body == "A new local message" })
     check(phone.apps.replyToNotification("message-alex", "On my way"))
     check(phone.apps.conversations.first { it.id == "alex" }.messages.last() == Message("On my way", true))
+    val alert = PhoneNotification("snooze", "clock", "Clock", "schedule", "Reminder", "Original")
+    system.postNotification(alert, 100)
+    check(system.headsUp == alert)
+    system.tickNotifications(5100)
+    check(system.headsUp == null)
+    system.snoozeNotification(alert.id, 6000)
+    system.postNotification(alert.copy(body = "Updated"), 7000)
+    system.tickNotifications(65_999)
+    check(system.notifications.none { it.id == alert.id })
+    system.tickNotifications(66_000)
+    check(system.notifications.single { it.id == alert.id }.body == "Updated")
     phone.openApp("settings"); phone.settings.open("system"); phone.settings.open("developer")
     phone.back(); check(phone.settings.page == "system")
     phone.back(); phone.back(); check(phone.launcher.surface == LauncherSurface.HOME)
@@ -75,6 +86,23 @@ fun main() {
     check(apps.messageDraft.isEmpty()); check(!apps.composeTo("  "))
     check(apps.composeTo("+1 555 9999")); apps.messageDraft = "New chat"; check(apps.sendMessage())
     check(!apps.placeCall("no number")); check(apps.placeCall("1234")); apps.endCall(); check(apps.call == null && apps.callHistory.first().number == "1234")
+    check(apps.receiveCall("555", 1000))
+    check(!apps.placeCall("1234") && !apps.receiveCall("777", 1001))
+    apps.tick(31_000)
+    check(apps.call == null && apps.callHistory.first().outcome == "Missed" && notices.any { it.title == "Missed call" })
+    check(apps.receiveCall("555", 40_000) && apps.answerCall())
+    apps.endCall()
+    check(apps.callHistory.first().outcome == "Incoming")
+    apps.messageAttachment = apps.photos.first()
+    check(apps.sendMessage())
+    apps.messageSearch = "Morning light"
+    val matching = apps.matchingConversations.single()
+    val messageIndex = matching.messages.lastIndex
+    check(matching.messages.last().attachment?.title == "Morning light" && apps.messageAttachment == null)
+    apps.reactToMessage(matching.id, messageIndex, "👍")
+    check(apps.matchingConversations.single().messages.last().reaction == "👍")
+    apps.reactToMessage(matching.id, messageIndex, "👍")
+    check(apps.matchingConversations.single().messages.last().reaction == null)
     apps.alarmHour = "25"; check(!apps.addAlarm()); apps.alarmHour = "8"; apps.alarmMinute = "45"; check(apps.addAlarm())
     apps.toggleStopwatch(1000); apps.tick(2500); check(apps.stopwatchMillis == 1500L)
     apps.toggleStopwatch(2600); check(apps.stopwatchMillis == 1600L)
@@ -90,6 +118,18 @@ fun main() {
     apps.checkAlarms(alarmTime.plusDays(1)); check(notices.count { it.id == "alarm-1" } == 2)
     val photoCount = apps.photos.size; apps.takePhoto(); check(apps.photos.size == photoCount + 1)
     apps.cameraMode = "Video"; apps.takePhoto(); check(apps.recording && apps.photos.size == photoCount + 1)
+    apps.selectCameraMode("Photo")
+    apps.cameraTimerSeconds = 3
+    apps.cameraRatio = "1:1"
+    apps.cameraZoom = 2f
+    apps.cameraFront = true
+    apps.pressShutter(100_000)
+    apps.tick(102_999)
+    check(apps.cameraCountdown == 1 && apps.photos.size == photoCount + 1)
+    apps.tick(103_000); apps.tick(104_000)
+    check(apps.photos.size == photoCount + 2 && apps.photos.first().let { it.zoom == 2f && it.mirrored && it.aspectRatio == 1f })
+    apps.pressShutter(110_000); apps.pressShutter(111_000); apps.tick(114_000)
+    check(apps.cameraCountdown == 0 && apps.photos.size == photoCount + 2)
 
     val goldens = mapOf("2+3*4" to 14.0, "(2+3)*4" to 20.0, "2^3^2" to 512.0, "-2^2" to -4.0,
         "2^-2" to .25, "5!" to 120.0, "0!" to 1.0, "50%*8" to 4.0, "sin(π/2)" to 1.0,

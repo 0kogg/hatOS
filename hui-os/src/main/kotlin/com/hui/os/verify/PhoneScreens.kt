@@ -101,12 +101,51 @@ fun verifyPhoneScreens(outDir: File) {
     capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })
     capture("C03_pin_bouncer", phone(true).apply { system.securityMode = SecurityMode.PIN; system.requestUnlock() })
     capture("C04_always_on", phone(true).apply { system.alwaysOn = true; system.lock(sleep = true) })
+    capture("C05_pattern_bouncer", phone(true).apply { system.securityMode = SecurityMode.PATTERN; system.requestUnlock() })
     capture("D01_quick_settings", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS) })
     capture("D02_notifications", phone().apply { system.openShade(ShadePanel.NOTIFICATIONS) })
     capture("D03_edit_tiles", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.editingTiles = true })
     capture("D04_internet_detail", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.detailTile = "internet" })
     capture("D05_volume", phone().apply { system.volumePanel = true })
     capture("D06_power", phone().apply { system.powerMenu = true })
+    capture("D07_heads_up", phone().apply {
+        system.postNotification(PhoneNotification("notice", "calendar", "Calendar", "calendar_month", "Design review", "Starts in ten minutes"))
+    })
+    capture("F13_incoming_call", phone(true).apply { simulateIncomingCall() })
+    capture("F14_message_attachment", phone().apply {
+        openApp("messages"); apps.openConversation("alex"); apps.messageAttachment = apps.photos.first(); apps.sendMessage()
+    })
+
+    val lockedCall = phone(true)
+    HuiHeadlessHost(config.widthPx, config.heightPx, config.density) { HuiPhoneRoot(config, lockedCall) }.use { host ->
+        var time = 2_000_000_000L
+        fun frame() { repeat(2) { time += 50_000_000; host.renderFrame(time) } }
+        fun tap(label: String) {
+            val position = host.centerOfLabel(label)
+            host.sendTouchDown(position.x, position.y); frame()
+            host.sendTouchUp(position.x, position.y); frame()
+        }
+        lockedCall.simulateIncomingCall(); frame()
+        tap("Answer")
+        check(lockedCall.system.locked && lockedCall.apps.call?.connected == true)
+        tap("End call")
+        check(lockedCall.system.locked && lockedCall.apps.call == null)
+        lockedCall.system.securityMode = SecurityMode.PATTERN
+        lockedCall.system.requestUnlock(); frame()
+        val center = host.centerOfLabel("Unlock pattern grid")
+        val step = 84 * config.density
+        val x = center.x - step
+        val y = center.y - step
+        host.sendTouchDown(x, y); frame()
+        for (point in listOf(x + step to y, x + step * 2 to y, x + step * 2 to y + step, x + step * 2 to y + step * 2)) {
+            host.sendTouchMove(point.first, point.second); frame()
+        }
+        host.sendTouchUp(x + step * 2, y + step * 2); frame()
+        check(lockedCall.system.credentialInput == "1-2-3-6-9") { "Unexpected traced pattern: ${lockedCall.system.credentialInput}" }
+        tap("Unlock")
+        check(!lockedCall.system.locked)
+        println("PASS phone touch: locked incoming call, end call and pattern unlock")
+    }
     capture("E01_settings", phone().apply { openApp("settings") })
     capture("E02_display", phone().apply { openApp("settings"); settings.open("display") })
     capture("E03_developer", phone().apply { openApp("settings"); system.developerOptions = true; settings.open("developer") })
