@@ -9,6 +9,7 @@ import java.util.Properties
 data class LauncherPreferences(
     val themedIcons: Boolean, val darkTheme: Boolean, val gridName: String?, val wallpaper: Int,
     val notificationDots: Boolean, val suggestions: Boolean, val folderName: String, val pinnedApps: List<String>,
+    val widgets: List<WorkspaceWidget> = emptyList(),
 ) {
     fun applyTo(state: LauncherState) {
         state.themedIcons = themedIcons
@@ -20,11 +21,12 @@ data class LauncherPreferences(
         state.folderName = folderName
         state.pinnedApps.clear()
         state.pinnedApps.addAll(pinnedApps)
+        state.widgets.clear(); state.widgets.addAll(widgets)
     }
 
     companion object {
         fun from(state: LauncherState) = LauncherPreferences(state.themedIcons, state.darkTheme, state.gridName,
-            state.wallpaper, state.notificationDots, state.suggestions, state.folderName, state.pinnedApps.toList())
+            state.wallpaper, state.notificationDots, state.suggestions, state.folderName, state.pinnedApps.toList(), state.widgets.toList())
     }
 }
 
@@ -41,6 +43,13 @@ object LauncherPreferencesStore {
             properties.getProperty("folderName", "Google").take(40),
             properties.getProperty("pinnedApps")?.split(',')?.filter { id -> LauncherApps.all.any { it.id == id } }?.distinct()
                 ?: state.pinnedApps.toList(),
+            properties.getProperty("widgets", "").split(';').mapNotNull { encoded ->
+                runCatching {
+                    val fields = encoded.split(':'); require(fields.size == 6)
+                    WorkspaceWidget(fields[0].toInt(), WidgetKind.valueOf(fields[1]), fields[2].toInt(), fields[3].toInt(), fields[4].toInt(), fields[5].toInt())
+                        .also { require(it.id > 0 && it.column in 0..4 && it.row in 1..2 && it.spanX in it.kind.minWidth..5 && it.spanY in it.kind.minHeight..2 && it.column + it.spanX <= 5 && it.row + it.spanY <= 3) }
+                }.getOrNull()
+            }.distinctBy { it.id }.take(10),
         ).applyTo(state)
     }
 
@@ -55,6 +64,7 @@ object LauncherPreferencesStore {
             setProperty("suggestions", preferences.suggestions.toString())
             setProperty("folderName", preferences.folderName)
             setProperty("pinnedApps", preferences.pinnedApps.joinToString(","))
+            setProperty("widgets", preferences.widgets.joinToString(";") { "${it.id}:${it.kind}:${it.column}:${it.row}:${it.spanX}:${it.spanY}" })
         }
         val temp = File(file.absolutePath + ".tmp")
         temp.outputStream().use { properties.store(it, "HUI launcher preferences") }

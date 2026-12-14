@@ -1,0 +1,152 @@
+package com.hui.os.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.*
+import com.hui.apps.*
+import com.hui.launcher.*
+import com.hui.launcher.profile.LauncherProfile
+import com.hui.launcher.ui.LauncherScreen
+import com.hui.settings.*
+import com.hui.systemui.*
+import com.hui.tokens.HuiPlatformTheme
+import com.hui.tokens.dimen.UiConfiguration
+import com.hui.tokens.type.HuiSymbol
+import com.hui.tokens.type.AndroidDensity
+import kotlinx.coroutines.delay
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked: Boolean = true,
+    val clock: () -> LocalDateTime = { LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")) }) {
+    val system = SystemUiState(launcher.darkThemeState, initiallyLocked)
+    val settings = SettingsState()
+    val apps = AppsState { notice ->
+        system.notifications.removeAll { it.id == notice.id }
+        system.notifications.add(0, PhoneNotification(notice.id, notice.appId, notice.appId.replaceFirstChar { it.uppercase() },
+            if (notice.appId == "messages") "chat_bubble" else "notifications", notice.title, notice.text,
+            if (notice.appId == "messages") NotificationKind.MESSAGE else NotificationKind.BIG_TEXT))
+    }
+    init { updateClock() }
+    fun updateClock() {
+        val time = clock()
+        system.hourText = time.format(DateTimeFormatter.ofPattern("HH", Locale.US))
+        system.minuteText = time.format(DateTimeFormatter.ofPattern("mm", Locale.US))
+        system.timeText = time.format(DateTimeFormatter.ofPattern("H:mm", Locale.US))
+        system.dateText = time.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US))
+        system.shortDateText = time.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
+        launcher.homeDate = time.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US))
+        launcher.timeLabel = system.timeText
+        apps.clockTime = "${system.hourText}:${system.minuteText}"; apps.clockDate = system.dateText
+        apps.checkAlarms(time)
+    }
+    fun back() {
+        if (system.back()) return
+        val app = launcher.activeApp?.id
+        if (launcher.surface == LauncherSurface.APP) {
+            if (app == "settings" && settings.back()) return
+            if (app != null && apps.back(app)) return
+        }
+        launcher.back()
+    }
+    fun openApp(id: String) {
+        if (system.locked) { system.requestUnlock(); return }
+        system.closeShade()
+        launcher.launch(id)
+    }
+}
+
+@Composable
+fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state: PhoneState = remember { PhoneState() }) {
+    val system = state.system
+    val hostDensity = LocalDensity.current
+    val density = AndroidDensity(hostDensity.density * system.displayScale, hostDensity.fontScale * system.fontScale)
+    val effectiveConfig = config.copy(isNightMode = system.darkTheme || config.isNightMode, gestureNav = system.gestureNavigation,
+        isRtl = system.rtl || config.isRtl)
+    val seed = if (state.launcher.wallpaper == 0) Color(0xFF627DAB) else Color(0xFF697D5B)
+    LaunchedEffect(state) { while (true) { state.apps.tick(); state.updateClock(); delay(100) } }
+    CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides if (effectiveConfig.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        HuiPlatformTheme(effectiveConfig, seedColor = seed, animationScale = system.effectiveAnimationScale, contrastLevel = if (system.highContrast) .7 else 0.0) {
+            var pointer by remember { mutableStateOf(Offset.Zero) }
+            Box(Modifier.fillMaxSize().onPreviewKeyEvent {
+                if (it.type != KeyEventType.KeyUp) false else when (it.key) {
+                    Key.Escape -> { state.back(); true }
+                    Key.F2 -> { system.lock(); true }
+                    Key.F3 -> { system.powerMenu = true; true }
+                    Key.F4 -> { system.volumePanel = true; true }
+                    else -> false
+                }
+            }.pointerInput(system.pointerLocation) {
+                if (system.pointerLocation) awaitPointerEventScope {
+                    while (true) { val event = awaitPointerEvent(); event.changes.firstOrNull()?.let { pointer = it.position } }
+                }
+            }) {
+                Box(Modifier.fillMaxSize().blur((system.shadeProgress * 34).dp)) {
+                    LauncherScreen(effectiveConfig, state.launcher, system.effectiveAnimationScale, showStatusBar = false,
+                        onBack = { state.back() }, contrastLevel = if (system.highContrast) .7 else 0.0,
+                        appContent = { app ->
+                            if (app.id == "settings") SettingsScreen(state.settings, system, { state.launcher.home() }, { state.launcher.show(LauncherSurface.WALLPAPER) })
+                            else AppsScreen(app.id, state.apps, { state.launcher.home() }, { state.openApp(it) })
+                        })
+                }
+                SystemUiLayer(system, state.launcher.surface in listOf(LauncherSurface.HOME, LauncherSurface.OVERVIEW),
+                    onOpenApp = { state.openApp(it) }, onSettings = { state.openApp("settings") }, onReply = { notification, text ->
+                        if (state.apps.replyToNotification(notification.id, text)) system.dismissNotification(notification.id)
+                    })
+                if (system.brightness < .5f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (.5f - system.brightness) * .5f)))
+                if (system.gestureNavigation) {
+                    BackEdge(true) { state.back() }
+                    BackEdge(false) { state.back() }
+                }
+                if (system.layoutBounds) Canvas(Modifier.fillMaxSize()) {
+                    val profile = LauncherProfile.create(effectiveConfig.copy(widthPx = size.width.toInt(), heightPx = size.height.toInt(),
+                        density = density.density, displayScale = 1f, isLandscape = size.width > size.height), state.launcher.gridName)
+                    for (row in 0 until profile.rows) for (col in 0 until profile.columns) {
+                        val cell = profile.cell(col, row, effectiveConfig.isRtl)
+                        drawRect(Color.Magenta.copy(alpha = .65f), Offset(cell.x.toFloat(), cell.y.toFloat()),
+                            androidx.compose.ui.geometry.Size(cell.width.toFloat(), cell.height.toFloat()), style = Stroke(1.dp.toPx()))
+                    }
+                }
+                if (system.pointerLocation) {
+                    Canvas(Modifier.fillMaxSize()) { drawLine(Color.Red, Offset(pointer.x, 0f), Offset(pointer.x, size.height)); drawLine(Color.Red, Offset(0f, pointer.y), Offset(size.width, pointer.y)) }
+                    Text("x=${pointer.x.toInt()} y=${pointer.y.toInt()}", Modifier.align(Alignment.TopCenter).padding(top = 36.dp), color = Color.Red)
+                }
+                system.toast?.let { message ->
+                    LaunchedEffect(message) { delay(2500); system.toast = null }
+                    Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp, start = 24.dp, end = 24.dp), shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.inverseSurface) { Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.inverseOnSurface) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.BackEdge(left: Boolean, onBack: () -> Unit) {
+    var distance by remember { mutableStateOf(0f) }
+    Box(Modifier.align(if (left) Alignment.CenterStart else Alignment.CenterEnd).width(16.dp).fillMaxHeight(.8f).pointerInput(left) {
+        detectHorizontalDragGestures(onDragStart = { distance = 0f }, onHorizontalDrag = { change, delta ->
+            change.consume(); distance = (distance + if (left) delta else -delta).coerceAtLeast(0f)
+        }, onDragEnd = { if (distance > 56.dp.toPx()) onBack(); distance = 0f }, onDragCancel = { distance = 0f })
+    }, contentAlignment = Alignment.Center) {
+        if (distance > 10f) HuiSymbol(if (left) "chevron_right" else "chevron_left", size = 32.dp, tint = MaterialTheme.colorScheme.primary)
+    }
+}

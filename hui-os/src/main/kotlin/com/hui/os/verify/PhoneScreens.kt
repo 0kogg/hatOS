@@ -1,0 +1,99 @@
+package com.hui.os.verify
+
+import com.hui.os.ui.*
+import com.hui.systemui.*
+import com.hui.tokens.dimen.UiConfiguration
+import java.io.File
+import javax.imageio.ImageIO
+import com.hui.launcher.WidgetKind
+import com.hui.launcher.profile.LauncherProfile
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Density
+import com.hui.tokens.type.AndroidDensity
+import com.hui.tokens.type.HuiTypefaces
+
+fun verifyPhoneScreens(outDir: File) {
+    val config = UiConfiguration.Pixel10Primary
+    HuiHeadlessHost(400, 400, 2f, 2f) {
+        val measurer = rememberTextMeasurer()
+        val style = TextStyle(fontSize = 30.sp, fontFamily = HuiTypefaces.plain)
+        val nonlinear = measurer.measure("Android", style = style, density = AndroidDensity(2f, 2f))
+        val linear = measurer.measure("Android", style = style, density = Density(2f, 2f))
+        println("Font30sp at scale2: Android=${nonlinear.size.height}px linear=${linear.size.height}px")
+    }.use { it.renderFrame(1_000_000_000L) }
+    fun phone(locked: Boolean = false) = PhoneState(initiallyLocked = locked, clock = { java.time.LocalDateTime.of(2026, 12, 14, 9, 41) }).apply { system.removeAnimations = true }
+    fun capture(name: String, state: PhoneState, profile: UiConfiguration = config) {
+        HuiHeadlessHost(profile.orientedWidthPx, profile.orientedHeightPx, profile.effectiveDensity, profile.fontScale) {
+            HuiPhoneRoot(profile, state)
+        }.use { host ->
+            repeat(3) { host.renderFrame(1_000_000_000L + it * 100_000_000L) }
+            val frame = host.renderFrame(2_000_000_000L)
+            val dest = File(outDir, "$name.png")
+            check(ImageIO.write(frame, "PNG", dest))
+            println("Captured ${dest.name} (${frame.width}x${frame.height})")
+        }
+    }
+    capture("C01_lock_notifications", phone(true))
+    capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })
+    capture("C03_pin_bouncer", phone(true).apply { system.securityMode = SecurityMode.PIN; system.requestUnlock() })
+    capture("C04_always_on", phone(true).apply { system.alwaysOn = true; system.lock(sleep = true) })
+    capture("D01_quick_settings", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS) })
+    capture("D02_notifications", phone().apply { system.openShade(ShadePanel.NOTIFICATIONS) })
+    capture("D03_edit_tiles", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.editingTiles = true })
+    capture("D04_internet_detail", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.detailTile = "internet" })
+    capture("D05_volume", phone().apply { system.volumePanel = true })
+    capture("D06_power", phone().apply { system.powerMenu = true })
+    capture("E01_settings", phone().apply { openApp("settings") })
+    capture("E02_display", phone().apply { openApp("settings"); settings.open("display") })
+    capture("E03_developer", phone().apply { openApp("settings"); system.developerOptions = true; settings.open("developer") })
+    for ((index, id) in listOf("calculator", "phone", "messages", "clock", "camera", "contacts", "files", "photos", "calendar", "mail", "maps", "browser").withIndex()) {
+        val state = phone().apply { openApp(id) }
+        if (id == "calculator") { state.apps.calculator.expression = "(12+8)×5"; state.apps.calculator.press("=") }
+        if (id == "messages") state.apps.openConversation("alex")
+        capture("F%02d_%s".format(index + 1, id), state)
+    }
+    capture("G01_settings_font20", phone().apply { system.fontScale = 2f; openApp("settings") })
+    capture("G02_shade_landscape", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS) }, config.copy(isLandscape = true))
+    capture("G03_shade_rtl_dark", phone().apply { system.rtl = true; system.darkTheme = true; system.openShade(ShadePanel.QUICK_SETTINGS) })
+
+    val state = phone(true).apply { system.notifications.clear() }
+    HuiHeadlessHost(config.widthPx, config.heightPx, config.effectiveDensity, config.fontScale) { HuiPhoneRoot(config, state) }.use { host ->
+        var time = 1_000_000_000L
+        fun frame() { repeat(3) { time += 50_000_000; host.renderFrame(time) } }
+        fun tap(x: Float, y: Float) { host.sendTouchDown(x, y); frame(); host.sendTouchUp(x, y); frame() }
+        fun swipe(x: Float, from: Float, to: Float) {
+            host.sendTouchDown(x, from); frame()
+            repeat(6) { host.sendTouchMove(x, from + (to - from) * (it + 1) / 6); frame() }
+            host.sendTouchUp(x, to); frame()
+        }
+        frame()
+        swipe(540f, 2000f, 1200f)
+        check(!state.system.locked) { "Lockscreen swipe failed to unlock" }
+        swipe(1000f, 20f, 800f)
+        check(state.system.shadePanel == ShadePanel.QUICK_SETTINGS && state.system.shadeProgress == 1f) { "Top-right pull did not open Quick Settings" }
+        tap(130f, 555f)
+        check(!state.system.wifi) { "Quick Settings Internet icon did not toggle Wi-Fi" }
+        tap(800f, 330f)
+        check(state.system.brightness > .75f) { "Brightness touch did not update shared state" }
+        tap(954f, 178f)
+        check(state.system.shadeProgress == 0f) { "Shade close action failed" }
+        state.openApp("settings"); state.settings.open("display"); frame()
+        // Display: brightness, adaptive brightness, dark-theme rows.
+        tap(945f, 849f)
+        check(state.system.darkTheme && state.launcher.darkTheme) { "Settings theme toggle did not update shared launcher theme" }
+        check(state.launcher.addWidget(WidgetKind.CLOCK, 5, 5)); frame()
+        val widget = state.launcher.widgets.first()
+        val grid = LauncherProfile.create(config)
+        val widgetCell = grid.cell(widget.column, widget.row, spanX = widget.spanX, spanY = widget.spanY)
+        val handleX = widgetCell.x + widgetCell.width - 20 * config.density
+        val handleY = widgetCell.y + widgetCell.height - 20 * config.density
+        host.sendTouchDown(handleX, handleY); frame()
+        repeat(5) { host.sendTouchMove(handleX + (grid.workspaceX.cell + grid.workspaceX.gutter) * (it + 1) / 5f, handleY); frame() }
+        host.sendTouchUp(handleX + grid.workspaceX.cell + grid.workspaceX.gutter, handleY); frame()
+        check(state.launcher.widgets.first().spanX == 3) { "Widget resize handle did not snap to the next column" }
+        println("PASS phone touch: unlock, top-right shade, Wi-Fi, brightness, shade close, shared dark theme")
+        println("PASS phone touch: widget resize handle snaps to grid")
+    }
+}

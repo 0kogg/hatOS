@@ -8,7 +8,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.hui.launcher.ui.LauncherScreen
+import com.hui.os.ui.HuiPhoneRoot
+import com.hui.os.ui.PhoneState
+import com.hui.systemui.SystemPreferences
 import com.hui.launcher.LauncherState
 import com.hui.launcher.LauncherPreferences
 import com.hui.launcher.LauncherPreferencesStore
@@ -25,6 +27,18 @@ fun main() = application {
             LauncherState()
         }
     }
+    val phone = remember { PhoneState(launcherState).also {
+        runCatching { SystemPreferences.load(File("local-data/system.properties"), it.system) }.onFailure { failure ->
+            System.err.println("Could not load system preferences: ${failure.message}")
+        }
+    } }
+    LaunchedEffect(phone) {
+        snapshotFlow { SystemPreferences.snapshot(phone.system) }.collect { preferences -> withContext(Dispatchers.IO) {
+            runCatching { SystemPreferences.save(File("local-data/system.properties"), preferences) }.onFailure {
+                System.err.println("Could not save system preferences: ${it.message}")
+            }
+        } }
+    }
     LaunchedEffect(launcherState) {
         snapshotFlow { LauncherPreferences.from(launcherState) }.collect { preferences ->
             withContext(Dispatchers.IO) {
@@ -40,6 +54,6 @@ fun main() = application {
         state = rememberWindowState(size = DpSize(440.dp, 940.dp)),
     ) {
         LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(300, 320) }
-        LauncherScreen(config = UiConfiguration.Pixel10Primary, state = launcherState)
+        HuiPhoneRoot(config = UiConfiguration.Pixel10Primary, state = phone)
     }
 }

@@ -4,14 +4,30 @@ import com.hui.launcher.profile.*
 import com.hui.tokens.dimen.UiConfiguration
 import kotlin.math.abs
 import java.io.File
+import com.hui.tokens.type.AndroidFontScaling
+import com.hui.tokens.type.AndroidDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 fun main() {
     // Independent golden values from the fallback XML and Android integer rounding.
     val pixel = LauncherProfile.create(UiConfiguration.Pixel10Primary)
     check(pixel.columns == 5 && pixel.rows == 5)
     check(pixel.workspaceX == CalculatedAxis(71, 71, 14, 176)) { "Unexpected horizontal fallback: ${pixel.workspaceX}" }
-    check(pixel.iconSize == 137 && pixel.qsbHeight == 134)
-    check(pixel.hotseatHeight == 397 && pixel.qsbTop == 2206) { "Hotseat/QSB placement: $pixel" }
+    check(pixel.iconSize == 150 && pixel.qsbHeight == 134)
+    check(pixel.hotseatHeight == 410 && pixel.qsbTop == 2206 && pixel.qsbWidth == 898 && pixel.qsbLeft == 91) { "Hotseat/QSB placement: $pixel" }
+    check(abs(AndroidFontScaling.spToDp(12f, 1.3f) - 15.6f) < .0001f)
+    check(AndroidFontScaling.spToDp(30f, 2f) == 38f && AndroidFontScaling.spToDp(100f, 2f) == 100f)
+    check(abs(AndroidFontScaling.spToDp(14f, 1.4f) - 20.4f) < .0001f)
+    for (scale in listOf(.85f, 1f, 1.04f, 1.05f, 1.1f, 1.3f, 1.4f, 1.5f, 1.8f, 2f, 2.5f)) {
+        for (sp in listOf(-50f, -1f, 0f, 8f, 12f, 14f, 24f, 30f, 80f, 100f, 200f)) {
+            check(abs(AndroidFontScaling.dpToSp(AndroidFontScaling.spToDp(sp, scale), scale) - sp) < .001f)
+        }
+    }
+    with(AndroidDensity(2f, 2f)) { check(30.sp.toDp() == 38.dp); check(38.dp.toSp() == 30.sp); check(30.sp.toPx() == 76f) }
+    val content = CellContentDimensions(60, 8, 16, 2)
+    content.fit(50, IconSizeSteps(listOf(32, 40, 48, 60), 8)) { it }
+    check(content.lines == 1 && content.icon == 32 && content.label == 14 && content.padding == 0)
     val axis = AxisSpec(SizeSpec(ofAvailableSpace = .1f), SizeSpec(ofAvailableSpace = .1f),
         SizeSpec(fixedSize = 10f), SizeSpec(ofRemainderSpace = 1f)).calculate(1000, 4)
     check(axis == CalculatedAxis(100, 100, 10, 193))
@@ -63,8 +79,22 @@ fun main() {
     check(state.pinnedApps.count { it == "clock" } == 1 && state.surface == LauncherSurface.HOME)
     state.folderOpen = true; state.back(); check(!state.folderOpen)
     state.shortcutsFor = "phone"; state.back(); check(state.shortcutsFor == null)
+    state.launch("phone"); state.launch("clock"); state.quickSwitch(1)
+    check(state.activeApp?.id == "phone")
     check(runCatching { LauncherProfile.create(UiConfiguration.Pixel10Primary, "unsupported") }.isFailure)
     check(runCatching { pixel.cell(5, 0) }.isFailure)
+    val widgets = LauncherState()
+    check(widgets.addWidget(WidgetKind.CLOCK, 5, 5))
+    check(widgets.addWidget(WidgetKind.WEATHER, 5, 5))
+    val firstWidget = widgets.widgets[0]; val secondWidget = widgets.widgets[1]
+    check(!widgets.moveWidget(firstWidget.id, 1, 1, 5, 5))
+    check(!widgets.resizeWidget(firstWidget.id, 3, 1, 5, 5))
+    check(widgets.moveWidget(secondWidget.id, 2, 2, 5, 5))
+    check(widgets.resizeWidget(firstWidget.id, 3, 1, 5, 5))
+    check(!widgets.addWidget(WidgetKind.CALENDAR, 5, 5))
+    check(!widgets.moveWidget(firstWidget.id, -1, 1, 5, 5))
+    check(!widgets.resizeWidget(firstWidget.id, 1, 1, 5, 5))
+    state.widgets.addAll(widgets.widgets)
     val storeFile = File("build/verification/launcher-test.properties")
     state.themedIcons = true; state.gridName = "4_by_4"; state.folderName = "Tiện ích"; state.wallpaper = 1
     val preferences = LauncherPreferences.from(state)

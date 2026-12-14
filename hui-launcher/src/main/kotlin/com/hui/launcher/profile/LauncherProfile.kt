@@ -9,6 +9,7 @@
 package com.hui.launcher.profile
 
 import com.hui.tokens.dimen.UiConfiguration
+import com.hui.tokens.type.AndroidFontScaling
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.hypot
@@ -87,6 +88,8 @@ data class LauncherProfile(
 ) {
     val rows get() = invariant.grid.rows
     val columns get() = invariant.grid.columns
+    val qsbWidth get() = (columns - 1) * (workspaceX.cell + workspaceX.gutter) + (iconSize * .92f).roundToInt()
+    val qsbLeft get() = insets.left + (width - insets.left - insets.right - qsbWidth) / 2
     fun cell(column: Int, row: Int, rtl: Boolean = false, spanX: Int = 1, spanY: Int = 1): CellRect {
         require(column >= 0 && row >= 0 && spanX > 0 && spanY > 0 && column + spanX <= columns && row + spanY <= rows)
         val physicalColumn = if (rtl) columns - column - spanX else column
@@ -114,7 +117,7 @@ data class LauncherProfile(
                 (maxOf(width, height) - safe.top - safe.bottom) / density, gridName,
             )
             // Fallback workspace cell spec, not the interpolated icon bitmap size.
-            val icon = px(52f)
+            val icon = LauncherResources.dimension("iconSize52dp", density, config.fontScale).roundToInt()
             val qsb = px(51f) // qsb_widget_height=63dp minus 2 * qsb_shadow_height=6dp
             var qsbSpace = px(24f)
             var minQsbMargin = px(8f)
@@ -137,16 +140,18 @@ data class LauncherProfile(
             val y = LauncherResources.axis("workspace", "height", density).calculate(availableHeight, inv.grid.rows)
             val allApps = LauncherResources.axis("all_apps", "width", density).calculate(availableWidth, inv.grid.columns, x)
             val allAppsY = LauncherResources.axis("all_apps", "height", density).calculate(height - safe.top, inv.grid.allAppsRows, y)
-            val textSize = px(12f * config.fontScale)
-            val padding = if (verticalDock) px(4f) else 0
-            // Desktop fallback: fit using bundled Roboto metrics. Android's stepped icon reduction
-            // and nonlinear SP conversion are still fidelity exceptions (see FIDELITY.md).
-            val fittedIcon = min(min(icon, x.cell), (y.cell - LauncherTextMetrics.height(textSize) - padding).coerceAtLeast(2))
+            val textSize = px(AndroidFontScaling.spToDp(12f, config.fontScale))
+            val steps = LauncherResources.iconSteps(density, config.fontScale)
+            val sizedIcon = if (x.cell < icon) steps.smallerThan(x.cell) else icon
+            val visibleIcon = (sizedIcon * .92f).roundToInt()
+            val padding = maxOf(0, (if (verticalDock) px(4f) else 0) - (sizedIcon - visibleIcon) / 2)
+            val content = CellContentDimensions(sizedIcon, padding, textSize)
+            content.fit(y.cell, steps, LauncherTextMetrics::height)
             return LauncherProfile(
                 width, height, density, safe, inv, x, y, allApps, allAppsY,
                 LauncherResources.axis("folder", "width", density).calculate(availableWidth, inv.grid.folderColumns),
                 LauncherResources.axis("folder", "height", density).calculate(availableHeight, inv.grid.folderRows),
-                fittedIcon, textSize, padding,
+                content.icon, content.label, content.padding,
                 if (verticalDock) safe.top else height - hotseatHeight, hotseatHeight,
                 if (verticalDock) 0 else height - bottomSpace - qsb, if (verticalDock) 0 else qsb,
                 (px(6f) - x.gutter).coerceAtLeast(0), (px(6f) - y.gutter).coerceAtLeast(0),
@@ -169,6 +174,23 @@ internal object LauncherResources {
     private const val NS = "http://schemas.android.com/apk/res-auto"
     private fun Element.attr(name: String) = getAttributeNS(NS, name)
     private fun Element.int(name: String, default: Int) = attr(name).toIntOrNull() ?: default
+    private val config by lazy { document("config") }
+    fun dimension(name: String, density: Float, fontScale: Float): Float {
+        val dims = config.getElementsByTagName("dimen")
+        val value = (0 until dims.length).map { dims.item(it) as Element }.first { it.getAttribute("name") == name }.textContent.trim()
+        return when {
+            value.endsWith("sp") -> AndroidFontScaling.spToDp(value.removeSuffix("sp").toFloat(), fontScale) * density
+            value.endsWith("dp") -> value.removeSuffix("dp").toFloat() * density
+            else -> error("Unsupported launcher dimension: $value")
+        }
+    }
+    fun iconSteps(density: Float, fontScale: Float): IconSizeSteps {
+        val arrays = config.getElementsByTagName("integer-array")
+        val array = (0 until arrays.length).map { arrays.item(it) as Element }.first { it.getAttribute("name") == "icon_size_steps" }
+        val items = array.getElementsByTagName("item")
+        return IconSizeSteps((0 until items.length).map { dimension(items.item(it).textContent.trim().removePrefix("@dimen/"), density, fontScale).toInt() }.sorted(),
+            dimension("minimum_icon_label_size", density, fontScale).roundToInt())
+    }
     private fun document(name: String): Element {
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true

@@ -3,6 +3,7 @@ package com.hui.os.verify
 import com.hui.os.ui.TokenSpecimenScreen
 import com.hui.launcher.LauncherState
 import com.hui.launcher.LauncherSurface
+import com.hui.launcher.WidgetKind
 import com.hui.launcher.ui.LauncherScreen
 import com.hui.launcher.profile.LauncherProfile
 import com.hui.tokens.color.HuiDynamicColorEngine
@@ -88,6 +89,10 @@ fun main(args: Array<String>) {
     })
     captureLauncher("B11_home_4x4", UiConfiguration.Pixel10Primary, LauncherState().apply { gridName = "4_by_4" })
     captureLauncher("B12_all_apps_font20", UiConfiguration.Pixel10Primary.copy(fontScale = 2f), LauncherState(LauncherSurface.ALL_APPS))
+    captureLauncher("B13_widget_picker", UiConfiguration.Pixel10Primary, LauncherState(LauncherSurface.WIDGETS))
+    captureLauncher("B14_home_widgets", UiConfiguration.Pixel10Primary, LauncherState().apply {
+        addWidget(WidgetKind.CLOCK, 5, 5); addWidget(WidgetKind.WEATHER, 5, 5); selectedWidget = null
+    })
 
     val touchState = LauncherState()
     val config = UiConfiguration.Pixel10Primary
@@ -122,4 +127,5 @@ fun main(args: Array<String>) {
         check(touchState.surface == LauncherSurface.ALL_APPS) { "Upward workspace swipe did not open drawer" }
         println("PASS touch: QSB -> drawer, navigation -> home, icon -> app, folder open/dismiss, swipe up -> drawer")
     }
+    verifyPhoneScreens(outDir)
 }

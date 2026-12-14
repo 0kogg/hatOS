@@ -17,34 +17,55 @@ Status: `matched with exceptions` (verified on Pixel 10 `1080x2424`, `2.625f`, l
 Status: `in progress` (phone fallback math and interactive launcher prototype; no pixel-match claim)
 
 Implemented and checked:
-- `SizeSpec` fixed/available/remainder/match-workspace rules and `CalculatedResponsiveSpec` rounding, driven by checked-in fallback XML snapshots from the previous session's source cache.
+- `SizeSpec` fixed/available/remainder/match-workspace rules and `CalculatedResponsiveSpec` rounding, driven by fallback XML snapshots re-fetched and matched to pinned Launcher3 commit `91b64952f67240db038e90bfeed2c7e297697d9c`.
 - Phone grid buckets from `device_profiles.xml`; closest grid and three-neighbor inverse-distance icon interpolation (`100000 / distance^5`, capped to nearest option).
-- Pixel 10 default horizontal axis: start/end `71px`, gutter `14px`, cell `176px`; workspace icon `137px`; QSB visual height `134px`, top `2206px`; initial hotseat reservation `397px` at density `2.625`.
+- Pixel 10 default horizontal axis: start/end `71px`, gutter `14px`, cell `176px`; workspace icon buffer `150px` (`iconSize52dp` aliases to `57dp`), visible icon `138px`; QSB visual height `134px`, top `2206px`, width `898px`; initial hotseat reservation `410px` at density `2.625`.
 - Profile bounds across 9 configurations × 3 grid selections: Pixel 10, Pro XL, landscape, font scales `1.3`/`2.0`, display scale `1.25`, RTL, three-button navigation, and a compact 720×1280 display. Goldens and bounds assertions run via `:hui-launcher:verifyProfiles`, included in `check`.
 - Local navigation/search/recent ordering/pin deduplication, preference persistence including Unicode folder names, and physical touch flows through `HuiHeadlessHost` for search pill, home navigation, app launch, folder open/outside dismissal, and workspace swipe-up.
-- `B01`–`B12` captures cover home, dark drawer, font scale 2.0, landscape, RTL, empty search, style settings, folder, shortcuts, overview and 4×4 grid. Symbol glyph geometry now uses dp independent of font scale. These are implementation captures; no reference screenshots or screenshot-diff score exist yet.
+- `B01`–`B14` captures cover the launcher states plus widget picker and placed widgets. Symbol glyph geometry uses dp independent of font scale. These are implementation captures; no reference screenshots or screenshot-diff score exist yet.
+- Upstream `IconSizeSteps` / `CellContentDimensions` reduction order and normalized drawable padding are ported. Framework `FontScaleConverterFactory` tables/interpolation and inverse conversion are applied through `AndroidDensity`; at scale 2.0, measured 30sp text is 91px high with Android scaling versus 144px with linear density (same font/2.0 physical density).
+- Local clock/weather/calendar/music widget fixtures support search, placement, collision rejection, long-press move, resize-handle snapping, removal and preference persistence. Pointer verification confirms resizing from two to three columns.
 
 Exceptions and unfinished work:
 - Window insets are explicit desktop defaults (32dp top, 24dp gesture / 48dp button bottom), not measured Pixel cutout/window bounds. Phone fallback specs are used; Pixel resource overlays and tablet/foldable/desktop grid selection are not ported. Landscape uses a desktop side-dock adaptation, without Android seascape/cutout placement.
-- Cell content fits bundled Roboto Skia font metrics with direct icon shrinking; Android's exact `IconSizeSteps`, normalized drawable padding and nonlinear SP conversion remain unported. Folder/all-apps/widget geometry is exposed by the profile; the folder popup is a simplified local layout, not Launcher3's folder renderer.
+- Cell content uses bundled Roboto Skia metrics; Android emulator font/rasterizer parity has not been measured. Portrait fallback icon step order is ported, but final Android workspace padding recalculation, orientation/seascape and Pixel overlays remain unfinished. Folder/all-apps/widget geometry is exposed by the profile; the folder popup remains a simplified local renderer. Widgets use local providers and reserved workspace cells, not Android AppWidgetHost or exact QPR2 widget artwork.
 - Wallpapers are original vector fixtures. Zoom and parallax are approximate; blur, depth effects, spring/overscroll mappings and finger-following transitions are not ported. Pages use Compose pager behavior. Date/time/weather/status icons are deterministic sample data.
 - Icons use Material Symbols inside circles, with optional dynamic tint and a sample notification dot. Adaptive layers, Pixel artwork/mask/shadows, real notification state, stock default workspace, and drag previews remain unported.
-- Long press opens a centered local action panel; `PopupContainerWithArrow` geometry, deep shortcuts, widgets, drag reorder/remove/uninstall and folder drag behavior remain unported. Pinning can add overflow pages; the second page is a local app catalogue fixture.
+- Long press opens a centered local action panel; `PopupContainerWithArrow` geometry, deep shortcuts, app drag reorder/remove/uninstall and folder drag behavior remain unported. Widget dragging/resizing is implemented with local collision checks. Pinning can add overflow pages; the second page is a local app catalogue fixture.
 - All apps supports sticky local filtering and suggestions. Fast scroller, work/personal tabs, private space, keyboard/IME transition mapping and exact drawer physics remain unported.
 - Recents contains local app-symbol cards with open/close/clear actions. Task snapshots, source-derived card sizing/snapping, split screen, screenshot/select/share, quick switch, bubbles and icon/window/predictive-back transitions remain unported.
-- Wallpaper/grid/theme/dot/suggestion preferences persist locally. Pixel palette selection, clock styles and rotation controls remain unported. App content is a Section F placeholder and the status/navigation chrome is temporary until Sections D/G.
+- Wallpaper/grid/theme/dot/suggestion/widget preferences persist locally. Pixel palette selection remains unfinished. App content and shared status/lock/shade/settings are now connected through `HuiPhoneRoot`; native app/layout fidelity remains incomplete as described below.
 
 ## Section C
-Status: `not started`
+Status: `in progress` (desktop keyguard simulation)
+- Implemented lockscreen date/weather, notification cards, large/compact clock variants, two font-width styles, charging text, flashlight action, swipe/tap unlock, sleep/wake and optional AOD. Clock uses bundled Google Sans Flex, not proprietary GoogleSansClock. Preview time updates in Asia/Ho_Chi_Minh; captures inject a fixed clock.
+- PIN, password and tapped-node pattern modes validate documented preview credentials. Five failures cause a monotonic 30-second lockout; tests cover rejection, expiry and successful unlock. These are simulator controls, not a security boundary for the host computer.
+- `C01`–`C04` render lock notifications, large clock, PIN and AOD. Physical swipe unlock is checked. Still missing: source-exact DefaultClockController position/font-axis transitions, real biometric/UDFPS animation, notification shelf/AOD behavior, pattern drawing gesture, error shake, wake/unlock blur choreography and camera affordance launch-after-unlock.
 
 ## Section D
-Status: `not started`
+Status: `in progress` (shared desktop SystemUI)
+- Added top pull gesture with configured 0.75 split: left opens notifications, right opens QS. Shared brightness, radios, theme, rotation, DND, battery saver and location controls affect Settings/status/launcher state. Values are simulated; no host hardware is changed.
+- QS uses cached QPR2 tokens: 72dp tile height, 56dp icon target, 24dp active and 50dp inactive radii; 64dp brightness hit area, 40dp track, 52dp/4dp dragging thumb, 4dp end dot and 8dp dragging corner. Icon target toggles; labels/long press open details. Editor can add/remove/move/resize tiles using accessible controls. Direct tile drag reordering and source spring/squish behavior remain unfinished.
+- Notification cards support expand/collapse, body truncation, progress, swipe dismissal, ongoing protection, clear-all and inline local message replies. Lock visibility is configurable. Template-specific anatomy, groups, heads-up, snooze, promoted/live updates and full media/call templates remain unfinished.
+- Added local power/sleep/restart, ring/media/alarm volumes, ringer mode, sample media controls, Bluetooth/Internet details and recording indicator consent panel. Recording toggles an indicator only; it records no frames/audio. Battery drawing is a local renderer, not BatteryLayersDrawable. Bubbles, screenshot UI, pinning, output routing and real playback are unfinished.
+- `D01`–`D06` plus landscape/RTL captures exercise shade, notifications, editor and detail/power/volume panels. Physical touches verify top-right invocation, tile toggle, brightness and close. Shade progress/settling is a desktop mapping, not source-exact fling/overscroll physics. Blur uses the existing 34dp Skia token on underlying launcher content.
 
 ## Section E
-Status: `not started`
+Status: `in progress` (connected local Settings)
+- Added searchable category list, nested back stack and local subpages for all listed categories. Preference rows have a 72dp minimum and grow with text. Network/display/sound/notifications/location/security/navigation/accessibility controls share state with SystemUI and launcher.
+- Build-number tapping unlocks developer options. Animation scale/removal, font/display scale, theme/high contrast, RTL, pointer crosshair and grid bounds are connected. USB selection/debugging and service memory are preview values. Preferences round-trip through atomic local writes with enum/value validation.
+- `E01`–`E03`, large-font capture and touch-based theme changes are checked. Actual Spa/SettingsLib structure, collapsing toolbar, suggestion cards, permissions/default-app management, real storage/account services, independent Android animation scales and complete subpage parity remain unfinished. High contrast adjusts dynamic-color contrast; it does not implement Android's high-contrast glyph outline or color-correction pipeline.
 
 ## Section F
-Status: `not started`
+Status: `in progress` (functional local app models; native stock-app fidelity pending)
+- Calculator: deterministic arithmetic/function parser, precedence, right-associative exponentiation, unary minus, factorial/percent, radians, history and domain/error handling. Numeric goldens and invalid expressions are checked. Basic/scientific controls remain reachable via scrolling on compact layouts; exact AOSP landscape keypad and animations remain unfinished.
+- Phone: keypad, favorites, recent calls and a local call screen with connect/mute/speaker/end. Messages: thread list, compose, send, simulated incoming message and notification reply. Calls/SMS never leave the simulator. Incoming-call/heads-up handling, complete dialer hierarchy, message search/attachments/reactions remain unfinished.
+- Clock: alarm add/toggle/delete, daily local alarm checks, monotonic timer completion notification, stopwatch pause/resume/reset and laps. Clock ticking belongs to the shell and continues outside the app. Bedtime, alarm editing/snooze/ringing screen, sound playback and process-persistent app data are unfinished.
+- Contacts support local search/detail and call/message routing. Files uses sample documents, gallery uses local synthetic scenes. Camera supports local scene/zoom/flash/front/mode state and synthetic photo creation; no camera device is accessed, no video is encoded, and proprietary Pixel Camera UI/assets are not ported.
+- `F01`–`F12` render local apps and explicit disconnected mail/maps/browser pages. Screenshots and source-equivalence with stock Pixel/AOSP apps have not been measured. App data currently lives for the running preview session; launcher/system preferences persist.
 
 ## Section G
-Status: `not started`
+Status: `in progress` (desktop navigation/accessibility foundation)
+- Added edge swipe-back with progress cue, bottom horizontal recent switching, upward Home/drawer behavior, swipe/hold Overview mapping, three-button mode and Escape navigation. F2 locks, F3 opens power and F4 opens volume. Exact velocity mapping, cross-task/window predictive morphs, assistant and bubbles remain unfinished.
+- Ported Android nonlinear SP tables through Compose Density, with round-trip and actual text-layout measurement checks. Font/display scale, RTL, dynamic contrast and diagnostics are connected. Semantic labels/progress/actions are present on key custom controls; full TalkBack traversal, Android accessibility services, focus audit and color correction remain unfinished.
+- Custom transitions honor local animation scale/removal. Compose pager and Material internal animations are not yet globally governed by Android's separate window/transition/animator scale semantics. `G01`–`G03` capture large font, landscape shade and RTL/dark shade; no emulator pixel-match claim is made.

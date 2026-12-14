@@ -45,3 +45,11 @@ tasks.register<JavaExec>("verifyScreens") {
     mainClass.set("com.hui.os.verify.HeadlessVerifyKt")
     args(project.findProperty("verifyOutDir")?.toString() ?: "build/verify-screens")
 }
+
+val verifyPhone by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Checks lockscreen security, shared settings, notifications and local app behavior"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.hui.os.PhoneVerificationKt")
+}
+tasks.named("check") { dependsOn(verifyPhone) }

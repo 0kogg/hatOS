@@ -19,6 +19,7 @@ kotlin {
 
 dependencies {
     implementation(project(":hui-tokens"))
+    implementation(project(":hui-systemui"))
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
     implementation("org.jetbrains.compose.foundation:foundation:1.13.0")

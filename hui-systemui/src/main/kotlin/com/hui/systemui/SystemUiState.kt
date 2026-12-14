@@ -1,0 +1,169 @@
+package com.hui.systemui
+
+import androidx.compose.runtime.*
+import com.hui.tokens.dimen.ShadeConfig
+import kotlin.math.abs
+
+enum class ShadePanel { NOTIFICATIONS, QUICK_SETTINGS }
+enum class SecurityMode { SWIPE, PIN, PATTERN, PASSWORD }
+enum class NotificationKind { MESSAGE, BIG_TEXT, INBOX, MEDIA, CALL, PROGRESS, LIVE_UPDATE }
+data class PhoneNotification(
+    val id: String, val appId: String, val appName: String, val symbol: String,
+    val title: String, val body: String, val kind: NotificationKind = NotificationKind.BIG_TEXT,
+    val ongoing: Boolean = false, val silent: Boolean = false, val progress: Float? = null,
+)
+data class QuickTile(val id: String, val title: String, val symbol: String, val wide: Boolean = true)
+
+object QuickTiles {
+    val all = listOf(
+        QuickTile("internet", "Internet", "wifi"), QuickTile("bluetooth", "Bluetooth", "bluetooth"),
+        QuickTile("flashlight", "Flashlight", "flashlight_on"), QuickTile("dnd", "Do Not Disturb", "do_not_disturb_on"),
+        QuickTile("airplane", "Airplane mode", "airplanemode_active"), QuickTile("battery", "Battery Saver", "battery_saver"),
+        QuickTile("dark", "Dark theme", "dark_mode"), QuickTile("rotate", "Auto-rotate", "screen_rotation"),
+        QuickTile("hotspot", "Hotspot", "wifi_tethering"), QuickTile("location", "Location", "location_on"),
+        QuickTile("record", "Screen record", "screen_record"), QuickTile("volume", "Sound", "volume_up"),
+    )
+    fun get(id: String) = all.first { it.id == id }
+}
+
+/** Desktop simulation state; these controls never change the host computer's radios or power. */
+class SystemUiState(
+    themeState: MutableState<Boolean> = mutableStateOf(false),
+    initiallyLocked: Boolean = true,
+) {
+    var darkTheme by themeState
+    var locked by mutableStateOf(initiallyLocked)
+        private set
+    var awake by mutableStateOf(true)
+        private set
+    var bouncer by mutableStateOf(false)
+        private set
+    var securityMode by mutableStateOf(SecurityMode.SWIPE)
+    var credentialInput by mutableStateOf("")
+    var credentialError by mutableStateOf<String?>(null)
+        private set
+    var failedAttempts by mutableStateOf(0)
+        private set
+    var lockoutUntil by mutableStateOf(0L)
+        private set
+    var shadeProgress by mutableStateOf(0f)
+        private set
+    var shadePanel by mutableStateOf(ShadePanel.NOTIFICATIONS)
+    var editingTiles by mutableStateOf(false)
+    var detailTile by mutableStateOf<String?>(null)
+    var powerMenu by mutableStateOf(false)
+    var volumePanel by mutableStateOf(false)
+    var brightness by mutableStateOf(.72f)
+    var adaptiveBrightness by mutableStateOf(false)
+    var wifi by mutableStateOf(true)
+    var mobileData by mutableStateOf(true)
+    var bluetooth by mutableStateOf(false)
+    var airplane by mutableStateOf(false)
+    var flashlight by mutableStateOf(false)
+    var dnd by mutableStateOf(false)
+    var batterySaver by mutableStateOf(false)
+    var autoRotate by mutableStateOf(false)
+    var hotspot by mutableStateOf(false)
+    var location by mutableStateOf(true)
+    var screenRecording by mutableStateOf(false)
+    var mediaVolume by mutableStateOf(.6f)
+    var ringVolume by mutableStateOf(.75f)
+    var alarmVolume by mutableStateOf(.8f)
+    var ringerMode by mutableStateOf("Ring")
+    var mediaPlaying by mutableStateOf(false)
+    var batteryPercent by mutableStateOf(94)
+    var charging by mutableStateOf(false)
+    var showNotificationContent by mutableStateOf(true)
+    var gestureNavigation by mutableStateOf(true)
+    var fontScale by mutableStateOf(1f)
+    var displayScale by mutableStateOf(1f)
+    var animationScale by mutableStateOf(1f)
+    var removeAnimations by mutableStateOf(false)
+    var highContrast by mutableStateOf(false)
+    var rtl by mutableStateOf(false)
+    var layoutBounds by mutableStateOf(false)
+    var pointerLocation by mutableStateOf(false)
+    var usbDebugging by mutableStateOf(false)
+    var developerOptions by mutableStateOf(false)
+    var buildTaps by mutableStateOf(0)
+    var usbMode by mutableStateOf("No data transfer")
+    var clockStyle by mutableStateOf(0)
+    var timeText by mutableStateOf("9:41")
+    var hourText by mutableStateOf("09")
+    var minuteText by mutableStateOf("41")
+    var dateText by mutableStateOf("Monday, December 14")
+    var shortDateText by mutableStateOf("Mon, Dec 14")
+    var alwaysOn by mutableStateOf(false)
+    var toast by mutableStateOf<String?>(null)
+    val tiles = mutableStateListOf("internet", "bluetooth", "flashlight", "dnd", "airplane", "battery", "dark", "rotate")
+    val compactTiles = mutableStateListOf<String>()
+    val notifications = mutableStateListOf(
+        PhoneNotification("message-1", "messages", "Messages", "chat_bubble", "Alex", "Are we still meeting at 6?", NotificationKind.MESSAGE),
+        PhoneNotification("calendar-1", "calendar", "Calendar", "calendar_month", "Design review", "Today · 10:00–10:30"),
+    )
+    val effectiveAnimationScale get() = if (removeAnimations) 0f else animationScale
+
+    fun openShade(panel: ShadePanel) { shadePanel = panel; shadeProgress = 1f; editingTiles = false }
+    fun beginShade(xFraction: Float) {
+        shadePanel = if (xFraction >= ShadeConfig.InvocationGestureSplitRatio) ShadePanel.QUICK_SETTINGS else ShadePanel.NOTIFICATIONS
+        shadeProgress = .01f
+    }
+    fun dragShade(delta: Float) { shadeProgress = (shadeProgress + delta).coerceIn(0f, 1f) }
+    fun settleShade(velocity: Float = 0f) {
+        shadeProgress = if (abs(velocity) > .5f) { if (velocity > 0) 1f else 0f } else if (shadeProgress > .32f) 1f else 0f
+        if (shadeProgress == 0f) { editingTiles = false; detailTile = null }
+    }
+    fun closeShade() { shadeProgress = 0f; editingTiles = false; detailTile = null }
+    fun lock(sleep: Boolean = false) {
+        locked = true; awake = !sleep; bouncer = false; credentialInput = ""; credentialError = null
+        closeShade(); powerMenu = false; volumePanel = false
+    }
+    fun wake() { awake = true }
+    fun requestUnlock() {
+        if (securityMode == SecurityMode.SWIPE) unlock() else { bouncer = true; credentialInput = ""; credentialError = null }
+    }
+    private fun unlock() { locked = false; awake = true; bouncer = false; credentialInput = ""; credentialError = null; failedAttempts = 0; lockoutUntil = 0L }
+    fun submitCredential(nowMillis: Long = System.nanoTime() / 1_000_000): Boolean {
+        if (nowMillis < lockoutUntil) { credentialError = "Try again in ${((lockoutUntil - nowMillis) / 1000) + 1} seconds"; return false }
+        val expected = when (securityMode) { SecurityMode.PIN -> "1234"; SecurityMode.PATTERN -> "1-2-3-6-9"; SecurityMode.PASSWORD -> "android"; SecurityMode.SWIPE -> "" }
+        if (credentialInput == expected) { unlock(); return true }
+        failedAttempts++
+        credentialInput = ""
+        if (failedAttempts % 5 == 0) { lockoutUntil = nowMillis + 30_000; credentialError = "Too many attempts. Try again in 30 seconds" }
+        else credentialError = "Incorrect ${securityMode.name.lowercase()}. Try again"
+        return false
+    }
+    fun back(): Boolean = when {
+        detailTile != null -> { detailTile = null; true }
+        powerMenu -> { powerMenu = false; true }
+        volumePanel -> { volumePanel = false; true }
+        editingTiles -> { editingTiles = false; true }
+        shadeProgress > 0f -> { closeShade(); true }
+        bouncer -> { bouncer = false; credentialInput = ""; true }
+        locked -> true
+        else -> false
+    }
+    fun tileActive(id: String): Boolean = when (id) {
+        "internet" -> wifi || (mobileData && !airplane); "bluetooth" -> bluetooth; "flashlight" -> flashlight
+        "dnd" -> dnd; "airplane" -> airplane; "battery" -> batterySaver; "dark" -> darkTheme
+        "rotate" -> autoRotate; "hotspot" -> hotspot; "location" -> location; "record" -> screenRecording
+        "volume" -> ringerMode == "Ring"; else -> false
+    }
+    fun toggleTile(id: String) {
+        when (id) {
+            "internet" -> wifi = !wifi; "bluetooth" -> bluetooth = !bluetooth; "flashlight" -> flashlight = !flashlight
+            "dnd" -> dnd = !dnd; "airplane" -> airplane = !airplane; "battery" -> batterySaver = !batterySaver
+            "dark" -> darkTheme = !darkTheme; "rotate" -> autoRotate = !autoRotate; "hotspot" -> hotspot = !hotspot
+            "location" -> location = !location; "record" -> { if (screenRecording) screenRecording = false else detailTile = id }
+            "volume" -> volumePanel = true
+        }
+    }
+    fun moveTile(id: String, delta: Int) {
+        val from = tiles.indexOf(id); if (from < 0) return
+        val to = (from + delta).coerceIn(0, tiles.lastIndex)
+        if (from != to) { tiles.removeAt(from); tiles.add(to, id) }
+    }
+    fun dismissNotification(id: String) { notifications.removeAll { it.id == id && !it.ongoing } }
+    fun clearNotifications() { notifications.removeAll { !it.ongoing } }
+    fun tapBuild() { buildTaps++; if (buildTaps >= 7) { developerOptions = true; toast = "Developer options enabled" } }
+}

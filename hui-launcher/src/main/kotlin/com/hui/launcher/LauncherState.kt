@@ -27,7 +27,13 @@ object LauncherApps {
     val dock = listOf("phone", "messages", "maps", "browser", "camera")
 }
 
-enum class LauncherSurface { HOME, ALL_APPS, OVERVIEW, APP, HOME_SETTINGS, WALLPAPER }
+enum class LauncherSurface { HOME, ALL_APPS, OVERVIEW, APP, HOME_SETTINGS, WALLPAPER, WIDGETS }
+
+enum class WidgetKind(val title: String, val symbol: String, val minWidth: Int, val minHeight: Int) {
+    CLOCK("Clock", "schedule", 2, 1), WEATHER("Weather", "sunny", 2, 1),
+    CALENDAR("Calendar", "calendar_month", 2, 2), MUSIC("Music", "music_note", 3, 1),
+}
+data class WorkspaceWidget(val id: Int, val kind: WidgetKind, val column: Int, val row: Int, val spanX: Int, val spanY: Int)
 
 /** State shared by desktop rendering and verification. App content belongs to Section F. */
 class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
@@ -44,11 +50,54 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     var folderName by mutableStateOf("Google")
     var homeMenu by mutableStateOf(false)
     var themedIcons by mutableStateOf(false)
-    var darkTheme by mutableStateOf(false)
+    val darkThemeState = mutableStateOf(false)
+    var darkTheme by darkThemeState
     var gridName by mutableStateOf<String?>(null)
     var wallpaper by mutableStateOf(0)
     var notificationDots by mutableStateOf(true)
     var suggestions by mutableStateOf(true)
+    var homeDate by mutableStateOf("Monday, Dec 14")
+    var timeLabel by mutableStateOf("9:41")
+    val widgets = mutableStateListOf<WorkspaceWidget>()
+    var selectedWidget by mutableStateOf<Int?>(null)
+    var widgetQuery by mutableStateOf("")
+    var widgetMessage by mutableStateOf<String?>(null)
+
+    private fun widgetFits(widget: WorkspaceWidget, columns: Int, rows: Int): Boolean {
+        if (widget.column < 0 || widget.row < 1 || widget.spanX < widget.kind.minWidth || widget.spanY < widget.kind.minHeight ||
+            widget.column + widget.spanX > columns || widget.row + widget.spanY > rows - 2) return false
+        return widgets.filter { it.id != widget.id }.none {
+            widget.column < it.column + it.spanX && widget.column + widget.spanX > it.column && widget.row < it.row + it.spanY && widget.row + widget.spanY > it.row
+        }
+    }
+    fun addWidget(kind: WidgetKind, columns: Int, rows: Int): Boolean {
+        for (row in 1 until rows - 2) for (col in 0 until columns) {
+            val widget = WorkspaceWidget((widgets.maxOfOrNull { it.id } ?: 0) + 1, kind, col, row, kind.minWidth, kind.minHeight)
+            if (widgetFits(widget, columns, rows)) { widgets.add(widget); selectedWidget = widget.id; widgetMessage = null; home(); return true }
+        }
+        widgetMessage = "No room on this page. Remove or resize a widget, or choose a larger grid."
+        return false
+    }
+    fun moveWidget(id: Int, column: Int, row: Int, columns: Int, rows: Int): Boolean {
+        val index = widgets.indexOfFirst { it.id == id }; if (index < 0) return false
+        val moved = widgets[index].copy(column = column, row = row)
+        if (!widgetFits(moved, columns, rows)) return false
+        widgets[index] = moved; return true
+    }
+    fun resizeWidget(id: Int, x: Int, y: Int, columns: Int, rows: Int): Boolean {
+        val index = widgets.indexOfFirst { it.id == id }; if (index < 0) return false
+        val resized = widgets[index].copy(spanX = x, spanY = y)
+        if (!widgetFits(resized, columns, rows)) return false
+        widgets[index] = resized; return true
+    }
+
+    fun quickSwitch(direction: Int) {
+        val apps = recentApps.toList()
+        if (apps.size < 2) return
+        val index = apps.indexOf(activeApp?.id).coerceAtLeast(0)
+        val next = (index + direction).coerceIn(0, apps.lastIndex)
+        if (next != index) launch(apps[next])
+    }
 
     val filteredApps get() = LauncherApps.all.filter { it.label.contains(query.trim(), ignoreCase = true) }
 
@@ -73,6 +122,7 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
             shortcutsFor != null -> shortcutsFor = null
             homeMenu -> homeMenu = false
             folderOpen -> folderOpen = false
+            selectedWidget != null -> selectedWidget = null
             surface == LauncherSurface.ALL_APPS && query.isNotEmpty() -> query = ""
             else -> home()
         }

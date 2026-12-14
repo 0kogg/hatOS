@@ -14,6 +14,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -64,21 +65,25 @@ fun LauncherScreen(
     config: UiConfiguration = UiConfiguration.Pixel10Primary,
     state: LauncherState = remember { LauncherState() },
     animationScale: Float = 1f,
+    showStatusBar: Boolean = true,
+    onBack: (() -> Unit)? = null,
+    appContent: (@Composable (LauncherApp) -> Unit)? = null,
+    contrastLevel: Double = 0.0,
 ) {
     val hostDensity = LocalDensity.current
     val keyboardFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { keyboardFocus.requestFocus() }
     val seed = if (state.wallpaper == 0) Color(0xFF627DAB) else Color(0xFF697D5B)
-    HuiPlatformTheme(config.copy(isNightMode = state.darkTheme || config.isNightMode), seedColor = seed, animationScale = animationScale) {
+    HuiPlatformTheme(config.copy(isNightMode = state.darkTheme || config.isNightMode), seedColor = seed, animationScale = animationScale, contrastLevel = contrastLevel) {
         CompositionLocalProvider(LocalLayoutDirection provides if (config.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             BoxWithConstraints(Modifier.fillMaxSize().focusRequester(keyboardFocus).focusable().onPreviewKeyEvent {
-                if (it.type == KeyEventType.KeyUp && it.key == Key.Escape) { state.back(); true } else false
+                if (it.type == KeyEventType.KeyUp && it.key == Key.Escape) { if (onBack != null) onBack() else state.back(); true } else false
             }) {
                 val width = with(hostDensity) { maxWidth.roundToPx() }
                 val height = with(hostDensity) { maxHeight.roundToPx() }
-                val profile = remember(width, height, hostDensity.density, config, state.gridName) {
+                val profile = remember(width, height, hostDensity, config, state.gridName) {
                     LauncherProfile.create(config.copy(widthPx = width, heightPx = height, density = hostDensity.density,
-                        displayScale = 1f, isLandscape = width > height), state.gridName)
+                        displayScale = 1f, fontScale = hostDensity.fontScale, isLandscape = width > height), state.gridName)
                 }
                 val wallpaperProgress by animateFloatAsState(if (state.surface == LauncherSurface.HOME) 1f else 1.07f,
                     HuiMotionTokens.aospTween(animScale = animationScale))
@@ -93,13 +98,17 @@ fun LauncherScreen(
                         LauncherSurface.HOME -> Workspace(state, profile, config.isRtl)
                         LauncherSurface.ALL_APPS -> AllApps(state, profile)
                         LauncherSurface.OVERVIEW -> Overview(state)
-                        LauncherSurface.APP -> AppLanding(state)
+                        LauncherSurface.APP -> {
+                            val app = state.activeApp
+                            if (appContent != null && app != null) appContent(app) else AppLanding(state)
+                        }
                         LauncherSurface.HOME_SETTINGS -> HomeSettings(state)
                         LauncherSurface.WALLPAPER -> WallpaperSettings(state)
+                        LauncherSurface.WIDGETS -> WidgetPicker(state, profile)
                     }
                 }
-                StatusBar(state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW)
-                NavigationBar(state, config.gestureNav)
+                if (showStatusBar) StatusBar(state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW)
+                NavigationBar(state, config.gestureNav, onBack)
                 if (state.folderOpen) Folder(state, profile)
                 if (state.homeMenu) HomeMenu(state)
                 state.shortcutsFor?.let { Shortcuts(state, it) }
@@ -149,12 +158,16 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
             }, contentAlignment = AbsoluteAlignment.TopLeft) {
                 if (page == 0) {
                     Column(Modifier.align(Alignment.TopStart).padding(start = dp(profile.workspaceX.start + profile.insets.left), top = 72.dp)) {
-                        Text("Monday, Dec 14", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    Text(state.homeDate, color = Color.White, style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             HuiSymbol("sunny", size = 20.dp, tint = Color(0xFFFFDCA0))
                             Text("  28°", color = Color.White, style = MaterialTheme.typography.bodyLarge)
                         }
+                    }
+                    state.widgets.filter { it.column + it.spanX <= profile.columns && it.row + it.spanY <= profile.rows - 2 }.forEach { widget ->
+                        val cell = profile.cell(widget.column, widget.row, rtl, widget.spanX, widget.spanY)
+                        WorkspaceWidgetView(widget, state, profile, rtl, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }.size(dp(cell.width), dp(cell.height)))
                     }
                     // A local folder is provided for interaction; Pixel default layout assets are not bundled.
                     val folderCell = profile.cell(0, (profile.rows - 2).coerceAtLeast(1), rtl)
@@ -202,7 +215,7 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
             .take(profile.invariant.grid.hotseat)
         dock.forEachIndexed { index, id ->
             val logical = if (rtl && !profile.isVerticalDock) dock.lastIndex - index else index
-            val icon = minOf(profile.iconSize, with(density) { 52.dp.roundToPx() })
+            val icon = profile.iconSize
             val dockX = if (profile.isVerticalDock) profile.hotseatLeft + (profile.hotseatWidth - icon) / 2 else
                 profile.insets.left + profile.workspaceX.start + logical * (profile.workspaceX.cell + profile.workspaceX.gutter) + (profile.workspaceX.cell - icon) / 2
             val dockY = if (profile.isVerticalDock) profile.hotseatTop + (index * 2 + 1) * profile.hotseatHeight / (dock.size * 2) - icon / 2 else profile.hotseatTop
@@ -211,8 +224,8 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
         }
         if (!profile.isVerticalDock) {
             SearchPill("", { state.show(LauncherSurface.ALL_APPS) }, Modifier
-                .absoluteOffset { IntOffset(profile.insets.left + profile.workspaceX.start, profile.qsbTop) }
-                .width(dp(profile.width - profile.insets.left - profile.insets.right - profile.workspaceX.start - profile.workspaceX.end))
+                .absoluteOffset { IntOffset(profile.qsbLeft, profile.qsbTop) }
+                .width(dp(profile.qsbWidth))
                 .height(dp(profile.qsbHeight)))
         } else {
             IconButton(onClick = { state.show(LauncherSurface.ALL_APPS) }, modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 24.dp)) {
@@ -228,7 +241,8 @@ private fun AppCell(app: LauncherApp, state: LauncherState, modifier: Modifier =
     Column(modifier.combinedClickable(onClick = { state.launch(app.id) }, onLongClick = { state.shortcutsFor = app.id })
         .semantics { contentDescription = "Open ${app.label}" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Surface(Modifier.size(iconSize), shape = CircleShape,
+        Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
+        Surface(Modifier.size(iconSize * .92f), shape = CircleShape,
             color = if (state.themedIcons) MaterialTheme.colorScheme.primaryContainer else Color(0xFFF1F5FA), shadowElevation = 1.dp) {
             Box(contentAlignment = Alignment.Center) {
                 HuiSymbol(app.symbol, size = iconSize * .55f, filled = true,
@@ -236,6 +250,7 @@ private fun AppCell(app: LauncherApp, state: LauncherState, modifier: Modifier =
                 if (app.id == "messages" && state.notificationDots) Box(Modifier.align(Alignment.TopEnd).padding(5.dp)
                     .size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
             }
+        }
         }
         if (showLabel) {
             Spacer(Modifier.height(3.dp))
@@ -311,12 +326,12 @@ private fun StatusBar(onWallpaper: Boolean) {
 }
 
 @Composable
-private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean) {
+private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBack: (() -> Unit)?) {
     val tint = if (state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW) Color.White else MaterialTheme.colorScheme.onSurface
     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (gestures) 28.dp else 48.dp),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         if (!gestures) {
-            IconButton(onClick = { state.back() }) { HuiSymbol("arrow_back", tint = tint) }
+            IconButton(onClick = { if (onBack != null) onBack() else state.back() }) { HuiSymbol("arrow_back", tint = tint) }
             IconButton(onClick = { state.home() }) { HuiSymbol("circle", tint = tint) }
             IconButton(onClick = { state.show(LauncherSurface.OVERVIEW) }) { HuiSymbol("crop_square", tint = tint) }
         } else Box(Modifier.fillMaxWidth(.45f).fillMaxHeight()
@@ -324,8 +339,17 @@ private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean) {
             .combinedClickable(onClick = { state.home() }, onLongClick = { state.show(LauncherSurface.OVERVIEW) })
             .pointerInput(state) {
                 var drag = 0f
-                detectVerticalDragGestures(onDragStart = { drag = 0f }, onVerticalDrag = { change, amount -> drag += amount; change.consume() },
-                    onDragEnd = { if (drag < -24.dp.toPx()) state.show(LauncherSurface.ALL_APPS) })
+                var started = 0L
+                detectVerticalDragGestures(onDragStart = { drag = 0f; started = System.nanoTime() }, onVerticalDrag = { change, amount -> drag += amount; change.consume() },
+                    onDragEnd = { if (drag < -24.dp.toPx()) {
+                        if (state.surface == LauncherSurface.HOME) state.show(LauncherSurface.ALL_APPS)
+                        else if (System.nanoTime() - started > 350_000_000L) state.show(LauncherSurface.OVERVIEW)
+                        else state.home()
+                    } })
+            }.pointerInput(state) {
+                var drag = 0f
+                detectHorizontalDragGestures(onDragStart = { drag = 0f }, onHorizontalDrag = { change, amount -> drag += amount; change.consume() },
+                    onDragEnd = { if (kotlin.math.abs(drag) > 36.dp.toPx()) state.quickSwitch(if (drag > 0f) 1 else -1) })
             }, contentAlignment = Alignment.Center) {
             Box(Modifier.width(108.dp).height(4.dp).clip(CircleShape).background(tint))
         }
@@ -368,6 +392,7 @@ private fun HomeMenu(state: LauncherState) {
     OverlayPanel("Home screen", { state.homeMenu = false }) {
         TextButton(onClick = { state.show(LauncherSurface.WALLPAPER) }) { HuiSymbol("palette"); Spacer(Modifier.width(12.dp)); Text("Wallpaper & style") }
         TextButton(onClick = { state.show(LauncherSurface.HOME_SETTINGS) }) { HuiSymbol("settings"); Spacer(Modifier.width(12.dp)); Text("Home settings") }
+        TextButton(onClick = { state.show(LauncherSurface.WIDGETS) }) { HuiSymbol("widgets"); Spacer(Modifier.width(12.dp)); Text("Widgets") }
         TextButton(onClick = { state.show(LauncherSurface.ALL_APPS) }) { HuiSymbol("apps"); Spacer(Modifier.width(12.dp)); Text("All apps") }
         TextButton(onClick = { state.homeMenu = false }) { Text("Done") }
     }
@@ -470,5 +495,9 @@ private fun WallpaperSettings(state: LauncherState) = SettingsPage("Wallpaper & 
         listOf("4_by_4" to "4 × 4", "5_by_5" to "5 × 5").forEach { (name, label) ->
             FilterChip(state.gridName == name, { state.gridName = name }, label = { Text(label) })
         }
+    }
+    if (state.gridName == "4_by_4" && state.widgets.any { it.column + it.spanX > 4 || it.row + it.spanY > 2 }) {
+        Text("Some widgets need the 5 × 5 grid. Their placement is saved and will return when you switch back.",
+            Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }

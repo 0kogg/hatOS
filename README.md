@@ -1,6 +1,6 @@
 # HUI OS desktop port
 
-The active build contains the Section A token foundation and a working Section B launcher prototype. The preserved earlier implementation is in `legacy/` and the `legacy-v1` tag. This is a Compose Desktop JVM preview, not an Android system image or a Minecraft mod build.
+The active build connects the token foundation, launcher/widgets, lockscreen, SystemUI, Settings and local apps. The preserved earlier implementation is in `legacy/` and the `legacy-v1` tag. This is a Compose Desktop JVM preview; full Android/Pixel fidelity remains tracked in `PROGRESS.md`.
 
 Run `test-hui.bat` from Windows, or use Java 21 and run:
 
@@ -8,9 +8,15 @@ Run `test-hui.bat` from Windows, or use Java 21 and run:
 .\gradlew.bat :hui-os:run
 ```
 
-The preview now starts on the launcher. Swipe horizontally between home pages; swipe up or click the search pill to open All apps. Search filters local apps. Long press an app for Home actions, or empty workspace for Home settings and Wallpaper & style. Click the navigation pill to return Home; long press it for recent apps. Escape dismisses an overlay or returns Home. The drawer header supports swipe-down dismissal. Preferences and pinned apps are saved in `hui-os/local-data/launcher.properties` when launched with Gradle.
+The preview starts locked. Swipe up or tap the fingerprint to unlock. The default mode is Swipe. Security settings can enable the documented preview PIN `1234`, password `android`, or tapped-node pattern `1–2–3–6–9`. These modes control the simulated screen only.
 
-Apps open an explicit placeholder screen while Section F remains unimplemented. Recents currently shows app-symbol cards. Wallpaper, icon artwork, status data and weather are local fixtures. See [FIDELITY.md](FIDELITY.md) for differences from the reference target.
+Swipe horizontally between home pages; swipe up or click search for All apps. Long press an app for Home actions, or empty workspace for Home settings, Widgets and Wallpaper & style. Widgets support search/add, long-press movement, collision checks, removal and grid-snapped resizing from their lower corner handle. Tap the navigation pill for Home; hold it for recents; swipe horizontally along it to switch recent apps. Escape or edge swipes go back. Three-button navigation is available in Settings.
+
+Pull down from the left side of the status bar for notifications, or the rightmost quarter for Quick Settings. QS icon targets toggle state; labels/long press open details. Its editor supports add/remove/reorder and compact/wide tiles. Settings shares those values with the shade and launcher. F2 locks, F3 opens Power, F4 opens Volume; double-clicking the status bar also locks. Preview time follows Asia/Ho_Chi_Minh.
+
+Calculator supports arithmetic/scientific expressions and history. Phone/Messages run local call/chat flows. Clock supports alarms, a timer and stopwatch/laps; timekeeping continues outside the app. Contacts routes to local call/message views. Camera creates synthetic gallery scenes; Files uses sample documents. Mail, maps and browser explicitly show their disconnected state. No radio, telephone, camera, recording or account service is connected. Recents still uses app-symbol cards. See [FIDELITY.md](FIDELITY.md) for remaining source/layout differences.
+
+Launcher/widget and system preferences are saved in `hui-os/local-data/` when launched with Gradle. Conversation/call/clock/gallery data currently lasts for the running preview session.
 
 Validate with:
 
@@ -18,6 +24,8 @@ Validate with:
 .\gradlew.bat check :hui-os:verifyScreens
 ```
 
-`check` includes the launcher's numeric/profile, navigation and preference checks. `verifyScreens` asserts key Section A values, captures tokens and launcher states, and sends touch events through the offscreen Compose host. Captures are written to `hui-os/build/verify-screens/` (`A01`–`A03`, `B01`–`B12`). They are implementation captures, not pixel-diff results against Pixel screenshots.
+`check` includes profile/font/math, navigation, preference, security, notification and app behavior checks. `verifyScreens` produces 45 captures across sections A–G and sends touch events through the offscreen Compose host, including unlock, shade, shared settings and widget-handle resizing. Captures are written to `hui-os/build/verify-screens/`. They are implementation captures, not pixel-diff results against Pixel screenshots.
+
+Pinned AOSP reference URLs, commits and hashes are recorded in [reference/aosp/SOURCES.json](reference/aosp/SOURCES.json). Verify them with `pwsh -File scripts/verify-aosp-reference.ps1`; add `-Fetch` to retrieve the same immutable snapshots.
 
 Work remaining is tracked in [PROGRESS.md](PROGRESS.md); source provenance is in [PORTING.md](PORTING.md).

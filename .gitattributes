@@ -1,0 +1,2 @@
+reference/aosp/** text eol=lf
+hui-launcher/src/main/resources/launcher3/*.xml text eol=lf

@@ -3,12 +3,15 @@
 Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 
 ## Resume checkpoint — 2026-12-14
-- Active preview now launches `:hui-launcher` rather than the token specimen sheet. Section A captures remain available through `verifyScreens`.
-- Implemented phone-grid selection with three-neighbor inverse-distance icon interpolation, XML-driven fallback axis calculations, QSB/hotseat spacing, folder/all-apps geometry, widget spacing, landscape side dock, and physical cell bounds with RTL mirroring.
-- Added an interactive launcher prototype: workspace pages, app drawer/filtering, folder rename, pin/remove shortcuts, simple recents, wallpaper/theme/grid settings and saved preferences.
-- Verification: `gradlew.bat check :hui-os:verifyScreens` passed. This covers 27 profile/grid combinations, preference round-trip, state navigation, touch-based drawer/home/app/folder/swipe flows, and 15 implementation captures (`A01`–`A03`, `B01`–`B12`).
-- **Section B remains in progress**: no Pixel screenshot diff was performed. Exact Android font scaling/icon stepping, device overlays, Launcher3 gestures/physics, adaptive artwork, widgets, drag/drop and Quickstep transitions remain outstanding. Sections C–G have not been ported to the active build; app destinations remain explicit placeholders.
-- Next: finish B1 against pinned upstream resources and real reference captures, then replace B2/B3/B4 prototype behavior with source-derived implementations. See `FIDELITY.md` Section B for the concrete exceptions.
+- Active preview now starts `HuiPhoneRoot` with the lockscreen, shared SystemUI/Settings state, launcher and local apps. The previous launcher-only milestone is saved in commit `3e68743`.
+- Pinned and verified Launcher3, frameworks/base and SystemUI-library revisions in `reference/aosp/SOURCES.json`. All 15 source/resource hashes pass `scripts/verify-aosp-reference.ps1`.
+- Corrected B1's drawable alias: `iconSize52dp` resolves to **57dp**, not 52dp. Pixel 10 fallback now uses a `150px` buffer / `138px` visible icon, `410px` initial hotseat reservation, `898px` QSB width and `2206px` QSB top. Added upstream icon stepping, normalized padding and nonlinear SP conversion; real text measurement confirms the nonlinear density reaches Compose's renderer.
+- Added local widget picker/search, collision-checked placement, long-press move, grid-snapped resize handle, removal and persistence. Added edge-back feedback, bottom quick switch and swipe/hold navigation handling.
+- Added functional desktop versions of C/D: lock/AOD, swipe/PIN/pattern/password flows with attempt lockout; split-gesture shade selection; QS toggles/details/edit/resize/reorder; brightness; notification expansion/swipe/reply; power/volume/media controls.
+- Added E/F: searchable Settings categories with shared controls and developer options; calculator/history/scientific parser, local calls and messages, alarms/timer/stopwatch/laps, contacts, file samples and synthetic camera/gallery. The preview clock uses Asia/Ho_Chi_Minh; timers and alarms keep ticking after leaving Clock.
+- Verification: `gradlew.bat check :hui-os:verifyScreens` passed, including 27 profile/grid combinations, Android font-curve round trips, source math goldens, state/security/app behavior, preference round trips, and physical touch flows. Captures: **45** (`A01`–`A03`, `B01`–`B14`, `C01`–`C04`, `D01`–`D06`, `E01`–`E03`, `F01`–`F12`, `G01`–`G03`). Widget handle resizing is exercised through pointer events.
+- **B–G remain in progress** against their full fidelity checklists. This is a desktop simulation, not a Pixel system image. No Pixel screenshot diff was performed. Hardware/telephony/camera/network actions are local, and native Pixel apps/assets have not been extracted.
+- Next fidelity work: device overlays/window insets, exact profile orientation/widget math, adaptive artwork; folder/app drag-and-drop and All Apps work/private/search anatomy; Quickstep task snapshots/actions/split/predictive transitions; real notification template/grouping/heads-up behavior; source-derived Settings/Spa and stock-app layouts. Detailed omissions are in `FIDELITY.md`.
 
 ## Section A — Tokens, Theming, Typography, Sounds (foundation)
 - [x] A.1 Material You: dynamic color from wallpaper (`QuantizerCelebi`, `Score`, `Hct`, `TonalPalette`, `DynamicScheme`), light/dark, default `0xFF1B6EF3` seed, all `system_*` roles, themed icon tinting, M3 Expressive color & shape tokens | `verified` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
@@ -30,7 +33,7 @@ Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 - [ ] B2.8 Long-press & shortcuts: `PopupContainerWithArrow` layout, arrow placement, shortcut rows, widgets/App info/Remove/Uninstall shortcuts, reveal/dismiss/drag-to-remove | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B2.9 Edit mode: long-press empty space, Wallpaper & style, Widgets, Home settings, drag reorder/reflow, page add/remove, spring-loaded folders | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B2.10 Folders: open/close animation, title editing, page dots, grid, background, drag in/out, auto-naming | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
-- [ ] B2.11 Widgets: picker bottom sheet, search, expand/collapse, preview cells, resize handles + snapping, redesigned QPR Pixel widgets | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
+- [ ] B2.11 Widgets: picker bottom sheet, search, expand/collapse, preview cells, resize handles + snapping, redesigned QPR Pixel widgets | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 ### B3. All Apps
 - [ ] B3.1 All Apps layout: sticky search pill, alphabetical list + fast scroller/bubble, predicted apps row, personal/work tabs, private space entry, headers, spacing | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B3.2 All Apps transitions: swipe-up from home, scroll physics, swipe-down dismiss mapping, scrim & blur, search expand, IME handling | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
@@ -39,7 +42,7 @@ Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 - [ ] B4.1 Task carousel: card size, aspect ratio, corner radius, spacing, snapping/scroll physics, overscroll, Clear all, task icon/title chip, swipe-up close | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.2 Actions row: Screenshot, Select, Share layout & animation | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.3 Split screen: split selection UI, divider behavior, app pair flow | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
-- [ ] B4.4 Quick switch: bottom-edge scrub between recent apps with velocity mapping | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
+- [ ] B4.4 Quick switch: bottom-edge scrub between recent apps with velocity mapping | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.5 Task thumbnails: scaling, clipping, rounded corners, transition from app | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.6 App bubbles & bubble bar entry points in Launcher/SystemUI | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 ### B5. App open/close and gesture transitions
@@ -50,40 +53,40 @@ Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 - [ ] B6.1 Home settings screen (rotation, notification dots, suggestions) & Wallpaper & style picker (themed icons, color palettes, grid size, clock style) | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 
 ## Section C — Lockscreen and Keyguard
-- [ ] C.1 Clock: `DefaultClockController` (large stacked clock -> top-left shrink on notifications), lockscreen At a Glance, Pixel clock styles, wake/notif font-axis animation | `not started` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
-- [ ] C.2 Layout: lockscreen status bar, notification shelf/stack, AOD clock & dimming, charging text/anim, unlock hint, bottom affordances, UDFPS ring & anim | `not started` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
-- [ ] C.3 Bouncer: PIN, pattern, password layouts, keypad size/spacing, error shake, lockout messages, transitions | `not started` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
-- [ ] C.4 Wake, unlock, lock animations, shade drag-down & dismissal thresholds, lockscreen blur/translucency | `not started` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
+- [ ] C.1 Clock: `DefaultClockController` (large stacked clock -> top-left shrink on notifications), lockscreen At a Glance, Pixel clock styles, wake/notif font-axis animation | `in progress` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
+- [ ] C.2 Layout: lockscreen status bar, notification shelf/stack, AOD clock & dimming, charging text/anim, unlock hint, bottom affordances, UDFPS ring & anim | `in progress` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
+- [ ] C.3 Bouncer: PIN, pattern, password layouts, keypad size/spacing, error shake, lockout messages, transitions | `in progress` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
+- [ ] C.4 Wake, unlock, lock animations, shade drag-down & dismissal thresholds, lockscreen blur/translucency | `in progress` | [FIDELITY.md#section-c](FIDELITY.md#section-c)
 
 ## Section D — SystemUI
 ### D1. Quick Settings
-- [ ] D1.1 Brightness slider (`PlatformSlider`): `64dp` height / QPR2 shade brightness dimensions, `8dp` dragging radius, `4dp` end dot, live % replacing icon while dragging, haptics | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
-- [ ] D1.2 Tiles (`Tile.kt`, `CommonTile.kt`): anatomy, active/inactive/unavailable colors, `24dp`/`16dp` radii, dual target icon toggle vs detail, `verticalSquish` + bounce springs, long-press detail, label/secondary typography | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
-- [ ] D1.3 Layout (`PaginatedGridLayout` / `InfiniteGrid`): rows/columns, large/small tiles, `48dp` footer bar, pager transitions, real edit mode (drag reorder, add, remove, resize) | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
-- [ ] D1.4 Expanded & collapsed QS + Dual Shade (`config_dualShadeEnabledByDefault = true`, `0.75` split): header, date, carrier, privacy chip, battery, media player, expand animation | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
-- [ ] D1.5 Detail dialogs & panels: Internet, Bluetooth, DND, Screen record (with reactions), Flashlight, Dark theme, Battery Saver, Display | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D1.1 Brightness slider (`PlatformSlider`): `64dp` height / QPR2 shade brightness dimensions, `8dp` dragging radius, `4dp` end dot, live % replacing icon while dragging, haptics | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D1.2 Tiles (`Tile.kt`, `CommonTile.kt`): anatomy, active/inactive/unavailable colors, `24dp`/`16dp` radii, dual target icon toggle vs detail, `verticalSquish` + bounce springs, long-press detail, label/secondary typography | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D1.3 Layout (`PaginatedGridLayout` / `InfiniteGrid`): rows/columns, large/small tiles, `48dp` footer bar, pager transitions, real edit mode (drag reorder, add, remove, resize) | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D1.4 Expanded & collapsed QS + Dual Shade (`config_dualShadeEnabledByDefault = true`, `0.75` split): header, date, carrier, privacy chip, battery, media player, expand animation | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D1.5 Detail dialogs & panels: Internet, Bluetooth, DND, Screen record (with reactions), Flashlight, Dark theme, Battery Saver, Display | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
 ### D2. Status bar and icons
-- [ ] D2.1 Status bar & icons: height/padding, clock format, overflow/dot, `BatteryLayersDrawable` (`ViewportInsetLeft 4f`, `CanvasWidth 18f`, `TextSize 10f`, `VerticalNudge 1.5f`), `SignalDrawable`, Wi-Fi, airplane, hotspot, BT, alarm, DND, location, VPN, privacy chips, Live Update chips | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D2.1 Status bar & icons: height/padding, clock format, overflow/dot, `BatteryLayersDrawable` (`ViewportInsetLeft 4f`, `CanvasWidth 18f`, `TextSize 10f`, `VerticalNudge 1.5f`), `SignalDrawable`, Wi-Fi, airplane, hotspot, BT, alarm, DND, location, VPN, privacy chips, Live Update chips | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
 ### D3. Notifications and shade
-- [ ] D3.1 Templates: base, big text, inbox, messaging, media, call, progress, Live Updates/promoted, padding, inline reply, snooze/gear, swipe-to-dismiss, heads-up, grouping/summary, Silent/Conversations, clear-all, shelf | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
-- [ ] D3.2 Shade physics: pull-down, expansion, fling, overscroll continuous progress, QS vs notification split, shade blur | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D3.1 Templates: base, big text, inbox, messaging, media, call, progress, Live Updates/promoted, padding, inline reply, snooze/gear, swipe-to-dismiss, heads-up, grouping/summary, Silent/Conversations, clear-all, shelf | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D3.2 Shade physics: pull-down, expansion, fling, overscroll continuous progress, QS vs notification split, shade blur | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
 ### D4. Other SystemUI
-- [ ] D4.1 Volume panel (collapsed & expanded sliders, ringer mode, media output), Power menu, Screenshot UI, Media controls, Screen pinning, Bubbles/bubble bar, Navigation bar / gesture pill / 3-button mode | `not started` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
+- [ ] D4.1 Volume panel (collapsed & expanded sliders, ringer mode, media output), Power menu, Screenshot UI, Media controls, Screen pinning, Bubbles/bubble bar, Navigation bar / gesture pill / 3-button mode | `in progress` | [FIDELITY.md#section-d](FIDELITY.md#section-d)
 
 ## Section E — Settings
-- [ ] E.1 Spa/SettingsLib layout system (`SpaBaseLayout`, `SpaSettingsDimension`, `MainSwitchBar`, `72dp` preference rows, homepage dimens, category grouping, collapsing toolbar, search, suggestions card) | `not started` | [FIDELITY.md#section-e](FIDELITY.md#section-e)
-- [ ] E.2 Real QPR2 subpages: Network & internet, Connected devices, Apps, Notifications, Battery, Storage, Sound & vibration, Display, Wallpaper & style, Accessibility, Privacy & security, Location, Passwords, System, About phone | `not started` | [FIDELITY.md#section-e](FIDELITY.md#section-e)
-- [ ] E.3 Developer options: USB config, window/transition/animator duration scales wired globally, layout bounds, pointer location, logging pickers, running services with memory bar | `not started` | [FIDELITY.md#section-e](FIDELITY.md#section-e)
+- [ ] E.1 Spa/SettingsLib layout system (`SpaBaseLayout`, `SpaSettingsDimension`, `MainSwitchBar`, `72dp` preference rows, homepage dimens, category grouping, collapsing toolbar, search, suggestions card) | `in progress` | [FIDELITY.md#section-e](FIDELITY.md#section-e)
+- [ ] E.2 Real QPR2 subpages: Network & internet, Connected devices, Apps, Notifications, Battery, Storage, Sound & vibration, Display, Wallpaper & style, Accessibility, Privacy & security, Location, Passwords, System, About phone | `in progress` | [FIDELITY.md#section-e](FIDELITY.md#section-e)
+- [ ] E.3 Developer options: USB config, window/transition/animator duration scales wired globally, layout bounds, pointer location, logging pickers, running services with memory bar | `in progress` | [FIDELITY.md#section-e](FIDELITY.md#section-e)
 
 ## Section F — Apps (Stock Pixel / AOSP QPR2 only)
-- [ ] F.1 Pixel Camera (stock only, no mods): viewfinder, mode switcher, shutter/anims, zoom, flash/timer/ratio, settings, gallery transition | `not started` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
-- [ ] F.2 Phone / Dialer & InCall: keypad, call log, contacts, favorites, incoming call (full screen + heads-up), in-call actions, call screen | `not started` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
-- [ ] F.3 Messages: conversation list, thread, compose, reactions, attachments, search | `not started` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
-- [ ] F.4 Clock: alarm, clock, timer, stopwatch, bedtime, centered FAB layout | `not started` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
-- [ ] F.5 Calculator: portrait & landscape, full scientific pad, history, animations | `not started` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
-- [ ] F.6 Files, Contacts, Photos/Gallery | `not started` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
+- [ ] F.1 Pixel Camera (stock only, no mods): viewfinder, mode switcher, shutter/anims, zoom, flash/timer/ratio, settings, gallery transition | `in progress` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
+- [ ] F.2 Phone / Dialer & InCall: keypad, call log, contacts, favorites, incoming call (full screen + heads-up), in-call actions, call screen | `in progress` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
+- [ ] F.3 Messages: conversation list, thread, compose, reactions, attachments, search | `in progress` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
+- [ ] F.4 Clock: alarm, clock, timer, stopwatch, bedtime, centered FAB layout | `in progress` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
+- [ ] F.5 Calculator: portrait & landscape, full scientific pad, history, animations | `in progress` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
+- [ ] F.6 Files, Contacts, Photos/Gallery | `in progress` | [FIDELITY.md#section-f](FIDELITY.md#section-f)
 
 ## Section G — Gestures, Motion, Accessibility
-- [ ] G.1 Navigation: bottom-pill swipe up, pause-for-recents, quick switch scrub, edge back + predictive back, assistant gesture, 3-button mode | `not started` | [FIDELITY.md#section-g](FIDELITY.md#section-g)
-- [ ] G.2 Global motion: AOSP interpolators & Expressive springs honoring dev scales & Remove animations | `not started` | [FIDELITY.md#section-g](FIDELITY.md#section-g)
-- [ ] G.3 Accessibility: content descriptions, TalkBack traversal, touch targets, large font (`1.3`, `2.0`) & display size, high contrast text, color correction, RTL mirroring | `not started` | [FIDELITY.md#section-g](FIDELITY.md#section-g)
+- [ ] G.1 Navigation: bottom-pill swipe up, pause-for-recents, quick switch scrub, edge back + predictive back, assistant gesture, 3-button mode | `in progress` | [FIDELITY.md#section-g](FIDELITY.md#section-g)
+- [ ] G.2 Global motion: AOSP interpolators & Expressive springs honoring dev scales & Remove animations | `in progress` | [FIDELITY.md#section-g](FIDELITY.md#section-g)
+- [ ] G.3 Accessibility: content descriptions, TalkBack traversal, touch targets, large font (`1.3`, `2.0`) & display size, high contrast text, color correction, RTL mirroring | `in progress` | [FIDELITY.md#section-g](FIDELITY.md#section-g)

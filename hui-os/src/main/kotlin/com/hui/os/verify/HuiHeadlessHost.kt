@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
+import com.hui.tokens.type.AndroidDensity
 import java.awt.image.BufferedImage
 import java.io.Closeable
 
@@ -24,7 +25,7 @@ class HuiHeadlessHost(
     private val scene = ImageComposeScene(
         width = pixelWidth,
         height = pixelHeight,
-        density = Density(density = densityScale, fontScale = fontScale),
+        density = AndroidDensity(density = densityScale, fontScale = fontScale),
         content = content,
     )
 
