@@ -1,4 +1,5 @@
-# breezeUI
+# hatOS 
+## ATENTION!!!: HATOS IS DIFFERENT FROM bUI, HATOS IS A CORE FOR BUI
 # Unfinished product, do not expect it to be this good right now
 Run `test-hui.bat` from Windows, or use Java 21 and run:
 
