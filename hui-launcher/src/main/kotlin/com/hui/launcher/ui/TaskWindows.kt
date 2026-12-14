@@ -1,6 +1,7 @@
 package com.hui.launcher.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -9,12 +10,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -25,6 +29,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import com.hui.launcher.*
+import com.hui.launcher.tokens.BubbleTokens
+import com.hui.launcher.tokens.OverviewTokens
 import com.hui.tokens.type.AndroidDensity
 import com.hui.tokens.type.HuiSymbol
 import kotlin.math.roundToInt
@@ -102,10 +108,10 @@ internal fun SplitWorkspace(
     appContent: (@Composable (LauncherApp) -> Unit)?,
     gestureNav: Boolean,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
-        .padding(top = 36.dp, bottom = if (gestureNav) 30.dp else 48.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)
+        .padding(top = 36.dp, bottom = if (gestureNav) 30.dp else 48.dp, start = 4.dp, end = 4.dp)) {
         val horizontal = maxWidth > maxHeight
-        val available = with(LocalDensity.current) { ((if (horizontal) maxWidth else maxHeight) - 24.dp).toPx().coerceAtLeast(1f) }
+        val available = with(LocalDensity.current) { ((if (horizontal) maxWidth else maxHeight) - 18.dp).toPx().coerceAtLeast(1f) }
         if (horizontal) {
             Row(Modifier.fillMaxSize()) {
                 SplitPane(state, pair.first, Modifier.weight(state.splitFraction), appContent)
@@ -131,12 +137,19 @@ private fun SplitPane(
 ) {
     val app = LauncherApps.get(id)
     val focused = state.focusedPane == id
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().pointerInput(state, id) {
-        awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            state.focusPane(id)
-        }
-    }) {
+    val cornerShape = RoundedCornerShape(OverviewTokens.splitDividerInnerCornerRadius)
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .clip(cornerShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .pointerInput(state, id) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    state.focusPane(id)
+                }
+            },
+    ) {
         val scale = minOf(maxWidth / 320.dp, maxHeight / 390.dp).coerceIn(.55f, 1f)
         val density = LocalDensity.current
         Column(Modifier.fillMaxSize()) {
@@ -167,8 +180,8 @@ private fun SplitPane(
 @Composable
 private fun SplitDivider(state: LauncherState, horizontal: Boolean, available: Float) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val dimensions = if (horizontal) Modifier.fillMaxHeight().width(24.dp) else Modifier.fillMaxWidth().height(24.dp)
-    Box(dimensions.background(MaterialTheme.colorScheme.surfaceContainerHighest)
+    val dimensions = if (horizontal) Modifier.fillMaxHeight().width(18.dp) else Modifier.fillMaxWidth().height(18.dp)
+    Box(dimensions.background(Color.Black)
         .semantics {
             contentDescription = "Split screen divider"
             progressBarRangeInfo = ProgressBarRangeInfo(state.splitFraction, .3f.. .7f)
@@ -183,6 +196,109 @@ private fun SplitDivider(state: LauncherState, horizontal: Boolean, available: F
             }
         }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(if (horizontal) 4.dp else 44.dp, if (horizontal) 44.dp else 4.dp)
-            .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+            .background(Color.White.copy(alpha = 0.85f), CircleShape))
+    }
+}
+
+/**
+ * Android 17 floating App Bubbles + Bubble Bar overlay (B4.6).
+ * Source: packages/apps/Launcher3/quickstep/res/values/dimens.xml (bubblebar_*, bubble_*)
+ */
+@Composable
+fun BubbleBarOverlay(
+    state: LauncherState,
+    appContent: (@Composable (LauncherApp) -> Unit)?,
+) {
+    if (state.bubbledApps.isEmpty()) return
+    val expandedId = state.expandedBubbleApp?.takeIf { it in state.bubbledApps }
+    Box(Modifier.fillMaxSize().padding(top = 48.dp, bottom = 36.dp, start = 12.dp, end = 12.dp)) {
+        expandedId?.let { id ->
+            val app = LauncherApps.get(id)
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 64.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 320.dp, max = 540.dp),
+                shape = RoundedCornerShape(BubbleTokens.expandedWindowCornerRadius),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 8.dp,
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HuiSymbol(app.symbol, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(app.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        IconButton(
+                            onClick = { state.collapseBubble(); state.launch(id) },
+                            modifier = Modifier.size(32.dp).semantics { contentDescription = "Expand bubble ${app.label}" },
+                        ) { HuiSymbol("open_in_full", size = 18.dp) }
+                        IconButton(
+                            onClick = { state.removeBubble(id) },
+                            modifier = Modifier.size(32.dp).semantics { contentDescription = "Close bubble ${app.label}" },
+                        ) { HuiSymbol("close", size = 18.dp) }
+                        IconButton(
+                            onClick = { state.collapseBubble() },
+                            modifier = Modifier.size(32.dp).semantics { contentDescription = "Collapse bubble" },
+                        ) { HuiSymbol("expand_less", size = 18.dp) }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                        if (appContent != null) {
+                            key(id) { appContent(app) }
+                        } else {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                HuiSymbol(app.symbol, size = 48.dp, tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Docked floating Bubble Bar capsule
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .height(BubbleTokens.barSize.coerceAtMost(52.dp))
+                .semantics { contentDescription = "Floating bubble bar" },
+            shape = RoundedCornerShape(BubbleTokens.cornerRadius),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = BubbleTokens.elevation + 3.dp,
+        ) {
+            Row(
+                Modifier.padding(horizontal = BubbleTokens.expandedIconSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BubbleTokens.iconSpacing),
+            ) {
+                state.bubbledApps.forEach { id ->
+                    val app = LauncherApps.get(id)
+                    val active = id == expandedId
+                    Surface(
+                        modifier = Modifier
+                            .size(BubbleTokens.iconSize)
+                            .clip(CircleShape)
+                            .clickable {
+                                if (active) state.collapseBubble() else state.expandedBubbleApp = id
+                            }
+                            .semantics { contentDescription = "Bubble ${app.label}" },
+                        shape = CircleShape,
+                        color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else Color(app.color),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            HuiSymbol(app.symbol, size = 20.dp, filled = true)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

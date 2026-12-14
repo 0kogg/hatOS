@@ -80,6 +80,10 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     var suggestions by mutableStateOf(true)
     var homeDate by mutableStateOf("Monday, Dec 14")
     var timeLabel by mutableStateOf("9:41")
+    var autoRotateHome by mutableStateOf(false)
+    var colorPaletteVariant by mutableStateOf(0)
+    val bubbledApps = mutableStateListOf<String>()
+    var expandedBubbleApp by mutableStateOf<String?>(null)
     val widgets = mutableStateListOf<WorkspaceWidget>()
     var selectedWidget by mutableStateOf<Int?>(null)
     var widgetQuery by mutableStateOf("")
@@ -291,5 +295,23 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
 
     fun moveFolderAppToHome(id: String) {
         if (folderApps.remove(id) && id !in pinnedApps) pinnedApps.add(id)
+    }
+
+    fun toggleBubble(id: String) {
+        if (id in bubbledApps) {
+            removeBubble(id)
+        } else if (LauncherApps.all.any { it.id == id }) {
+            bubbledApps.add(id)
+            expandedBubbleApp = id
+        }
+    }
+
+    fun removeBubble(id: String) {
+        bubbledApps.remove(id)
+        if (expandedBubbleApp == id) expandedBubbleApp = bubbledApps.firstOrNull()
+    }
+
+    fun collapseBubble() {
+        expandedBubbleApp = null
     }
 }

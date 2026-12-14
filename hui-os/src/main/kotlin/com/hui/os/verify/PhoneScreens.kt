@@ -129,8 +129,14 @@ fun verifyPhoneScreens(outDir: File) {
         tapLabel("Select text")
         host.centerOfLabel("5")
         tapLabel("Done")
+        tapLabel("Task actions for Calculator")
+        tapLabel("Bubble")
+        check("calculator" in tasks.launcher.bubbledApps && tasks.launcher.expandedBubbleApp == "calculator")
+        host.centerOfLabel("Floating bubble bar")
+        tapLabel("Close bubble Calculator")
+        check("calculator" !in tasks.launcher.bubbledApps && tasks.launcher.expandedBubbleApp == null)
         println("PASS phone touch: live task updates, card tap, split selection, divider drag, resume and pane expansion")
-        println("PASS phone touch: Overview rendered screenshot and selectable app text")
+        println("PASS phone touch: Overview rendered screenshot, selectable app text & app bubble bar")
     }
     val editing = phone().apply { launcher.homeMenu = true }
     HuiHeadlessHost(config.widthPx, config.heightPx, config.density) { HuiPhoneRoot(config, editing) }.use { host ->

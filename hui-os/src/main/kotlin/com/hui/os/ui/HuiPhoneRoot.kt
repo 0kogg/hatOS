@@ -29,11 +29,13 @@ import androidx.compose.ui.unit.*
 import com.hui.apps.*
 import com.hui.launcher.*
 import com.hui.launcher.profile.LauncherProfile
+import com.hui.launcher.ui.BubbleBarOverlay
 import com.hui.launcher.ui.LauncherScreen
 import com.hui.launcher.ui.LocalSplitPane
 import com.hui.settings.*
 import com.hui.systemui.*
 import com.hui.tokens.HuiPlatformTheme
+import com.hui.tokens.color.HuiThemeStyle
 import com.hui.tokens.dimen.UiConfiguration
 import com.hui.tokens.effects.HuiShapes
 import com.hui.tokens.effects.aospSurfaceBlur
@@ -124,9 +126,21 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
     val effectiveConfig = config.copy(isNightMode = system.darkTheme || config.isNightMode, gestureNav = system.gestureNavigation,
         isRtl = system.rtl || config.isRtl)
     val seed = if (state.launcher.wallpaper == 0) Color(0xFF627DAB) else Color(0xFF697D5B)
+    val themeStyle = listOf(
+        HuiThemeStyle.TONAL_SPOT,
+        HuiThemeStyle.EXPRESSIVE,
+        HuiThemeStyle.VIBRANT,
+        HuiThemeStyle.SPRITZ,
+    ).getOrElse(state.launcher.colorPaletteVariant) { HuiThemeStyle.TONAL_SPOT }
     LaunchedEffect(state) { while (true) { state.apps.tick(); system.tickNotifications(); state.updateClock(); delay(100) } }
     CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides if (effectiveConfig.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        HuiPlatformTheme(effectiveConfig, seedColor = seed, animationScale = system.effectiveAnimationScale, contrastLevel = if (system.highContrast) .7 else 0.0) {
+        HuiPlatformTheme(
+            effectiveConfig,
+            seedColor = seed,
+            themeStyle = themeStyle,
+            animationScale = system.effectiveAnimationScale,
+            contrastLevel = if (system.highContrast) .7 else 0.0,
+        ) {
             var pointer by remember { mutableStateOf(Offset.Zero) }
             var backProgress by remember { mutableStateOf(0f) }
             val canPreviewBack = !system.locked && system.shadeProgress == 0f && !system.powerMenu &&
@@ -169,10 +183,30 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                             else AppsScreen(app.id, state.apps, { state.leaveApp(app.id) }, { state.openApp(it) }, embedded)
                         }, taskText = state::taskText)
                 }
-                SystemUiLayer(system, state.launcher.surface in listOf(LauncherSurface.HOME, LauncherSurface.OVERVIEW),
-                    onOpenApp = { state.openApp(it) }, onSettings = { state.openApp("settings") }, onReply = { notification, text ->
+                SystemUiLayer(
+                    system,
+                    state.launcher.splitCandidate == null &&
+                        state.launcher.surface in listOf(
+                            LauncherSurface.HOME,
+                            LauncherSurface.OVERVIEW,
+                            LauncherSurface.ALL_APPS,
+                            LauncherSurface.WIDGETS,
+                            LauncherSurface.SPLIT,
+                        ),
+                    onOpenApp = { state.openApp(it) },
+                    onSettings = { state.openApp("settings") },
+                    onReply = { notification, text ->
                         if (state.apps.replyToNotification(notification.id, text)) system.dismissNotification(notification.id)
-                    })
+                    },
+                )
+                if (!system.locked && system.shadeProgress == 0f) {
+                    BubbleBarOverlay(state.launcher) { app ->
+                        val embedded = LocalSplitPane.current
+                        if (app.id == "settings") SettingsScreen(state.settings, system, { state.launcher.collapseBubble() },
+                            { state.launcher.collapseBubble(); state.launcher.show(LauncherSurface.WALLPAPER) }, embedded)
+                        else AppsScreen(app.id, state.apps, { state.launcher.collapseBubble() }, { state.openApp(it) }, embedded)
+                    }
+                }
                 val call = state.apps.call
                 if (system.awake && call != null && call.incoming && !system.bouncer && (!call.connected || system.locked)) {
                     val answer = {

@@ -5,6 +5,8 @@ package com.hui.launcher.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -70,6 +72,7 @@ import com.hui.launcher.*
 import com.hui.launcher.profile.*
 import com.hui.launcher.tokens.*
 import com.hui.tokens.HuiPlatformTheme
+import com.hui.tokens.color.HuiThemeStyle
 import com.hui.tokens.dimen.UiConfiguration
 import com.hui.tokens.effects.aospSurfaceBlur
 import com.hui.tokens.type.HuiSymbol
@@ -93,7 +96,19 @@ fun LauncherScreen(
     val keyboardFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { keyboardFocus.requestFocus() }
     val seed = if (state.wallpaper == 0) Color(0xFF627DAB) else Color(0xFF697D5B)
-    HuiPlatformTheme(config.copy(isNightMode = state.darkTheme || config.isNightMode), seedColor = seed, animationScale = animationScale, contrastLevel = contrastLevel) {
+    val themeStyle = listOf(
+        HuiThemeStyle.TONAL_SPOT,
+        HuiThemeStyle.EXPRESSIVE,
+        HuiThemeStyle.VIBRANT,
+        HuiThemeStyle.SPRITZ,
+    ).getOrElse(state.colorPaletteVariant) { HuiThemeStyle.TONAL_SPOT }
+    HuiPlatformTheme(
+        config.copy(isNightMode = state.darkTheme || config.isNightMode),
+        seedColor = seed,
+        themeStyle = themeStyle,
+        animationScale = animationScale,
+        contrastLevel = contrastLevel,
+    ) {
         CompositionLocalProvider(LocalLayoutDirection provides if (config.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             BoxWithConstraints(Modifier.fillMaxSize().focusRequester(keyboardFocus).focusable().onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyUp && it.key == Key.Escape) { if (onBack != null) onBack() else state.back(); true } else false
@@ -151,6 +166,18 @@ fun LauncherScreen(
                                 fadeIn(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, animScale = animationScale)) togetherWith
                                     (slideOutVertically(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, AospInterpolators.EmphasizedAccelerate, animScale = animationScale)) { it / 2 } +
                                         fadeOut(HuiMotionTokens.aospTween(AllAppsTokens.CLOSE_DURATION_MS, animScale = animationScale)))
+                            targetState == LauncherSurface.APP ->
+                                (scaleIn(
+                                    animationSpec = HuiMotionTokens.aospTween(QuickstepMotionTokens.APP_LAUNCH_DURATION_MS, AospInterpolators.Emphasized, animScale = animationScale),
+                                    initialScale = QuickstepMotionTokens.SWIPE_UP_SCALE_START,
+                                ) + fadeIn(HuiMotionTokens.aospTween(QuickstepMotionTokens.APP_LAUNCH_ALPHA_DURATION_MS, AospInterpolators.Linear, delayMs = QuickstepMotionTokens.APP_LAUNCH_ALPHA_DELAY_MS, animScale = animationScale))) togetherWith
+                                    fadeOut(HuiMotionTokens.aospTween(QuickstepMotionTokens.STATUS_BAR_TRANSITION_DURATION_MS, animScale = animationScale))
+                            initialState == LauncherSurface.APP && targetState == LauncherSurface.HOME ->
+                                fadeIn(HuiMotionTokens.aospTween(QuickstepMotionTokens.NAV_FADE_IN_DURATION_MS, AospInterpolators.EmphasizedDecelerate, animScale = animationScale)) togetherWith
+                                    (scaleOut(
+                                        animationSpec = HuiMotionTokens.aospTween(QuickstepMotionTokens.NAV_FADE_IN_DURATION_MS, AospInterpolators.EmphasizedAccelerate, animScale = animationScale),
+                                        targetScale = QuickstepMotionTokens.SWIPE_UP_SCALE_START,
+                                    ) + fadeOut(HuiMotionTokens.aospTween(QuickstepMotionTokens.NAV_FADE_OUT_DURATION_MS, animScale = animationScale)))
                             else ->
                                 fadeIn(HuiMotionTokens.aospTween(200, animScale = animationScale)) togetherWith
                                     fadeOut(HuiMotionTokens.aospTween(150, animScale = animationScale))
@@ -177,10 +204,12 @@ fun LauncherScreen(
                         }
                     }
                     if (showStatusBar) StatusBar(
-                        state.surface == LauncherSurface.HOME ||
-                            state.surface == LauncherSurface.OVERVIEW ||
-                            state.surface == LauncherSurface.ALL_APPS ||
-                            state.surface == LauncherSurface.WIDGETS,
+                        state.splitCandidate == null && (
+                            state.surface == LauncherSurface.HOME ||
+                                state.surface == LauncherSurface.OVERVIEW ||
+                                state.surface == LauncherSurface.ALL_APPS ||
+                                state.surface == LauncherSurface.WIDGETS
+                            ),
                     )
                     NavigationBar(state, config.gestureNav, onBack)
                 }
@@ -593,7 +622,7 @@ private fun StatusBar(onWallpaper: Boolean) {
 @Composable
 private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBack: (() -> Unit)?) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val tint = if (state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW) Color.White else MaterialTheme.colorScheme.onSurface
+    val tint = if (state.surface == LauncherSurface.HOME || (state.surface == LauncherSurface.OVERVIEW && state.splitCandidate == null) || state.surface == LauncherSurface.SPLIT) Color.White else MaterialTheme.colorScheme.onSurface
     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (gestures) 28.dp else 48.dp),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         if (!gestures) {
@@ -666,22 +695,65 @@ private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp
         val gutter = if (maxWidth > 500.dp) (maxWidth - 320.dp) / 2 else 32.dp
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (tasks.isEmpty()) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text("No recent apps", color = Color.White) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(
+                            modifier = Modifier.size(OverviewTokens.emptyMessageBackgroundSize),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.25f),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                HuiSymbol(
+                                    name = "history",
+                                    size = OverviewTokens.emptyMessageIconSize,
+                                    tint = Color.White.copy(alpha = 0.8f),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            text = "No recent apps",
+                            color = Color.White,
+                            fontSize = OverviewTokens.EMPTY_MESSAGE_TEXT_SP.sp,
+                        )
+                    }
+                }
             } else {
-                HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
-                    contentPadding = PaddingValues(horizontal = gutter), pageSpacing = 12.dp, key = { tasks[it] }) { page ->
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                    contentPadding = PaddingValues(horizontal = gutter),
+                    pageSpacing = OverviewTokens.pageSpacing,
+                    key = { tasks[it] },
+                ) { page ->
                     RecentTask(LauncherApps.get(tasks[page]), state, appContent, taskText) {
                         review = it
                         state.overviewActionsOpen = true
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton(onClick = state::home) { Text("Home") }
-                if (tasks.isNotEmpty()) FilledTonalButton(onClick = state::clearRecents) { Text("Clear all") }
-                if (state.splitPair != null && appContent != null) FilledTonalButton(
-                    onClick = { state.show(LauncherSurface.SPLIT) },
-                ) { Text("Resume split") }
+            Spacer(Modifier.height(OverviewTokens.actionsTopMargin / 3))
+            Row(
+                modifier = Modifier.height(OverviewTokens.actionsHeight),
+                horizontalArrangement = Arrangement.spacedBy(OverviewTokens.actionsButtonSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
+                    onClick = state::home,
+                    shape = RoundedCornerShape(OverviewTokens.actionsButtonRadius),
+                ) { Text("Home") }
+                if (tasks.isNotEmpty()) {
+                    FilledTonalButton(
+                        onClick = state::clearRecents,
+                        shape = RoundedCornerShape(OverviewTokens.actionsButtonRadius),
+                    ) { Text("Clear all") }
+                }
+                if (state.splitPair != null && appContent != null) {
+                    FilledTonalButton(
+                        onClick = { state.show(LauncherSurface.SPLIT) },
+                        shape = RoundedCornerShape(OverviewTokens.actionsButtonRadius),
+                    ) { Text("Resume split") }
+                }
             }
         }
         if (state.overviewActionsOpen) review?.let { result ->
@@ -702,9 +774,22 @@ private fun RecentTask(
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
     var taskMenu by remember { mutableStateOf(false) }
-    val animatedLift by animateFloatAsState(lift, HuiMotionTokens.expressiveFastSpatial(animScale = LocalAnimScale.current))
-    Column(Modifier.fillMaxSize().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    val animatedLift by animateFloatAsState(
+        targetValue = lift,
+        animationSpec = HuiMotionTokens.expressiveSpring(
+            dampingRatio = OverviewTokens.DISMISS_TASK_DAMPING,
+            stiffness = OverviewTokens.DISMISS_TASK_STIFFNESS,
+            animScale = LocalAnimScale.current,
+        ),
+        label = "recentTaskDismiss",
+    )
+    Column(Modifier.fillMaxSize().padding(vertical = OverviewTokens.taskCardMargin), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            modifier = Modifier.clickable { if (appContent != null) taskMenu = true else state.launch(app.id) },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 HuiSymbol(app.symbol, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
@@ -721,7 +806,7 @@ private fun RecentTask(
                 onDragEnd = { if (lift < -72.dp.toPx()) state.removeRecent(app.id); lift = 0f },
                 onVerticalDrag = { change, amount -> lift = (lift + amount).coerceAtMost(0f); change.consume() })
         }.semantics { contentDescription = "Open ${app.label} task" }.clickable { state.launch(app.id) },
-            shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            shape = RoundedCornerShape(OverviewTokens.actionsButtonRadius), color = MaterialTheme.colorScheme.surfaceContainerLow) {
             if (appContent != null) Box(Modifier.fillMaxSize().drawWithContent {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)
@@ -754,6 +839,10 @@ private fun RecentTask(
                     DropdownMenuItem(text = { Text("Select text") }, onClick = {
                         taskMenu = false
                         onReview(TaskReview.TextSelection(app.label, taskText(app.id)))
+                    })
+                    DropdownMenuItem(text = { Text("Bubble") }, onClick = {
+                        taskMenu = false
+                        state.toggleBubble(app.id)
                     })
                 }
             }
@@ -800,24 +889,123 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 @Composable
 private fun HomeSettings(state: LauncherState) = SettingsPage("Home settings", state) {
-    ToggleRow("Notification dots", state.notificationDots) { state.notificationDots = it }
-    ToggleRow("Suggestions in All apps", state.suggestions) { state.suggestions = it }
-    ToggleRow("Dark theme", state.darkTheme) { state.darkTheme = it }
-    TextButton(onClick = { state.show(LauncherSurface.WALLPAPER) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Wallpaper & style") }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column {
+            ToggleRow("Notification dots", state.notificationDots) { state.notificationDots = it }
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ToggleRow("Suggestions in All apps", state.suggestions) { state.suggestions = it }
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ToggleRow("Allow Home screen rotation", state.autoRotateHome) { state.autoRotateHome = it }
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ToggleRow("Dark theme", state.darkTheme) { state.darkTheme = it }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    FilledTonalButton(
+        onClick = { state.show(LauncherSurface.WALLPAPER) },
+        modifier = Modifier.padding(horizontal = 20.dp),
+    ) {
+        HuiSymbol("palette", size = 18.dp)
+        Spacer(Modifier.width(8.dp))
+        Text("Wallpaper & style")
+    }
 }
 
 @Composable
 private fun WallpaperSettings(state: LauncherState) = SettingsPage("Wallpaper & style", state) {
+    var previewTab by remember { mutableStateOf(0) }
+    val paletteSeeds = remember(state.wallpaper) {
+        if (state.wallpaper == 0) {
+            listOf(Color(0xFF4C5E8B), Color(0xFF6B8DAB), Color(0xFF384F68), Color(0xFFD5E3FF))
+        } else {
+            listOf(Color(0xFF4B6656), Color(0xFF799888), Color(0xFF263E35), Color(0xFFD2E8D8))
+        }
+    }
+
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf("Home screen", "Lock screen").forEachIndexed { idx, label ->
+            FilterChip(
+                selected = previewTab == idx,
+                onClick = { previewTab = idx },
+                label = { Text(label) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
     Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         repeat(2) { style ->
+            val selected = state.wallpaper == style
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                ParallaxWallpaper(style, 0f, 1, 0f, false, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).clickable { state.wallpaper = style })
-                TextButton(onClick = { state.wallpaper = style }) { Text(if (state.wallpaper == style) "Selected" else "Select") }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(24.dp)) else Modifier)
+                        .clickable { state.wallpaper = style },
+                ) {
+                    ParallaxWallpaper(style, 0f, 1, 0f, false, Modifier.fillMaxSize())
+                    if (previewTab == 1) {
+                        Text(
+                            text = state.timeLabel,
+                            color = Color.White,
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.Light,
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp),
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 14.dp, start = 16.dp, end = 16.dp)
+                                .fillMaxWidth()
+                                .height(20.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)),
+                        )
+                    }
+                }
+                TextButton(onClick = { state.wallpaper = style }) { Text(if (selected) "Selected" else "Select") }
             }
         }
     }
-    ToggleRow("Themed icons", state.themedIcons) { state.themedIcons = it }
-    ToggleRow("Dark theme", state.darkTheme) { state.darkTheme = it }
+    Text("Color palette", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        paletteSeeds.forEachIndexed { idx, swatch ->
+            val active = state.colorPaletteVariant == idx
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(swatch)
+                    .then(if (active) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                    .semantics { contentDescription = "Palette ${idx + 1}" }
+                    .clickable { state.colorPaletteVariant = idx },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (active) HuiSymbol("check", size = 18.dp, tint = Color.White)
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column {
+            ToggleRow("Themed icons", state.themedIcons) { state.themedIcons = it }
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ToggleRow("Dark theme", state.darkTheme) { state.darkTheme = it }
+        }
+    }
     Text("App grid", Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
     Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf("4_by_4" to "4 × 4", "5_by_5" to "5 × 5").forEach { (name, label) ->

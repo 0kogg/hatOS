@@ -163,5 +163,15 @@ fun main() {
     check(AllAppsTokens.OPEN_DURATION_MS == 600 && AllAppsTokens.CLOSE_DURATION_MS == 300)
     check(AllAppsTokens.headerPillHeight == 48.dp && AllAppsTokens.privateSpaceHeaderHeight == 72.dp)
     check(AllAppsTokens.fastScrollPopupWidth == 75.dp && AllAppsTokens.fastScrollPopupHeight == 62.dp)
+    // Section B4, B5, B6 token & bubble checks
+    check(OverviewTokens.actionsHeight == 48.dp && OverviewTokens.splitDividerInnerCornerRadius == 12.dp)
+    check(BubbleTokens.barSize == 72.dp && BubbleTokens.iconSize == 36.dp)
+    check(QuickstepMotionTokens.APP_LAUNCH_DURATION_MS == 500 && QuickstepMotionTokens.NAV_FADE_IN_DURATION_MS == 266)
+    state.toggleBubble("messages")
+    check("messages" in state.bubbledApps && state.expandedBubbleApp == "messages")
+    state.collapseBubble()
+    check(state.expandedBubbleApp == null && "messages" in state.bubbledApps)
+    state.removeBubble("messages")
+    check(state.bubbledApps.isEmpty())
     println("Launcher profile and navigation verification passed")
 }

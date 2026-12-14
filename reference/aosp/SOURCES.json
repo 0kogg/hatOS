@@ -510,5 +510,93 @@
         "target":  "reference/aosp/launcher3/private_space_header.xml",
         "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/layout/private_space_header.xml",
         "sha256":  "ec36fc6e1e001770556cadfb4b20c4238551f677e4cfe0b256885e2a59ddaf54"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/overview_clear_all_button.xml",
+        "target":  "reference/aosp/launcher3/overview_clear_all_button.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/overview_clear_all_button.xml",
+        "sha256":  "c3c62445d961eef8c430f69f076cf13a8a7d54ba9a444440e7d311f3f2e6c3f2"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/task_menu.xml",
+        "target":  "reference/aosp/launcher3/task_menu.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/task_menu.xml",
+        "sha256":  "e982f70138a24ac9597c40f96845371e0294d975d7d222b9f43de3777f5d6358"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/task_header_view.xml",
+        "target":  "reference/aosp/launcher3/task_header_view.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/task_header_view.xml",
+        "sha256":  "8a5100c4471664f648f0cf281177051b2949bed38013c636f683df3778bc1ddf"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/overview_empty_recents_message.xml",
+        "target":  "reference/aosp/launcher3/overview_empty_recents_message.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/overview_empty_recents_message.xml",
+        "sha256":  "7e6a986cf1b242b12bb5231d2ba21a0abfc012bb47933ac223549d66d355e7c5"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/bubblebar_item_view.xml",
+        "target":  "reference/aosp/launcher3/bubblebar_item_view.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/bubblebar_item_view.xml",
+        "sha256":  "4da626d9f88f42cf57cc84dc8545567f92dad64aa3e7a20e753d1846d5d55a3f"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/overview_actions_container.xml",
+        "target":  "reference/aosp/launcher3/overview_actions_container.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/overview_actions_container.xml",
+        "sha256":  "8fe3e2fd82a51f2bdcde48754c57ddf68b76db7c1e7a40aab3821e50e229cc54"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/split_instructions_view.xml",
+        "target":  "reference/aosp/launcher3/split_instructions_view.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/split_instructions_view.xml",
+        "sha256":  "54069d73e6e973b08f74c0cd0f4fb122b9bb5b9609c9df175a4fccbb100de457"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/src/com/android/quickstep/views/OverviewActionsView.java",
+        "target":  "reference/aosp/launcher3/OverviewActionsView.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/src/com/android/quickstep/views/OverviewActionsView.java",
+        "sha256":  "25aa1a7e88c64d927fbde0cb0185dde6aa960781157ad2547fca45aeafcb21d8"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/layout/task.xml",
+        "target":  "reference/aosp/launcher3/task.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/layout/task.xml",
+        "sha256":  "2ef9c11bc0a36a57f724051f6ca399fef70d300f11b595e37545536db5b4db28"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/values/dimens.xml",
+        "target":  "reference/aosp/launcher3/quickstep_dimens.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/values/dimens.xml",
+        "sha256":  "d0a3c427e8eb3e417a6b34f0bc998e4418ec462c0826c6f41a8f4ed27a21ab9a"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/src/com/android/launcher3/QuickstepTransitionManager.java",
+        "target":  "reference/aosp/launcher3/QuickstepTransitionManager.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java",
+        "sha256":  "01defaf19cf486f5332f0035e7c27741d523a41f753fa93411690358dade484a"
     }
 ]

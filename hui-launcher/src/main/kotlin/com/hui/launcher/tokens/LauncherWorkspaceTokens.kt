@@ -336,3 +336,70 @@ object AllAppsTokens {
     val privateSpaceButtonHeight = 40.dp
 }
 
+/**
+ * Recents / Overview, Split Screen, Task Menu, and Bubble Bar tokens.
+ * Sources (android17-qpr2-release):
+ * - packages/apps/Launcher3/quickstep/res/values/dimens.xml
+ * - packages/apps/Launcher3/res/values/config.xml (dismiss_task_trans_y_*)
+ */
+object OverviewTokens {
+    val pageSpacing = 16.dp
+    val taskMargin = 16.dp
+    val taskCardMargin = 8.dp
+    const val OVERVIEW_MAX_SCALE = 0.7f
+    val actionsTopMargin = 24.dp
+    val actionsHeight = 48.dp
+    val actionsButtonSpacing = 16.dp
+    val actionsButtonRadius = 28.dp
+    val actionsButtonVertPadding = 10.dp
+    val actionsButtonHorizPadding = 16.dp
+
+    val clearAllOutlineRadius = 24.dp
+    val emptyMessageIconSize = 60.dp
+    val emptyMessageBackgroundSize = 190.dp
+    const val EMPTY_MESSAGE_TEXT_SP = 14f
+
+    val taskMenuWidth = 216.dp
+    val taskMenuCornerRadius = 26.dp
+    val taskMenuItemCornerRadius = 4.dp
+    val taskMenuSpacing = 2.dp
+
+    val splitDividerInnerCornerRadius = 12.dp
+
+    const val DISMISS_TASK_DAMPING = 0.73f
+    const val DISMISS_TASK_STIFFNESS = 800f
+}
+
+/**
+ * Android 17 App Bubbles & Bubble Bar tokens.
+ * Source: packages/apps/Launcher3/quickstep/res/values/dimens.xml (bubblebar_*, bubble_*)
+ */
+object BubbleTokens {
+    val barSize = 72.dp
+    val iconSize = 36.dp
+    val iconSmallSize = 32.dp
+    val iconSpacing = 6.dp
+    val expandedIconSpacing = 12.dp
+    val cornerRadius = 36.dp
+    val expandedWindowCornerRadius = 28.dp
+    val elevation = 1.dp
+}
+
+/**
+ * Quickstep launch / close window transition specs.
+ * Sources:
+ * - packages/apps/Launcher3/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
+ * - packages/apps/Launcher3/res/values/config.xml
+ */
+object QuickstepMotionTokens {
+    const val APP_LAUNCH_DURATION_MS = 500
+    const val APP_LAUNCH_ALPHA_DURATION_MS = 50
+    const val APP_LAUNCH_ALPHA_DELAY_MS = 25
+    const val STATUS_BAR_TRANSITION_DURATION_MS = 120
+    const val NAV_FADE_IN_DURATION_MS = 266
+    const val NAV_FADE_OUT_DURATION_MS = 133
+    const val SWIPE_UP_SCALE_START = 0.88f
+    val swipeBackWindowCornerRadius = 40.dp
+}
+
+
