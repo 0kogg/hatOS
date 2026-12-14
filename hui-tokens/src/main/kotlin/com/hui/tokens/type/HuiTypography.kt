@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
 import java.io.File
 
 /**
@@ -242,7 +243,8 @@ fun HuiSymbol(
 ) {
     val cp = HuiTypefaces.symbolCodepoints[name]
     val text = if (cp != null) String(Character.toChars(cp)) else name
-    val fontSize: TextUnit = (size.value).sp
+    // Symbols have dp geometry. Font scale applies to text labels, not icon glyphs.
+    val fontSize: TextUnit = with(LocalDensity.current) { size.toSp() }
     Text(
         text = text,
         color = tint,

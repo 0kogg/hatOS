@@ -41,8 +41,10 @@ data class UiConfiguration(
     val gestureNav: Boolean = true,
 ) {
     val effectiveDensity: Float get() = density * displayScale
-    val screenWidthDp: Float get() = (if (isLandscape) heightPx else widthPx) / effectiveDensity
-    val screenHeightDp: Float get() = (if (isLandscape) widthPx else heightPx) / effectiveDensity
+    val orientedWidthPx: Int get() = if (isLandscape) maxOf(widthPx, heightPx) else widthPx
+    val orientedHeightPx: Int get() = if (isLandscape) minOf(widthPx, heightPx) else heightPx
+    val screenWidthDp: Float get() = orientedWidthPx / effectiveDensity
+    val screenHeightDp: Float get() = orientedHeightPx / effectiveDensity
 
     companion object {
         val Pixel10Primary = UiConfiguration()

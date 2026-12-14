@@ -18,3 +18,5 @@ cache/fonts/
 !gradle/wrapper/gradle-wrapper.jar
 .DS_Store
 Thumbs.db
+local-data/
+*/local-data/

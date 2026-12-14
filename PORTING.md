@@ -29,3 +29,11 @@
 - **Haptics & Audio Constants**
   - Source: `frameworks/base/core/java/android/os/VibrationEffect.java`, `android/view/HapticFeedbackConstants.java`, `frameworks/base/data/sounds/effects/{,material/ogg}` (`android17-qpr2-release`)
   - Target: `:hui-tokens` (`com.hui.tokens.feedback.SoundHapticTokens`) & `scripts/fetch-proprietary-assets.ps1`
+
+### Section B — Launcher phone fallback foundation (partial)
+- Source recorded by the previous session: `platform/packages/apps/Launcher3` on `android17-qpr2-release`.
+- Preserved XMLs: `res/xml/device_profiles.xml` and `spec_fallback_{workspace,workspace_cell,hotseat,all_apps,all_apps_cell,folder}.xml`, copied from `scratch/aosp17qpr2/launcher/` to `hui-launcher/src/main/resources/launcher3/` with upstream copyright/license headers intact.
+- Algorithms consulted from that cache: `responsive/SizeSpec.kt`, `responsive/ResponsiveSpec.kt` (`CalculatedResponsiveSpec`), `deviceprofile/parser/DisplayOption.kt`, `deviceprofile/HotseatProfileInitialValues.kt`, `WorkspaceProfile.kt`, `AllAppsProfile.kt`, `FolderProfile.kt`, `DeviceProfileBuilder.kt`, and `Utilities.java`.
+- Targets: `com.hui.launcher.profile.{SizeSpec,AxisSpec,LauncherProfile,LauncherResources}`. Portrait phone fallback calculations are implemented. Direct font-metric fitting and landscape layout are desktop adaptations, documented in `FIDELITY.md`.
+- Upstream branch/commit identity was not revalidated in this session: network lookup/download attempts failed. Snapshots preserve the handoff cache, not a newly pinned upstream revision. Pin the exact upstream commit before claiming source-exact fidelity.
+- `LauncherState`, preferences, Compose workspace/drawer/overlays/recents/settings and vector wallpaper are local implementations, not copied Pixel Launcher UI. Material Symbols come from the already bundled licensed font. No proprietary app or wallpaper assets were added.

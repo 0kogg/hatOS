@@ -4,6 +4,15 @@ plugins {
     id("org.jetbrains.compose")
 }
 
+val verifyProfiles by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Checks Launcher3 fallback math, profile bounds and launcher navigation"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.hui.launcher.LauncherVerificationKt")
+}
+
+tasks.named("check") { dependsOn(verifyProfiles) }
+
 group = "com.hui.launcher"
 version = "17.2.0"
 
