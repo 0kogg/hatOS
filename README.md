@@ -14,7 +14,7 @@ Swipe horizontally between home pages; swipe up or click search for All apps. Lo
 
 Pull down from the left side of the status bar for notifications, or the rightmost quarter for Quick Settings. QS icon targets toggle state; labels/long press open details. Its editor supports add/remove/reorder and compact/wide tiles. Settings shares those values with the shade and launcher. F2 locks, F3 opens Power, F4 opens Volume; double-clicking the status bar also locks. Preview time follows Asia/Ho_Chi_Minh.
 
-Calculator supports arithmetic/scientific expressions and history. Phone/Messages run local call/chat flows. Clock supports alarms, a timer and stopwatch/laps; timekeeping continues outside the app. Contacts routes to local call/message views. Camera creates synthetic gallery scenes; Files uses sample documents. Mail, maps and browser explicitly show their disconnected state. No radio, telephone, camera, recording or account service is connected. Recents still uses app-symbol cards. See [FIDELITY.md](FIDELITY.md) for remaining source/layout differences.
+Calculator supports arithmetic/scientific expressions and history. Phone/Messages run local call/chat flows. Clock supports alarms, a timer and stopwatch/laps; timekeeping continues outside the app. Contacts routes to local call/message views. Camera creates synthetic gallery scenes; Files uses sample documents. Mail, maps and browser explicitly show their disconnected state. No radio, telephone, camera, recording or account service is connected. Recent Apps shows live app cards. Choose **Split screen** on a card, select a second app, and drag the divider to resize the panes. Expand either pane from its title bar, or select **Resume split** in Overview after leaving the pair. See [FIDELITY.md](FIDELITY.md) for remaining source/layout differences.
 
 Launcher/widget and system preferences are saved in `hui-os/local-data/` when launched with Gradle. Conversation/call/clock/gallery data currently lasts for the running preview session.
 
@@ -24,7 +24,7 @@ Validate with:
 .\gradlew.bat check :hui-os:verifyScreens
 ```
 
-`check` includes profile/font/math, navigation, preference, security, notification and app behavior checks. `verifyScreens` produces 47 desktop captures and tests touch flows including unlock, shade, shared settings, widget resizing, and recent-task dismissal. Captures are written to `hui-os/build/verify-screens/`.
+`check` includes profile/font/math, navigation, preference, security, notification and app behavior checks. `verifyScreens` produces 51 desktop captures and tests touch flows including widget resizing, recent-task dismissal, and split screen. Captures are written to `hui-os/build/verify-screens/`.
 
 Pinned AOSP reference URLs, commits and hashes are recorded in [reference/aosp/SOURCES.json](reference/aosp/SOURCES.json). Verify them with `pwsh -File scripts/verify-aosp-reference.ps1`; add `-Fetch` to retrieve the same immutable snapshots.
 

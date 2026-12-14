@@ -10,9 +10,10 @@ Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 - Added functional desktop versions of C/D: lock/AOD, swipe/PIN/pattern/password flows with attempt lockout; split-gesture shade selection; QS toggles/details/edit/resize/reorder; brightness; notification expansion/swipe/reply; power/volume/media controls.
 - Added E/F: searchable Settings categories with shared controls and developer options; calculator/history/scientific parser, local calls and messages, alarms/timer/stopwatch/laps, contacts, file samples and synthetic camera/gallery. The preview clock uses Asia/Ho_Chi_Minh; timers and alarms keep ticking after leaving Clock.
 - All Apps now has alphabetical sections, a tap/drag index, profile-scoped search, and local Personal, Work and Private Space views. Overview has snapping cards and swipe-up dismissal. Consecutive quick-switch gestures follow the same task order until the user opens another surface or chooses an app directly.
-- Verification passed with 47 desktop captures across A–G, including the new Work and Private Space views. Physical touch checks cover swipe-up task dismissal and widget resizing. State checks cover profile switching and quick switching through three apps.
+- Recent Apps renders live previews of the current app models. Split screen opens from a recent card, supports a second app from recents or the app catalog, and can resume the pair with its previous divider position.
+- Verification covers 51 desktop captures, including live cards, the split picker, and both split orientations. Touch checks cover live updates, split selection, divider dragging, pane input and expansion.
 - **B–G remain in progress** against their full fidelity checklists. This is a desktop simulation, not a Pixel system image. No Pixel screenshot diff was performed. Hardware/telephony/camera/network actions are local, and native Pixel apps/assets have not been extracted.
-- Remaining work includes device overlays and window insets, workspace and folder drag-and-drop, drawer keyboard transitions, live task previews and split screen, notification grouping and heads-up behavior, and fuller Settings and app flows. See `FIDELITY.md` for details.
+- Remaining work includes device overlays and window insets, workspace and folder drag-and-drop, drawer keyboard transitions, Quickstep window transitions and overview actions, notification grouping and heads-up behavior, and fuller Settings and app flows. See `FIDELITY.md` for details.
 
 ## Section A — Tokens, Theming, Typography, Sounds (foundation)
 - [x] A.1 Material You: dynamic color from wallpaper (`QuantizerCelebi`, `Score`, `Hct`, `TonalPalette`, `DynamicScheme`), light/dark, default `0xFF1B6EF3` seed, all `system_*` roles, themed icon tinting, M3 Expressive color & shape tokens | `verified` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
@@ -42,7 +43,7 @@ Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 ### B4. Recents / Overview (Quickstep)
 - [ ] B4.1 Task carousel: card size, aspect ratio, corner radius, spacing, snapping/scroll physics, overscroll, Clear all, task icon/title chip, swipe-up close | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.2 Actions row: Screenshot, Select, Share layout & animation | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
-- [ ] B4.3 Split screen: split selection UI, divider behavior, app pair flow | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
+- [x] B4.3 Split screen: split selection UI, divider behavior, app pair flow | `verified` (desktop preview) | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.4 Quick switch: bottom-edge scrub between recent apps with velocity mapping | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.5 Task thumbnails: scaling, clipping, rounded corners, transition from app | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.6 App bubbles & bubble bar entry points in Launcher/SystemUI | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)

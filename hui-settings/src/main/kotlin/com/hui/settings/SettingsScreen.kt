@@ -45,13 +45,13 @@ class SettingsState {
 }
 
 @Composable
-fun SettingsScreen(state: SettingsState, system: SystemUiState, onBack: () -> Unit, onWallpaper: () -> Unit) {
+fun SettingsScreen(state: SettingsState, system: SystemUiState, onBack: () -> Unit, onWallpaper: () -> Unit, embedded: Boolean = false) {
     val page = state.page
     val title = SettingsCategories.all.firstOrNull { it.id == page }?.title ?: when (page) {
         "home" -> "Settings"; "developer" -> "Developer options"; "navigation" -> "Navigation mode"; else -> "Settings"
     }
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(top = 40.dp, bottom = 36.dp)) {
+        Column(Modifier.padding(top = if (embedded) 0.dp else 40.dp, bottom = if (embedded) 0.dp else 36.dp)) {
             if (page != "home") Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (!state.back()) onBack() }) { HuiSymbol("arrow_back") }
                 Text(title, style = MaterialTheme.typography.titleLarge)

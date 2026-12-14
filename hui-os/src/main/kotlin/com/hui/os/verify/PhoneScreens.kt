@@ -6,6 +6,8 @@ import com.hui.tokens.dimen.UiConfiguration
 import java.io.File
 import javax.imageio.ImageIO
 import com.hui.launcher.WidgetKind
+import com.hui.launcher.LauncherSurface
+import com.hui.launcher.SplitPair
 import com.hui.launcher.profile.LauncherProfile
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -34,6 +36,66 @@ fun verifyPhoneScreens(outDir: File) {
             check(ImageIO.write(frame, "PNG", dest))
             println("Captured ${dest.name} (${frame.width}x${frame.height})")
         }
+    }
+    fun pairedPhone() = phone().apply {
+        openApp("messages")
+        apps.openConversation("alex")
+        openApp("calculator")
+        apps.calculator.press("7")
+        launcher.show(LauncherSurface.OVERVIEW)
+    }
+    capture("B17_live_recent_tasks", pairedPhone())
+    capture("B18_split_picker", pairedPhone().apply { launcher.beginSplit("calculator") })
+    capture("B19_split_portrait", pairedPhone().apply { launcher.beginSplit("calculator"); launcher.completeSplit("messages") })
+    capture("B20_split_landscape", pairedPhone().apply { launcher.beginSplit("calculator"); launcher.completeSplit("messages") },
+        config.copy(isLandscape = true))
+
+    val tasks = pairedPhone()
+    HuiHeadlessHost(config.widthPx, config.heightPx, config.density) { HuiPhoneRoot(config, tasks) }.use { host ->
+        var time = 2_000_000_000L
+        fun frame() = host.renderFrame(time.also { time += 50_000_000 })
+        fun tap(x: Float, y: Float) { host.sendTouchDown(x, y); frame(); host.sendTouchUp(x, y); repeat(3) { frame() } }
+        fun tapLabel(label: String) = host.centerOfLabel(label).let { tap(it.x, it.y) }
+        frame()
+        val before = frame()
+        tasks.apps.calculator.press("+")
+        tasks.apps.calculator.press("8")
+        tasks.apps.calculator.press("=")
+        frame()
+        val after = frame()
+        check((600 until 1900 step 4).any { y -> (250 until 850 step 4).any { x -> before.getRGB(x, y) != after.getRGB(x, y) } }) {
+            "The visible task card did not update when its app model changed"
+        }
+        tap(535f, 1750f)
+        check(tasks.launcher.surface == LauncherSurface.APP && tasks.apps.calculator.result == "15" &&
+            tasks.apps.calculator.expression == "7+8") { "Tapping the live card should open the app without pressing its keypad" }
+        tasks.launcher.show(LauncherSurface.OVERVIEW); repeat(3) { frame() }
+        tapLabel("Split screen")
+        check(tasks.launcher.splitCandidate == "calculator") { "Recent task Split screen action did not open the picker" }
+        tapLabel("Messages")
+        check(tasks.launcher.surface == LauncherSurface.SPLIT && tasks.launcher.splitPair == SplitPair("calculator", "messages")) {
+            "Picking Messages did not open it alongside Calculator"
+        }
+        val divider = host.centerOfLabel("Split screen divider")
+        host.sendTouchDown(divider.x, divider.y); frame()
+        for (offset in listOf(40f, 110f, 200f, 300f)) { host.sendTouchMove(divider.x, divider.y + offset); frame() }
+        host.sendTouchUp(divider.x, divider.y + 300f); frame()
+        check(tasks.launcher.splitFraction > .6f) { "Dragging the divider did not resize both panes" }
+        tapLabel("Calculator AC")
+        check(tasks.apps.calculator.expression.isEmpty() && tasks.launcher.focusedPane == "calculator") {
+            "Calculator did not receive input or pane focus"
+        }
+        val fraction = tasks.launcher.splitFraction
+        tasks.launcher.home()
+        tasks.launcher.show(LauncherSurface.OVERVIEW)
+        repeat(3) { frame() }
+        tapLabel("Resume split")
+        check(tasks.launcher.surface == LauncherSurface.SPLIT && tasks.launcher.splitFraction == fraction &&
+            tasks.apps.conversationId == "alex") { "Resuming the pair lost its divider or app state" }
+        tapLabel("Expand Calculator")
+        check(tasks.launcher.surface == LauncherSurface.APP && tasks.launcher.activeApp?.id == "calculator" &&
+            tasks.launcher.splitPair == null) { "Expand did not return Calculator to full screen" }
+        println("PASS phone touch: live task updates, card tap, split selection, divider drag, resume and pane expansion")
     }
     capture("C01_lock_notifications", phone(true))
     capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })

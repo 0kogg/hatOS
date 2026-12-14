@@ -29,9 +29,9 @@ import com.hui.tokens.type.HuiSymbol
 import java.util.Locale
 
 @Composable
-fun AppsScreen(id: String, state: AppsState, onBack: () -> Unit, onOpenApp: (String) -> Unit) {
+fun AppsScreen(id: String, state: AppsState, onBack: () -> Unit, onOpenApp: (String) -> Unit, embedded: Boolean = false) {
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(top = 40.dp, bottom = 36.dp)) {
+        Column(Modifier.padding(top = if (embedded) 0.dp else 40.dp, bottom = if (embedded) 0.dp else 36.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (!state.back(id)) onBack() }) { HuiSymbol("arrow_back") }
                 Text(id.replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -73,9 +73,12 @@ private fun CalculatorScreen(state: CalculatorState) {
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
+    val compact = maxHeight < 420.dp
     val scrollKeys = maxHeight < 600.dp || LocalDensity.current.fontScale >= 1.5f
     Column(Modifier.fillMaxSize().then(if (scrollKeys) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 16.dp)) {
-        Column((if (scrollKeys) Modifier.heightIn(min = 120.dp) else Modifier.weight(1f)).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Bottom) {
+        val displayModifier = if (scrollKeys) Modifier.heightIn(min = if (compact) 60.dp else 120.dp)
+            else Modifier.weight(1f).verticalScroll(rememberScrollState())
+        Column(displayModifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Bottom) {
             Text(state.expression.ifEmpty { "0" }, fontSize = 38.sp, lineHeight = 48.sp, textAlign = TextAlign.End)
             Text(state.error ?: state.result, color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 12.dp, bottom = 20.dp))
@@ -92,7 +95,7 @@ private fun CalculatorScreen(state: CalculatorState) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
                     val operator = key in listOf("÷", "×", "−", "+", "=", "AC")
-                    Button(onClick = { state.press(if (key == "()") if (state.expression.count { it == '(' } > state.expression.count { it == ')' }) ")" else "(" else key) }, modifier = Modifier.weight(1f).height(64.dp).semantics { contentDescription = "Calculator $key" },
+                    Button(onClick = { state.press(if (key == "()") if (state.expression.count { it == '(' } > state.expression.count { it == ')' }) ")" else "(" else key) }, modifier = Modifier.weight(1f).height(if (compact) 44.dp else 64.dp).semantics { contentDescription = "Calculator $key" },
                         shape = RoundedCornerShape(if (key == "=") 20.dp else 32.dp), contentPadding = PaddingValues(0.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (key == "=") MaterialTheme.colorScheme.primary else if (operator) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,

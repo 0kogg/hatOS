@@ -98,7 +98,7 @@ fun LauncherScreen(
                     when (surface) {
                         LauncherSurface.HOME -> Workspace(state, profile, config.isRtl)
                         LauncherSurface.ALL_APPS -> AllApps(state, profile)
-                        LauncherSurface.OVERVIEW -> Overview(state)
+                        LauncherSurface.OVERVIEW -> Overview(state, appContent)
                         LauncherSurface.APP -> {
                             val app = state.activeApp
                             if (appContent != null && app != null) appContent(app) else AppLanding(state)
@@ -106,6 +106,7 @@ fun LauncherScreen(
                         LauncherSurface.HOME_SETTINGS -> HomeSettings(state)
                         LauncherSurface.WALLPAPER -> WallpaperSettings(state)
                         LauncherSurface.WIDGETS -> WidgetPicker(state, profile)
+                        LauncherSurface.SPLIT -> state.splitPair?.let { SplitWorkspace(state, it, appContent, config.gestureNav) }
                     }
                 }
                 if (showStatusBar) StatusBar(state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW)
@@ -495,7 +496,11 @@ private fun Shortcuts(state: LauncherState, id: String) {
 }
 
 @Composable
-private fun Overview(state: LauncherState) {
+private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp) -> Unit)?) {
+    state.splitCandidate?.let { first ->
+        SplitAppPicker(state, first)
+        return
+    }
     val tasks = state.recentApps.toList()
     val pager = rememberPagerState { tasks.size }
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = 52.dp, bottom = 36.dp)) {
@@ -506,19 +511,22 @@ private fun Overview(state: LauncherState) {
             } else {
                 HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                     contentPadding = PaddingValues(horizontal = gutter), pageSpacing = 12.dp, key = { tasks[it] }) { page ->
-                    RecentTask(LauncherApps.get(tasks[page]), state)
+                    RecentTask(LauncherApps.get(tasks[page]), state, appContent)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = state::home) { Text("Home") }
                 if (tasks.isNotEmpty()) FilledTonalButton(onClick = state::clearRecents) { Text("Clear all") }
+                if (state.splitPair != null && appContent != null) FilledTonalButton(
+                    onClick = { state.show(LauncherSurface.SPLIT) },
+                ) { Text("Resume split") }
             }
         }
     }
 }
 
 @Composable
-private fun RecentTask(app: LauncherApp, state: LauncherState) {
+private fun RecentTask(app: LauncherApp, state: LauncherState, appContent: (@Composable (LauncherApp) -> Unit)?) {
     var lift by remember(app.id) { mutableStateOf(0f) }
     val animatedLift by animateFloatAsState(lift, HuiMotionTokens.aospTween(100, animScale = LocalAnimScale.current))
     Column(Modifier.fillMaxSize().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -540,11 +548,17 @@ private fun RecentTask(app: LauncherApp, state: LauncherState) {
                 onVerticalDrag = { change, amount -> lift = (lift + amount).coerceAtMost(0f); change.consume() })
         }.semantics { contentDescription = "Open ${app.label} task" }.clickable { state.launch(app.id) },
             shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            Box(contentAlignment = Alignment.Center) {
+            if (appContent != null) LiveTaskPreview { appContent(app) }
+            else Box(contentAlignment = Alignment.Center) {
                 HuiSymbol(app.symbol, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
             }
         }
-        TextButton(onClick = { state.removeRecent(app.id) }) { Text("Close ${app.label}", color = Color.White) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = { state.removeRecent(app.id) }) { Text("Close ${app.label}", color = Color.White) }
+            if (appContent != null) TextButton(onClick = { state.beginSplit(app.id) }) {
+                Text("Split screen", color = Color.White)
+            }
+        }
     }
 }
 

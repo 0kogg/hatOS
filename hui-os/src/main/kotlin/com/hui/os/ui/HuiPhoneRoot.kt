@@ -23,6 +23,7 @@ import com.hui.apps.*
 import com.hui.launcher.*
 import com.hui.launcher.profile.LauncherProfile
 import com.hui.launcher.ui.LauncherScreen
+import com.hui.launcher.ui.LocalSplitPane
 import com.hui.settings.*
 import com.hui.systemui.*
 import com.hui.tokens.HuiPlatformTheme
@@ -60,12 +61,21 @@ class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked:
     }
     fun back() {
         if (system.back()) return
-        val app = launcher.activeApp?.id
-        if (launcher.surface == LauncherSurface.APP) {
+        val app = when (launcher.surface) {
+            LauncherSurface.APP -> launcher.activeApp?.id
+            LauncherSurface.SPLIT -> launcher.focusedPane
+            else -> null
+        }
+        if (app != null) {
             if (app == "settings" && settings.back()) return
-            if (app != null && apps.back(app)) return
+            if (apps.back(app)) return
         }
         launcher.back()
+    }
+
+    fun leaveApp(id: String) {
+        if (launcher.surface == LauncherSurface.SPLIT) launcher.exitSplit(id)
+        else launcher.home()
     }
     fun openApp(id: String) {
         if (system.locked) { system.requestUnlock(); return }
@@ -103,8 +113,10 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                     LauncherScreen(effectiveConfig, state.launcher, system.effectiveAnimationScale, showStatusBar = false,
                         onBack = { state.back() }, contrastLevel = if (system.highContrast) .7 else 0.0,
                         appContent = { app ->
-                            if (app.id == "settings") SettingsScreen(state.settings, system, { state.launcher.home() }, { state.launcher.show(LauncherSurface.WALLPAPER) })
-                            else AppsScreen(app.id, state.apps, { state.launcher.home() }, { state.openApp(it) })
+                            val embedded = LocalSplitPane.current
+                            if (app.id == "settings") SettingsScreen(state.settings, system, { state.leaveApp(app.id) },
+                                { state.launcher.show(LauncherSurface.WALLPAPER) }, embedded)
+                            else AppsScreen(app.id, state.apps, { state.leaveApp(app.id) }, { state.openApp(it) }, embedded)
                         })
                 }
                 SystemUiLayer(system, state.launcher.surface in listOf(LauncherSurface.HOME, LauncherSurface.OVERVIEW),

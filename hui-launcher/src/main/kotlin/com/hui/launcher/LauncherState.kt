@@ -27,8 +27,9 @@ object LauncherApps {
     val dock = listOf("phone", "messages", "maps", "browser", "camera")
 }
 
-enum class LauncherSurface { HOME, ALL_APPS, OVERVIEW, APP, HOME_SETTINGS, WALLPAPER, WIDGETS }
+enum class LauncherSurface { HOME, ALL_APPS, OVERVIEW, APP, SPLIT, HOME_SETTINGS, WALLPAPER, WIDGETS }
 enum class AppProfile { PERSONAL, WORK, PRIVATE }
+data class SplitPair(val first: String, val second: String)
 
 enum class WidgetKind(val title: String, val symbol: String, val minWidth: Int, val minHeight: Int) {
     CLOCK("Clock", "schedule", 2, 1), WEATHER("Weather", "sunny", 2, 1),
@@ -49,6 +50,14 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     var activeApp by mutableStateOf<LauncherApp?>(null)
         private set
     val recentApps = mutableStateListOf<String>()
+    var splitCandidate by mutableStateOf<String?>(null)
+        private set
+    var splitPair by mutableStateOf<SplitPair?>(null)
+        private set
+    var focusedPane by mutableStateOf<String?>(null)
+        private set
+    var splitFraction by mutableStateOf(.5f)
+        private set
     private var quickSwitchOrder: List<String>? = null
     val pinnedApps = mutableStateListOf("mail", "photos", "settings")
     var shortcutsFor by mutableStateOf<String?>(null)
@@ -129,6 +138,8 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     }
 
     fun show(surface: LauncherSurface) {
+        if (surface == LauncherSurface.SPLIT && splitPair == null) return
+        if (surface != LauncherSurface.OVERVIEW) splitCandidate = null
         shortcutsFor = null
         homeMenu = false
         folderOpen = false
@@ -141,9 +152,47 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     fun launch(id: String) {
         quickSwitchOrder = null
         activeApp = LauncherApps.get(id)
+        recordRecent(id)
+        show(LauncherSurface.APP)
+    }
+
+    private fun recordRecent(id: String) {
         recentApps.remove(id)
         recentApps.add(0, id)
-        show(LauncherSurface.APP)
+    }
+
+    fun beginSplit(id: String) {
+        if (surface == LauncherSurface.OVERVIEW && id in recentApps) splitCandidate = id
+    }
+
+    fun cancelSplit() { splitCandidate = null }
+
+    fun completeSplit(id: String) {
+        val first = splitCandidate ?: return
+        if (id == first || LauncherApps.all.none { it.id == id }) return
+        splitPair = SplitPair(first, id)
+        splitFraction = .5f
+        focusedPane = id
+        recordRecent(first)
+        recordRecent(id)
+        show(LauncherSurface.SPLIT)
+    }
+
+    fun focusPane(id: String) {
+        val pair = splitPair ?: return
+        if (id == pair.first || id == pair.second) focusedPane = id
+    }
+
+    fun resizeSplit(fraction: Float) {
+        if (fraction.isFinite()) splitFraction = fraction.coerceIn(.3f, .7f)
+    }
+
+    fun exitSplit(id: String) {
+        val pair = splitPair ?: return
+        if (id != pair.first && id != pair.second) return
+        splitPair = null
+        focusedPane = null
+        launch(id)
     }
 
     fun home() = show(LauncherSurface.HOME)
@@ -153,6 +202,8 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
             homeMenu -> homeMenu = false
             folderOpen -> folderOpen = false
             selectedWidget != null -> selectedWidget = null
+            splitCandidate != null -> cancelSplit()
+            surface == LauncherSurface.SPLIT -> focusedPane?.let(::exitSplit)
             surface == LauncherSurface.ALL_APPS && query.isNotEmpty() -> query = ""
             surface == LauncherSurface.ALL_APPS && appProfile != AppProfile.PERSONAL -> selectAppProfile(AppProfile.PERSONAL)
             else -> home()
@@ -163,11 +214,21 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
         quickSwitchOrder = null
         recentApps.remove(id)
         if (activeApp?.id == id) activeApp = null
+        if (splitCandidate == id) cancelSplit()
+        splitPair?.let { pair ->
+            if (id == pair.first || id == pair.second) {
+                splitPair = null
+                focusedPane = null
+                if (surface == LauncherSurface.SPLIT) launch(if (id == pair.first) pair.second else pair.first)
+            }
+        }
     }
 
     fun clearRecents() {
         recentApps.clear()
         activeApp = null
+        splitPair = null
+        focusedPane = null
         home()
     }
 
