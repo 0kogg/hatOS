@@ -62,7 +62,7 @@ internal fun WorkspaceWidgetView(widget: WorkspaceWidget, state: LauncherState, 
     val selected = state.selectedWidget == widget.id
     val color = MaterialTheme.colorScheme.primary
     Box(modifier.graphicsLayer { translationX = drag.x; translationY = drag.y }) {
-        Surface(Modifier.fillMaxSize().padding(6.dp).then(if (selected) Modifier.border(2.dp, color, RoundedCornerShape(28.dp)) else Modifier)
+        Surface(Modifier.fillMaxSize().then(if (selected) Modifier.border(2.dp, color, RoundedCornerShape(28.dp)) else Modifier)
             .pointerInput(widget, profile) {
                 detectDragGesturesAfterLongPress(onDragStart = { state.selectedWidget = widget.id; drag = Offset.Zero },
                     onDrag = { event, delta -> event.consume(); drag += delta }, onDragCancel = { drag = Offset.Zero }, onDragEnd = {

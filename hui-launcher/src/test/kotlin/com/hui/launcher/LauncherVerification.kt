@@ -10,12 +10,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 fun main() {
-    // Independent golden values from the fallback XML and Android integer rounding.
+    // Independent golden values from AOSP DeviceProfileBuilder / WorkspaceProfile / HotseatProfile (android17-qpr2-release).
+    // Pixel 10 portrait: 1080x2424 @ 2.625f -> qsb_widget_height=63dp (165px) - 2*qsb_shadow_height=6dp (32px) = 133px.
     val pixel = LauncherProfile.create(UiConfiguration.Pixel10Primary)
     check(pixel.columns == 5 && pixel.rows == 5)
     check(pixel.workspaceX == CalculatedAxis(71, 71, 14, 176)) { "Unexpected horizontal fallback: ${pixel.workspaceX}" }
-    check(pixel.iconSize == 150 && pixel.qsbHeight == 134)
-    check(pixel.hotseatHeight == 410 && pixel.qsbTop == 2206 && pixel.qsbWidth == 898 && pixel.qsbLeft == 91) { "Hotseat/QSB placement: $pixel" }
+    check(pixel.workspacePadding == WorkspacePaddingPx(43, 0, 43, 424) && pixel.cellLayoutPadding == WorkspacePaddingPx(28, 19, 28, 28)) {
+        "Unexpected insetPadding split: ${pixel.workspacePadding} / ${pixel.cellLayoutPadding}"
+    }
+    check(pixel.cellWidthPx == 176 && pixel.cellHeightPx == 330) { "Unexpected cellSize: ${pixel.cellWidthPx}x${pixel.cellHeightPx}" }
+    check(pixel.iconSize == 150 && pixel.qsbHeight == 133) { "Unexpected icon/qsb: ${pixel.iconSize}/${pixel.qsbHeight}" }
+    check(pixel.hotseatHeight == 409 && pixel.qsbTop == 2207 && pixel.qsbWidth == 898 && pixel.qsbLeft == 91) { "Hotseat/QSB placement: $pixel" }
+    check(pixel.hotseatMetrics.borderSpacePx == 40 && pixel.hotseatMetrics.cellHeightPx == 169) { "Hotseat borderSpace/cell: ${pixel.hotseatMetrics}" }
+    check(pixel.widgetPaddingX == 2 && pixel.widgetPaddingY == 0) { "Unexpected widgetPadding: ${pixel.widgetPaddingX}x${pixel.widgetPaddingY}" }
+    check(pixel.allAppsMetrics.iconSizePx == 150 && pixel.folderMetrics.childIconSizePx == 150 && pixel.folderMetrics.folderIconSizePx == 138) {
+        "Unexpected AllApps/Folder metrics: ${pixel.allAppsMetrics} / ${pixel.folderMetrics}"
+    }
+    val landscape = LauncherProfile.create(UiConfiguration.Pixel10Primary.copy(isLandscape = true))
+    val seascape = LauncherProfile.create(UiConfiguration.Pixel10Primary.copy(isLandscape = true), isSeascape = true)
+    check(landscape.isVerticalDock && landscape.workspacePadding.right > landscape.workspacePadding.left) { "Landscape hotseat margin expected on right" }
+    check(seascape.isSeascape && seascape.workspacePadding.left > seascape.workspacePadding.right && seascape.hotseatLeft == seascape.insets.left) {
+        "Seascape hotseat margin expected on left"
+    }
+    check(landscape.allAppsMetrics.iconDrawablePaddingPx >= 0 && landscape.cellLayoutPadding.top >= 0)
     check(abs(AndroidFontScaling.spToDp(12f, 1.3f) - 15.6f) < .0001f)
     check(AndroidFontScaling.spToDp(30f, 2f) == 38f && AndroidFontScaling.spToDp(100f, 2f) == 100f)
     check(abs(AndroidFontScaling.spToDp(14f, 1.4f) - 20.4f) < .0001f)
@@ -50,8 +67,11 @@ fun main() {
     for (config in configs) for (grid in listOf(null, "4_by_4", "5_by_5")) {
         val profile = LauncherProfile.create(config, grid)
         check(profile.iconSize > 0 && profile.workspaceX.cell > 0 && profile.workspaceY.cell > 0)
-        val workspaceWidth = profile.width - if (profile.isVerticalDock) profile.hotseatWidth else 0
-        check(abs(profile.workspaceX.used(profile.columns) - workspaceWidth) <= profile.columns)
+        val totalW = profile.workspacePadding.left + profile.workspacePadding.right +
+            profile.cellLayoutPadding.left + profile.cellLayoutPadding.right +
+            profile.cellWidthPx * profile.columns + profile.workspaceX.gutter * (profile.columns - 1)
+        val availW = profile.width - profile.insets.left - profile.insets.right
+        check(abs(totalW - availW) <= profile.columns) { "Width budget mismatch on ${config.deviceName}: $totalW vs $availW" }
         if (!profile.isVerticalDock) {
             check(profile.hotseatTop + profile.iconSize < profile.qsbTop)
             check(profile.qsbTop + profile.qsbHeight <= profile.height - profile.insets.bottom)

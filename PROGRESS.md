@@ -36,7 +36,7 @@ Statuses: `not started` | `in progress` | `ported` | `source verified` | `refere
 
 ## Section B — Launcher (Pixel Launcher look and behavior)
 ### B1. Grid and device profile
-- [ ] B1.1 `InvariantDeviceProfile` & `DeviceProfile` exact math (columns/rows per bucket, cell size, icon size, text size, hotseat, page padding, insets, folder/all-apps/widget cell sizes; portrait, landscape, display size, font scale, rounding & extra space distribution) | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
+- [ ] B1.1 `InvariantDeviceProfile` & `DeviceProfile` exact math (columns/rows per bucket, cell size, icon size, text size, hotseat, page padding, insets, folder/all-apps/widget cell sizes; portrait, landscape, display size, font scale, rounding & extra space distribution) | `source verified` (Pixel APK RROs & ref-diff pending) | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 ### B2. Home screen workspace
 - [ ] B2.1 Wallpaper behavior: parallax/scroll offset, zoom on state changes, blur & scrim levels, depth effects | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B2.2 Page transitions: swipe between pages with overscroll, page indicator style, dot animation, spring | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)

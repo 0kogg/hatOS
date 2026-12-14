@@ -169,7 +169,7 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
                 detectTapGestures(onLongPress = { state.homeMenu = true })
             }, contentAlignment = AbsoluteAlignment.TopLeft) {
                 if (page == 0) {
-                    Column(Modifier.align(Alignment.TopStart).padding(start = dp(profile.workspaceX.start + profile.insets.left), top = 72.dp)) {
+                    Column(Modifier.align(Alignment.TopStart).padding(start = dp(profile.workspacePadding.left + profile.cellLayoutPadding.left + profile.insets.left), top = 72.dp)) {
                     Text(state.homeDate, color = Color.White, style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,24 +178,29 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
                         }
                     }
                     state.widgets.filter { it.column + it.spanX <= profile.columns && it.row + it.spanY <= profile.rows - 2 }.forEach { widget ->
-                        val cell = profile.cell(widget.column, widget.row, rtl, widget.spanX, widget.spanY)
+                        val cell = profile.widgetCell(widget.column, widget.row, rtl, widget.spanX, widget.spanY)
                         WorkspaceWidgetView(widget, state, profile, rtl, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }.size(dp(cell.width), dp(cell.height)))
                     }
                     // A local folder is provided for interaction; Pixel default layout assets are not bundled.
                     val folderCell = profile.cell(0, (profile.rows - 2).coerceAtLeast(1), rtl)
                     Box(Modifier.absoluteOffset { IntOffset(folderCell.x, folderCell.y) }.size(dp(folderCell.width), dp(folderCell.height)),
                         contentAlignment = Alignment.Center) {
+                        val fLabelSize = with(density) { profile.labelSize.toSp() }
+                        val fPad = dp(profile.iconLabelPadding)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Surface(Modifier.size(dp(profile.iconSize)).semantics { contentDescription = "Open ${state.folderName} folder" }
-                                .clickable { state.folderOpen = true }, shape = CircleShape, color = Color(0xDDD6E4EF)) {
-                                Row(Modifier.padding(dp(profile.iconSize) * .12f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                    for (id in state.folderApps.take(2)) {
-                                        val app = LauncherApps.get(id)
-                                        HuiSymbol(app.symbol, size = dp(profile.iconSize) * .3f, tint = Color(app.color))
+                            Box(Modifier.size(dp(profile.iconSize)), contentAlignment = Alignment.Center) {
+                                Surface(Modifier.size(dp(profile.iconSize) * .92f).semantics { contentDescription = "Open ${state.folderName} folder" }
+                                    .clickable { state.folderOpen = true }, shape = CircleShape, color = Color(0xDDD6E4EF)) {
+                                    Row(Modifier.padding(dp(profile.iconSize) * .12f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                        for (id in state.folderApps.take(2)) {
+                                            val app = LauncherApps.get(id)
+                                            HuiSymbol(app.symbol, size = dp(profile.iconSize) * .3f, tint = Color(app.color))
+                                        }
                                     }
                                 }
                             }
-                            Text(state.folderName, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (fPad > 0.dp) Spacer(Modifier.height(fPad))
+                            Text(state.folderName, color = Color.White, fontSize = fLabelSize, lineHeight = fLabelSize * 1.15f, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     val cells = List(firstPageCapacity) { index ->
@@ -223,8 +228,9 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
                         state.pinnedApps.drop(firstPageCapacity + (page - 2) * laterPageCapacity).take(laterPageCapacity).map { LauncherApps.get(it) }
                     apps.forEachIndexed { index, app ->
                         val cell = profile.cell(index % profile.columns, index / profile.columns, rtl)
-                        AppCell(app, state, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }.size(dp(cell.width), dp(cell.height)),
-                            iconSize = dp(profile.iconSize), labelSize = with(density) { profile.labelSize.toSp() })
+                            AppCell(app, state, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }.size(dp(cell.width), dp(cell.height)),
+                                iconSize = dp(profile.iconSize), labelSize = with(density) { profile.labelSize.toSp() },
+                                labelPadding = dp(profile.iconLabelPadding))
                     }
                 }
             }
@@ -304,13 +310,15 @@ private fun WorkspacePin(state: LauncherState, id: String, index: Int, cell: Cel
         .size(with(density) { cell.width.toDp() }, with(density) { cell.height.toDp() })
         .then(editor).graphicsLayer { translationX = offset.x; translationY = offset.y },
         iconSize = with(density) { profile.iconSize.toDp() },
-        labelSize = with(density) { profile.labelSize.toSp() }, interactive = !state.editingWorkspace)
+        labelSize = with(density) { profile.labelSize.toSp() },
+        labelPadding = with(density) { profile.iconLabelPadding.toDp() },
+        interactive = !state.editingWorkspace)
 }
 
 @Composable
 private fun AppCell(app: LauncherApp, state: LauncherState, modifier: Modifier = Modifier,
-    showLabel: Boolean = true, iconSize: Dp = 52.dp, labelSize: TextUnit = 12.sp, labelColor: Color = Color.White,
-    interactive: Boolean = true) {
+    showLabel: Boolean = true, iconSize: Dp = 52.dp, labelSize: TextUnit = 12.sp, labelPadding: Dp = 0.dp,
+    labelColor: Color = Color.White, interactive: Boolean = true) {
     Column(modifier.then(if (interactive) Modifier.combinedClickable(onClick = { state.launch(app.id) },
         onLongClick = { state.shortcutsFor = app.id }) else Modifier)
         .semantics { contentDescription = "Open ${app.label}" },
@@ -327,8 +335,8 @@ private fun AppCell(app: LauncherApp, state: LauncherState, modifier: Modifier =
         }
         }
         if (showLabel) {
-            Spacer(Modifier.height(3.dp))
-            Text(app.label, color = labelColor, fontSize = labelSize, lineHeight = 16.sp,
+            if (labelPadding > 0.dp) Spacer(Modifier.height(labelPadding))
+            Text(app.label, color = labelColor, fontSize = labelSize, lineHeight = labelSize * 1.15f,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         }
     }
@@ -400,11 +408,11 @@ private fun AllApps(state: LauncherState, profile: LauncherProfile) {
                 val indexed = !searching && sectionPositions.size > 1
                 val suggestions = !searching && state.appProfile == AppProfile.PERSONAL && state.suggestions
                 LazyVerticalGrid(GridCells.Fixed(profile.columns), Modifier.fillMaxSize(), state = grid,
-                    contentPadding = PaddingValues(start = dp(profile.allAppsX.start),
-                        end = if (indexed) maxOf(38.dp, dp(profile.allAppsX.end)) else dp(profile.allAppsX.end),
+                    contentPadding = PaddingValues(start = dp(profile.allAppsMetrics.padding.left + profile.insets.left),
+                        end = if (indexed) maxOf(38.dp, dp(profile.allAppsMetrics.padding.right + profile.insets.right)) else dp(profile.allAppsMetrics.padding.right + profile.insets.right),
                         top = 8.dp, bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(dp(profile.allAppsX.gutter)),
-                    verticalArrangement = Arrangement.spacedBy(dp(profile.allAppsY.gutter))) {
+                    horizontalArrangement = Arrangement.spacedBy(dp(profile.allAppsMetrics.gutterX)),
+                    verticalArrangement = Arrangement.spacedBy(dp(profile.allAppsMetrics.gutterY))) {
                     if (suggestions) item(key = "suggestions", span = { GridItemSpan(maxLineSpan) }) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             listOf("phone", "messages", "photos", "settings").forEach {
@@ -422,7 +430,7 @@ private fun AllApps(state: LauncherState, profile: LauncherProfile) {
                         }
                         items(apps, key = { it.id }) { app ->
                             AppCell(app, state, Modifier.fillMaxWidth().heightIn(min = 76.dp),
-                                labelColor = MaterialTheme.colorScheme.onSurface, iconSize = dp(profile.iconSize))
+                                labelColor = MaterialTheme.colorScheme.onSurface, iconSize = dp(profile.allAppsMetrics.iconSizePx))
                         }
                     }
                 }

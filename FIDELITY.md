@@ -18,12 +18,12 @@ Status: `source verified` / `matched with exceptions` (verified via `:hui-tokens
   - Side-by-side Android 17 QPR2 Pixel/AOSP emulator screenshot comparison remains pending (`ANDROID_SDK` / emulator setup not yet present).
 
 ## Section B
-Status: `in progress` (phone fallback math and interactive launcher prototype; no pixel-match claim)
+Status: `in progress` (`B1.1` phone fallback math `source verified`; interactive launcher `B2–B6` in progress; no Pixel screenshot-diff claim)
 
 Implemented and checked:
-- `SizeSpec` fixed/available/remainder/match-workspace rules and `CalculatedResponsiveSpec` rounding, driven by fallback XML snapshots re-fetched and matched to pinned Launcher3 commit `91b64952f67240db038e90bfeed2c7e297697d9c`.
+- `SizeSpec` fixed/available/remainder/match-workspace rules, `CalculatedResponsiveSpec`, `DeviceProfileBuilder` (`insetPadding`, `calculateCellWidth`/`calculateCellHeight`, `widgetPadding`, `AllAppsProfile` & `FolderProfile` cell/icon metrics, `HotseatProfile` `borderSpace`/`qsbWidth`/`qsbVisualHeight` `63dp - 2*6dp`), and landscape `isVerticalBarLayout`/`isSeascape` ported from pinned Launcher3 commit `91b64952f67240db038e90bfeed2c7e297697d9c`.
 - Phone grid buckets from `device_profiles.xml`; closest grid and three-neighbor inverse-distance icon interpolation (`100000 / distance^5`, capped to nearest option).
-- Pixel 10 default horizontal axis: start/end `71px`, gutter `14px`, cell `176px`; workspace icon buffer `150px` (`iconSize52dp` aliases to `57dp`), visible icon `138px`; QSB visual height `134px`, top `2206px`, width `898px`; initial hotseat reservation `410px` at density `2.625`.
+- Pixel 10 default horizontal axis: `workspacePadding=(43,0,43,424)`, `cellLayoutPadding=(28,19,28,28)`, gutter `14px`, cell `176x330px`; workspace icon buffer `150px` (`iconSize52dp` aliases to `57dp`), visible icon `138px`, `widgetPadding=(2,0)px`; QSB visual height `133px`, top `2207px`, width `898px`, `left=91px`; hotseat bar `409px`, `borderSpace=40px` at density `2.625`.
 - Profile bounds across 9 configurations × 3 grid selections: Pixel 10, Pro XL, landscape, font scales `1.3`/`2.0`, display scale `1.25`, RTL, three-button navigation, and a compact 720×1280 display. Goldens and bounds assertions run via `:hui-launcher:verifyProfiles`, included in `check`.
 - Local navigation/search/recent ordering/pin deduplication, preference persistence including Unicode folder names, and physical touch flows through `HuiHeadlessHost` for search pill, home navigation, app launch, folder open/outside dismissal, and workspace swipe-up.
 - `B01`–`B21` cover launcher states including widgets, drawer profiles, live recent cards, both split orientations, and workspace editing. Symbol glyph geometry uses dp independent of font scale. Reference screenshot comparison remains pending.

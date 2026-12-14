@@ -41,18 +41,9 @@
   - Source: `packages/SystemUI/src/com/android/systemui/shade/ui/ShadeColors.kt`, `statusbar/BlurUtils.kt`, `keyguard/ui/transitions/BlurConfig.kt`, `core/res/res/values/colors.xml`, `core/res/res/color/shade_panel_*`
   - Target: `:hui-tokens` (`AndroidColorSchemeTokens.shadePanelTranslucent` / `shadePanelFallback`, `BlurTokens.blurRadiusOfRatio`, `Modifier.aospSurfaceBlur`), `:hui-systemui` (`Shade`), `:hui-os` (`HuiPhoneRoot`)
 
-### Section B — Launcher phone fallback foundation (partial)
-- Source recorded by the previous session: `platform/packages/apps/Launcher3` on `android17-qpr2-release`.
-- Preserved XMLs: `res/xml/device_profiles.xml` and `spec_fallback_{workspace,workspace_cell,hotseat,all_apps,all_apps_cell,folder}.xml`, copied from `scratch/aosp17qpr2/launcher/` to `hui-launcher/src/main/resources/launcher3/` with upstream copyright/license headers intact.
-- Algorithms consulted from that cache: `responsive/SizeSpec.kt`, `responsive/ResponsiveSpec.kt` (`CalculatedResponsiveSpec`), `deviceprofile/parser/DisplayOption.kt`, `deviceprofile/HotseatProfileInitialValues.kt`, `WorkspaceProfile.kt`, `AllAppsProfile.kt`, `FolderProfile.kt`, `DeviceProfileBuilder.kt`, and `Utilities.java`.
-- Targets: `com.hui.launcher.profile.{SizeSpec,AxisSpec,LauncherProfile,LauncherResources}`. Portrait phone fallback calculations are implemented. Direct font-metric fitting and landscape layout are desktop adaptations, documented in `FIDELITY.md`.
-- Upstream access was subsequently restored. All seven XML snapshots matched the pinned Launcher3 revision below. The manifest at `reference/aosp/SOURCES.json` records 15 immutable source/resource URLs and SHA-256 hashes; `scripts/verify-aosp-reference.ps1` verifies or re-fetches them.
-- `LauncherState`, preferences, Compose workspace/drawer/overlays/recents/settings and vector wallpaper are local implementations, not copied Pixel Launcher UI. Material Symbols come from the already bundled licensed font. No proprietary app or wallpaper assets were added.
-
-### Pinned revisions and additional ports — 2026-12-14
-- Launcher3: `91b64952f67240db038e90bfeed2c7e297697d9c` on `android17-qpr2-release`.
-- Frameworks/base: `008444ab4b0b846a884dcbe6de97d8d5cd4e7451` on the same branch.
-- Frameworks/libs/systemui: `0299634ef3abacd2110085a93bbd5ae8752c3950` on the same branch.
-- Added Launcher3 `config.xml` aliases and icon-size array, plus source snapshots of `IconSizeSteps.kt`, `CellContentDimensions.kt`, `ClippedFolderIconLayoutRule.java`, `IconNormalizer.java`, `ShadowGenerator.java`. Targets: `com.hui.launcher.profile.IconSizeSteps`, `CellContentDimensions`, visibility factor and QSB geometry. In particular, `iconSize52dp` is a named **57dp drawable buffer**; visible factor is 0.92, overlap factor 1.125.
-- Added framework `FontScaleConverterFactory.java` and `FontScaleConverterImpl.java` snapshots. Target: `com.hui.tokens.type.AndroidFontScaling` / `AndroidDensity` with forward/inverse table interpolation and linear out-of-range fallback.
-- Sections C–G use locally authored Compose desktop implementations and the previously ported SystemUI tokens. They are **not direct source ports** of Keyguard, Spa, Quickstep or proprietary Pixel applications. Hardware and remote services are intentionally represented by local simulator state; fidelity exceptions are enumerated in `FIDELITY.md`.
+### Section B — Launcher (`91b64952f67240db038e90bfeed2c7e297697d9c`)
+- **B1.1 Grid & `DeviceProfile` Math**:
+  - Source: `packages/apps/Launcher3` (`InvariantDeviceProfile.java`, `DeviceProfile.kt`, `deviceprofile/{DeviceProfileBuilder.kt, WorkspaceProfile.kt, HotseatProfile.kt, HotseatProfileInitialValues.kt, AllAppsProfile.kt, FolderProfile.kt}`, `responsive/{SizeSpec.kt, ResponsiveSpec.kt, ResponsiveCellSpecsProvider.kt}`, `util/{CellContentDimensions.kt, IconSizeSteps.kt}`, `Utilities.java`, `res/xml/{device_profiles.xml, spec_fallback_*.xml}`, `res/values/config.xml`) (`android17-qpr2-release`).
+  - Target: `:hui-launcher` (`com.hui.launcher.profile.{LauncherProfile, CellContentDimensions, IconSizeSteps, SizeSpec, AxisSpec, HotseatProfileMetrics, AllAppsProfileMetrics, FolderProfileMetrics}`). Implements `insetPadding`, `calculateCellWidth`/`calculateCellHeight`, `widgetPadding`, `AllApps` & `Folder` `CellContentDimensions` reduction, `Hotseat` `borderSpace`/`qsbWidth`/`qsbVisualHeight` (`63dp - 2*6dp`), and landscape `isVerticalBarLayout` + `isSeascape`.
+  - Pinned manifest: 36 immutable AOSP files verified by `scripts/verify-aosp-reference.ps1` via `reference/aosp/SOURCES.json`.
+  - Note: `Sections B2–G` below use locally authored Compose desktop views paired with `:hui-tokens` and SystemUI/Settings shared state until each sub-item is replaced directly from AOSP / Pixel APKs.

@@ -230,5 +230,61 @@
     "target": "reference/aosp/frameworks-base/SettingsTheme.kt",
     "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTheme.kt",
     "sha256": "bf9207656a99cd4c085966ecdcf15488c0bba0870f0ca339a239e3d09868e8c7"
+  },
+  {
+    "repository": "packages/apps/Launcher3",
+    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
+    "source": "src/com/android/launcher3/DeviceProfile.kt",
+    "target": "reference/aosp/launcher3/DeviceProfile.kt",
+    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/DeviceProfile.kt",
+    "sha256": "45c9195fdcb3712dd657ae89ec3ef3f2f2d50e9381a382258b5d30590517eeda"
+  },
+  {
+    "repository": "packages/apps/Launcher3",
+    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
+    "source": "src/com/android/launcher3/deviceprofile/DeviceProfileBuilder.kt",
+    "target": "reference/aosp/launcher3/DeviceProfileBuilder.kt",
+    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/DeviceProfileBuilder.kt",
+    "sha256": "f87dc2db66a29def0f9bd009af681e3179be94e418cb532f996612b2bb3274fd"
+  },
+  {
+    "repository": "packages/apps/Launcher3",
+    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
+    "source": "src/com/android/launcher3/deviceprofile/WorkspaceProfile.kt",
+    "target": "reference/aosp/launcher3/WorkspaceProfile.kt",
+    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/WorkspaceProfile.kt",
+    "sha256": "0d2193e10c714018ca3b9647b3c7dc40b46592bc05ce8e1fd8a1a63449e0fa88"
+  },
+  {
+    "repository": "packages/apps/Launcher3",
+    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
+    "source": "src/com/android/launcher3/deviceprofile/HotseatProfile.kt",
+    "target": "reference/aosp/launcher3/HotseatProfile.kt",
+    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/HotseatProfile.kt",
+    "sha256": "f12865986ebdf450af8b5f02b16493c779de7b662bd002db26b929d5a4c8d310"
+  },
+  {
+    "repository": "packages/apps/Launcher3",
+    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
+    "source": "src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt",
+    "target": "reference/aosp/launcher3/HotseatProfileInitialValues.kt",
+    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt",
+    "sha256": "d7924e2068daddbf9250a2323fd99f2ba9af0a4103566b100a707ae612836f6d"
+  },
+  {
+    "repository": "packages/apps/Launcher3",
+    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
+    "source": "src/com/android/launcher3/deviceprofile/AllAppsProfile.kt",
+    "target": "reference/aosp/launcher3/AllAppsProfile.kt",
+    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/AllAppsProfile.kt",
+    "sha256": "80bad9ba436621b535bce805c2884e17661e448243903c3a11e7df9d65d1885c"
+  },
+  {
+    "repository": "packages/apps/Launcher3",
+    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
+    "source": "src/com/android/launcher3/deviceprofile/FolderProfile.kt",
+    "target": "reference/aosp/launcher3/FolderProfile.kt",
+    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/FolderProfile.kt",
+    "sha256": "3cf331a5c1e508d62736e9e7b8b335761b512dd3f6f62f6814893eb9fe20a091"
   }
 ]
