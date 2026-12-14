@@ -16,11 +16,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -279,6 +280,18 @@ private fun SearchPill(query: String, onClick: () -> Unit, modifier: Modifier = 
 private fun AllApps(state: LauncherState, profile: LauncherProfile) {
     val density = LocalDensity.current
     fun dp(px: Int) = with(density) { px.toDp() }
+    val groups = state.filteredApps.groupBy { it.label.first().uppercaseChar() }
+    val searching = state.query.isNotBlank()
+    val grid = key(state.appProfile) { rememberLazyGridState() }
+    val scope = rememberCoroutineScope()
+    val sectionPositions = buildMap {
+        var item = 0
+        for ((letter, apps) in groups) {
+            put(letter, item)
+            item += apps.size + 1
+        }
+    }
+    LaunchedEffect(grid, state.query) { grid.scrollToItem(0) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(top = 48.dp, bottom = 32.dp)) {
             Box(Modifier.pointerInput(state) {
@@ -288,23 +301,92 @@ private fun AllApps(state: LauncherState, profile: LauncherProfile) {
             }.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 SearchPill(state.query, {}, Modifier.fillMaxWidth().height(52.dp), onQuery = { state.query = it })
             }
-            if (state.query.isEmpty() && state.suggestions) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf("phone", "messages", "photos", "settings").forEach {
-                        AppCell(LauncherApps.get(it), state, Modifier.width(76.dp).height(84.dp), labelColor = MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(AppProfile.PERSONAL to "Personal", AppProfile.WORK to "Work").forEach { (appProfile, label) ->
+                    FilterChip(state.appProfile == appProfile, { state.selectAppProfile(appProfile) }, label = { Text(label) })
+                    Spacer(Modifier.width(8.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { state.selectAppProfile(AppProfile.PRIVATE) },
+                    modifier = Modifier.semantics { contentDescription = "Private space" }) { HuiSymbol("lock") }
+            }
+            if (state.appProfile == AppProfile.PRIVATE) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Private space preview", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = state::togglePrivateSpace) { Text(if (state.privateSpaceOpen) "Hide apps" else "Show apps") }
+                }
+            }
+            if (groups.isEmpty()) {
+                val message = if (state.appProfile == AppProfile.PRIVATE && !state.privateSpaceOpen) "Private apps are hidden" else "No apps found"
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                return@Column
+            }
+            Box(Modifier.fillMaxSize()) {
+                val indexed = !searching && sectionPositions.size > 1
+                val suggestions = !searching && state.appProfile == AppProfile.PERSONAL && state.suggestions
+                LazyVerticalGrid(GridCells.Fixed(profile.columns), Modifier.fillMaxSize(), state = grid,
+                    contentPadding = PaddingValues(start = dp(profile.allAppsX.start),
+                        end = if (indexed) maxOf(38.dp, dp(profile.allAppsX.end)) else dp(profile.allAppsX.end),
+                        top = 8.dp, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(dp(profile.allAppsX.gutter)),
+                    verticalArrangement = Arrangement.spacedBy(dp(profile.allAppsY.gutter))) {
+                    if (suggestions) item(key = "suggestions", span = { GridItemSpan(maxLineSpan) }) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            listOf("phone", "messages", "photos", "settings").forEach {
+                                AppCell(LauncherApps.get(it), state, Modifier.weight(1f).height(84.dp),
+                                    labelColor = MaterialTheme.colorScheme.onSurface, iconSize = 44.dp)
+                            }
+                        }
+                    }
+                    if (searching) item(key = "results", span = { GridItemSpan(maxLineSpan) }) {
+                        Text("Apps", style = MaterialTheme.typography.titleSmall)
+                    }
+                    for ((letter, apps) in groups) {
+                        if (!searching) item(key = "section-$letter", span = { GridItemSpan(maxLineSpan) }) {
+                            Text(letter.toString(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                        }
+                        items(apps, key = { it.id }) { app ->
+                            AppCell(app, state, Modifier.fillMaxWidth().heightIn(min = 76.dp),
+                                labelColor = MaterialTheme.colorScheme.onSurface, iconSize = dp(profile.iconSize))
+                        }
                     }
                 }
-                HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                if (indexed) {
+                    AlphabetIndex(sectionPositions.keys.toList(), Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { letter ->
+                        scope.launch { grid.scrollToItem(sectionPositions.getValue(letter) + if (suggestions) 1 else 0) }
+                    }
+                }
             }
-            if (state.filteredApps.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No apps found", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else LazyVerticalGrid(GridCells.Fixed(profile.columns), Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = dp(profile.allAppsX.start), end = dp(profile.allAppsX.end), top = 16.dp, bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(dp(profile.allAppsX.gutter)),
-                verticalArrangement = Arrangement.spacedBy(dp(profile.allAppsY.gutter))) {
-                items(state.filteredApps, key = { it.id }) { app ->
-                    AppCell(app, state, Modifier.fillMaxWidth().height(dp(profile.allAppsY.cell)),
-                        labelColor = MaterialTheme.colorScheme.onSurface, iconSize = dp(profile.iconSize))
+        }
+    }
+}
+
+@Composable
+private fun AlphabetIndex(letters: List<Char>, modifier: Modifier, onJump: (Char) -> Unit) {
+    var draggingLetter by remember { mutableStateOf<Char?>(null) }
+    val jump by rememberUpdatedState(onJump)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        draggingLetter?.let { letter ->
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Text(letter.toString(), Modifier.padding(14.dp), style = MaterialTheme.typography.titleLarge)
+            }
+        }
+        Column(Modifier.width(30.dp).heightIn(max = 340.dp).pointerInput(letters) {
+            fun select(y: Float) {
+                val letter = letters[(y / size.height * letters.size).toInt().coerceIn(0, letters.lastIndex)]
+                if (draggingLetter != letter) { draggingLetter = letter; jump(letter) }
+            }
+            detectVerticalDragGestures(onDragStart = { select(it.y) },
+                onDragEnd = { draggingLetter = null }, onDragCancel = { draggingLetter = null },
+                onVerticalDrag = { change, _ -> select(change.position.y); change.consume() })
+        }, horizontalAlignment = Alignment.CenterHorizontally) {
+            letters.forEach { letter ->
+                Box(Modifier.fillMaxWidth().heightIn(min = 14.dp).weight(1f)
+                    .semantics { contentDescription = "Jump to $letter" }.clickable { jump(letter) },
+                    contentAlignment = Alignment.Center) {
+                    Text(letter.toString(), fontSize = 11.sp, maxLines = 1, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -327,6 +409,7 @@ private fun StatusBar(onWallpaper: Boolean) {
 
 @Composable
 private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBack: (() -> Unit)?) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val tint = if (state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW) Color.White else MaterialTheme.colorScheme.onSurface
     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (gestures) 28.dp else 48.dp),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -346,10 +429,12 @@ private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBa
                         else if (System.nanoTime() - started > 350_000_000L) state.show(LauncherSurface.OVERVIEW)
                         else state.home()
                     } })
-            }.pointerInput(state) {
+            }.pointerInput(state, rtl) {
                 var drag = 0f
                 detectHorizontalDragGestures(onDragStart = { drag = 0f }, onHorizontalDrag = { change, amount -> drag += amount; change.consume() },
-                    onDragEnd = { if (kotlin.math.abs(drag) > 36.dp.toPx()) state.quickSwitch(if (drag > 0f) 1 else -1) })
+                    onDragEnd = {
+                        if (kotlin.math.abs(drag) > 36.dp.toPx()) state.quickSwitch(if ((drag > 0f) != rtl) 1 else -1)
+                    })
             }, contentAlignment = Alignment.Center) {
             Box(Modifier.width(108.dp).height(4.dp).clip(CircleShape).background(tint))
         }
@@ -411,25 +496,55 @@ private fun Shortcuts(state: LauncherState, id: String) {
 
 @Composable
 private fun Overview(state: LauncherState) {
-    Column(Modifier.fillMaxSize().padding(top = 80.dp, bottom = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (state.recentApps.isEmpty()) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text("No recent apps", color = Color.White) }
-        else {
-            LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 40.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                items(state.recentApps.toList(), key = { it }) { id ->
-                    val app = LauncherApps.get(id)
-                    Column(Modifier.width(280.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(app.label, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(16.dp))
-                        Surface(Modifier.fillMaxWidth().weight(1f).clickable { state.launch(id) }, shape = RoundedCornerShape(28.dp)) {
-                            Box(contentAlignment = Alignment.Center) { HuiSymbol(app.symbol, size = 72.dp, tint = Color(app.color)) }
-                        }
-                        TextButton(onClick = { state.removeRecent(id) }) { Text("Close ${app.label}", color = Color.White) }
-                    }
+    val tasks = state.recentApps.toList()
+    val pager = rememberPagerState { tasks.size }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = 52.dp, bottom = 36.dp)) {
+        val gutter = if (maxWidth > 500.dp) (maxWidth - 320.dp) / 2 else 32.dp
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (tasks.isEmpty()) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text("No recent apps", color = Color.White) }
+            } else {
+                HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                    contentPadding = PaddingValues(horizontal = gutter), pageSpacing = 12.dp, key = { tasks[it] }) { page ->
+                    RecentTask(LauncherApps.get(tasks[page]), state)
                 }
             }
-            TextButton(onClick = { state.recentApps.clear(); state.home() }) { Text("Clear all", color = Color.White) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilledTonalButton(onClick = state::home) { Text("Home") }
+                if (tasks.isNotEmpty()) FilledTonalButton(onClick = state::clearRecents) { Text("Clear all") }
+            }
         }
-        TextButton(onClick = { state.home() }) { Text("Home", color = Color.White) }
+    }
+}
+
+@Composable
+private fun RecentTask(app: LauncherApp, state: LauncherState) {
+    var lift by remember(app.id) { mutableStateOf(0f) }
+    val animatedLift by animateFloatAsState(lift, HuiMotionTokens.aospTween(100, animScale = LocalAnimScale.current))
+    Column(Modifier.fillMaxSize().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                HuiSymbol(app.symbol, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
+                Text(app.label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Surface(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
+            translationY = animatedLift
+            alpha = (1f + animatedLift / 360.dp.toPx()).coerceIn(0f, 1f)
+        }.pointerInput(app.id, state) {
+            detectVerticalDragGestures(onDragStart = { lift = 0f },
+                onDragCancel = { lift = 0f },
+                onDragEnd = { if (lift < -72.dp.toPx()) state.removeRecent(app.id); lift = 0f },
+                onVerticalDrag = { change, amount -> lift = (lift + amount).coerceAtMost(0f); change.consume() })
+        }.semantics { contentDescription = "Open ${app.label} task" }.clickable { state.launch(app.id) },
+            shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Box(contentAlignment = Alignment.Center) {
+                HuiSymbol(app.symbol, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        TextButton(onClick = { state.removeRecent(app.id) }) { Text("Close ${app.label}", color = Color.White) }
     }
 }
 

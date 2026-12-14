@@ -28,6 +28,7 @@ object LauncherApps {
 }
 
 enum class LauncherSurface { HOME, ALL_APPS, OVERVIEW, APP, HOME_SETTINGS, WALLPAPER, WIDGETS }
+enum class AppProfile { PERSONAL, WORK, PRIVATE }
 
 enum class WidgetKind(val title: String, val symbol: String, val minWidth: Int, val minHeight: Int) {
     CLOCK("Clock", "schedule", 2, 1), WEATHER("Weather", "sunny", 2, 1),
@@ -41,9 +42,14 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
         private set
     var page by mutableStateOf(0)
     var query by mutableStateOf("")
+    var appProfile by mutableStateOf(AppProfile.PERSONAL)
+        private set
+    var privateSpaceOpen by mutableStateOf(false)
+        private set
     var activeApp by mutableStateOf<LauncherApp?>(null)
         private set
     val recentApps = mutableStateListOf<String>()
+    private var quickSwitchOrder: List<String>? = null
     val pinnedApps = mutableStateListOf("mail", "photos", "settings")
     var shortcutsFor by mutableStateOf<String?>(null)
     var folderOpen by mutableStateOf(false)
@@ -92,24 +98,48 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     }
 
     fun quickSwitch(direction: Int) {
-        val apps = recentApps.toList()
+        if (direction == 0) return
+        val apps = quickSwitchOrder ?: recentApps.toList()
         if (apps.size < 2) return
         val index = apps.indexOf(activeApp?.id).coerceAtLeast(0)
         val next = (index + direction).coerceIn(0, apps.lastIndex)
-        if (next != index) launch(apps[next])
+        if (next != index) {
+            launch(apps[next])
+            quickSwitchOrder = apps
+        }
     }
 
-    val filteredApps get() = LauncherApps.all.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    val filteredApps: List<LauncherApp> get() {
+        val apps = when (appProfile) {
+            AppProfile.PERSONAL -> LauncherApps.all
+            AppProfile.WORK -> LauncherApps.all.filter { it.id in setOf("calendar", "contacts", "files", "mail") }
+            AppProfile.PRIVATE -> if (privateSpaceOpen) LauncherApps.all.filter { it.id in setOf("files", "photos") } else emptyList()
+        }
+        return apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    }
+
+    fun selectAppProfile(profile: AppProfile) {
+        appProfile = profile
+        query = ""
+        if (profile != AppProfile.PRIVATE) privateSpaceOpen = false
+    }
+
+    fun togglePrivateSpace() {
+        if (appProfile == AppProfile.PRIVATE) privateSpaceOpen = !privateSpaceOpen
+    }
 
     fun show(surface: LauncherSurface) {
         shortcutsFor = null
         homeMenu = false
         folderOpen = false
+        if (surface != LauncherSurface.APP) quickSwitchOrder = null
+        if (surface != LauncherSurface.ALL_APPS) privateSpaceOpen = false
         this.surface = surface
-        if (surface == LauncherSurface.ALL_APPS) query = ""
+        if (surface == LauncherSurface.ALL_APPS) selectAppProfile(AppProfile.PERSONAL)
     }
 
     fun launch(id: String) {
+        quickSwitchOrder = null
         activeApp = LauncherApps.get(id)
         recentApps.remove(id)
         recentApps.add(0, id)
@@ -124,13 +154,21 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
             folderOpen -> folderOpen = false
             selectedWidget != null -> selectedWidget = null
             surface == LauncherSurface.ALL_APPS && query.isNotEmpty() -> query = ""
+            surface == LauncherSurface.ALL_APPS && appProfile != AppProfile.PERSONAL -> selectAppProfile(AppProfile.PERSONAL)
             else -> home()
         }
     }
 
     fun removeRecent(id: String) {
+        quickSwitchOrder = null
         recentApps.remove(id)
         if (activeApp?.id == id) activeApp = null
+    }
+
+    fun clearRecents() {
+        recentApps.clear()
+        activeApp = null
+        home()
     }
 
     fun pin(id: String) {

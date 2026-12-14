@@ -3,6 +3,7 @@ package com.hui.os.verify
 import com.hui.os.ui.TokenSpecimenScreen
 import com.hui.launcher.LauncherState
 import com.hui.launcher.LauncherSurface
+import com.hui.launcher.AppProfile
 import com.hui.launcher.WidgetKind
 import com.hui.launcher.ui.LauncherScreen
 import com.hui.launcher.profile.LauncherProfile
@@ -93,6 +94,12 @@ fun main(args: Array<String>) {
     captureLauncher("B14_home_widgets", UiConfiguration.Pixel10Primary, LauncherState().apply {
         addWidget(WidgetKind.CLOCK, 5, 5); addWidget(WidgetKind.WEATHER, 5, 5); selectedWidget = null
     })
+    captureLauncher("B15_all_apps_work", UiConfiguration.Pixel10Primary, LauncherState(LauncherSurface.ALL_APPS).apply {
+        selectAppProfile(AppProfile.WORK)
+    })
+    captureLauncher("B16_all_apps_private", UiConfiguration.Pixel10Primary, LauncherState(LauncherSurface.ALL_APPS).apply {
+        selectAppProfile(AppProfile.PRIVATE); togglePrivateSpace()
+    })
 
     val touchState = LauncherState()
     val config = UiConfiguration.Pixel10Primary
@@ -125,6 +132,14 @@ fun main(args: Array<String>) {
         for (y in listOf(1400f, 1250f, 1050f, 850f)) { host.sendTouchMove(540f, y); frame() }
         host.sendTouchUp(540f, 850f); frame()
         check(touchState.surface == LauncherSurface.ALL_APPS) { "Upward workspace swipe did not open drawer" }
+        touchState.launch("camera")
+        touchState.show(LauncherSurface.OVERVIEW)
+        frame()
+        host.sendTouchDown(540f, 1300f); frame()
+        for (y in listOf(1220f, 1130f, 1030f, 920f)) { host.sendTouchMove(540f, y); frame() }
+        host.sendTouchUp(540f, 920f); frame()
+        check(touchState.recentApps.toList() == listOf("mail")) { "Overview swipe did not close just the selected task" }
+        println("PASS touch: Overview swipe closes the selected task")
         println("PASS touch: QSB -> drawer, navigation -> home, icon -> app, folder open/dismiss, swipe up -> drawer")
     }
     verifyPhoneScreens(outDir)

@@ -24,7 +24,7 @@ Validate with:
 .\gradlew.bat check :hui-os:verifyScreens
 ```
 
-`check` includes profile/font/math, navigation, preference, security, notification and app behavior checks. `verifyScreens` produces 45 captures across sections A–G and sends touch events through the offscreen Compose host, including unlock, shade, shared settings and widget-handle resizing. Captures are written to `hui-os/build/verify-screens/`. They are implementation captures, not pixel-diff results against Pixel screenshots.
+`check` includes profile/font/math, navigation, preference, security, notification and app behavior checks. `verifyScreens` produces 47 desktop captures and tests touch flows including unlock, shade, shared settings, widget resizing, and recent-task dismissal. Captures are written to `hui-os/build/verify-screens/`.
 
 Pinned AOSP reference URLs, commits and hashes are recorded in [reference/aosp/SOURCES.json](reference/aosp/SOURCES.json). Verify them with `pwsh -File scripts/verify-aosp-reference.ps1`; add `-Fetch` to retrieve the same immutable snapshots.
 
