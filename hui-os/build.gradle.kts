@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.compose")
 }
 
-group = "com.hui"
-version = "0.1.0-prototype"
+group = "com.hui.os"
+version = "17.2.0"
 
 java {
     toolchain {
@@ -18,6 +18,11 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":hui-tokens"))
+    implementation(project(":hui-systemui"))
+    implementation(project(":hui-launcher"))
+    implementation(project(":hui-settings"))
+    implementation(project(":hui-apps"))
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
     implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
@@ -28,15 +33,15 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "com.hui.preview.HuiDesktopPreviewKt"
+        mainClass = "com.hui.os.preview.HuiDesktopPreviewKt"
         jvmArgs += listOf("-Dsun.java2d.uiScale=1.0")
     }
 }
 
 tasks.register<JavaExec>("verifyScreens") {
     group = "verification"
-    description = "Renders key HUI (HelloUI) Prototype screens headlessly via ImageComposeScene"
+    description = "Renders Android 17 QPR2 Pixel 10 verification captures headlessly via ImageComposeScene"
     classpath = sourceSets["main"].runtimeClasspath
-    mainClass.set("com.hui.render.HeadlessVerifyKt")
+    mainClass.set("com.hui.os.verify.HeadlessVerifyKt")
     args(project.findProperty("verifyOutDir")?.toString() ?: "build/verify-screens")
 }

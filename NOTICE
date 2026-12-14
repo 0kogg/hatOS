@@ -1,0 +1,21 @@
+NOTICE
+======
+
+This repository includes source code and open-source assets adapted from the following upstream projects:
+
+1. The Android Open Source Project (AOSP) — `android17-qpr2-release`
+   Copyright (C) 2008-2026 The Android Open Source Project
+   Licensed under the Apache License, Version 2.0:
+   http://www.apache.org/licenses/LICENSE-2.0
+
+2. Material Color Utilities (`material-color-utilities`)
+   Copyright 2021-2026 Google LLC
+   Licensed under the Apache License, Version 2.0:
+   http://www.apache.org/licenses/LICENSE-2.0
+
+3. Google Sans & Google Sans Flex
+   Licensed under the SIL Open Font License, Version 1.1
+   See `hui-tokens/src/main/resources/licenses/OFL_GoogleSans.txt` and `OFL_GoogleSansFlex.txt`
+
+4. Roboto, Roboto Flex, Material Symbols Rounded
+   Licensed under the Apache License, Version 2.0 / SIL OFL 1.1
