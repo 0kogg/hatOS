@@ -118,5 +118,117 @@
     "target": "hui-launcher/src/main/resources/launcher3/config.xml",
     "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/values/config.xml",
     "sha256": "b262a9ff609bf7d180d7d1be4854c4cf5e82bc7ddfd284b2090241814c1a4b01"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt",
+    "target": "reference/aosp/frameworks-base/PlatformTheme.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt",
+    "sha256": "c59ebba67b1e2b54dba9d7e563aa69fc1cc397744458d9a86fc9b1d3882413f0"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/compose/core/src/com/android/compose/animation/Easings.kt",
+    "target": "reference/aosp/frameworks-base/Easings.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/animation/Easings.kt",
+    "sha256": "c64d71c1431fa2b58b7af08e9b7184aca9d77afea29a099cfeba826bd049f868"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/compose/core/src/com/android/compose/animation/Bounceable.kt",
+    "target": "reference/aosp/frameworks-base/Bounceable.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/animation/Bounceable.kt",
+    "sha256": "1a2438ca4da60eaf2f04fc18c1f07a44ddc4a7415f37c652af52890791486c8d"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt",
+    "target": "reference/aosp/frameworks-base/CommonTile.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt",
+    "sha256": "15db4d1eb2a1b7b7e94fa6b35da0ce262692535274b90d7e1b9be5c8d27a70d8"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt",
+    "target": "reference/aosp/frameworks-base/Tile.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt",
+    "sha256": "59ff519994bd3a8531145e3f3e1b93c4c44ce9a118848f20f516ae262d2deb96"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt",
+    "target": "reference/aosp/frameworks-base/SquishTile.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt",
+    "sha256": "4f330877e4f0a513603e0864e9fd5abd64350cb8ddca0b6b3a07ffb7e8d66722"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/BounceableInfo.kt",
+    "target": "reference/aosp/frameworks-base/BounceableInfo.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/BounceableInfo.kt",
+    "sha256": "3ffc06375f64f5959dfb194fea2036826d65c1a7f546aae511d33fd086f3deb5"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt",
+    "target": "reference/aosp/frameworks-base/BlurUtils.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt",
+    "sha256": "fbe0955b0a4031bb2d14d7b8af1f0db42e21a3b6878f2b12946497b065fa5b43"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SystemUI/src/com/android/systemui/keyguard/ui/transitions/BlurConfig.kt",
+    "target": "reference/aosp/frameworks-base/BlurConfig.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/keyguard/ui/transitions/BlurConfig.kt",
+    "sha256": "0c00777aa7c05932917cfb3ad7f255fdc49d63f9e322b07397eddb2f130883b6"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsShape.kt",
+    "target": "reference/aosp/frameworks-base/SettingsShape.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsShape.kt",
+    "sha256": "06675741c06bcabe6f2c4f1322b0978ca137b9cfb14498d7667f56ac314150b0"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsRadius.kt",
+    "target": "reference/aosp/frameworks-base/SettingsRadius.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsRadius.kt",
+    "sha256": "b5561d1577a50550121bf032ce9b1285e886692484860fd6f957b8b78a386743"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsSpace.kt",
+    "target": "reference/aosp/frameworks-base/SettingsSpace.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsSpace.kt",
+    "sha256": "8fc3340651ab101a7383210278c56d53b694aace0098d79548b4f9737ef8f8d1"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsDimension.kt",
+    "target": "reference/aosp/frameworks-base/SettingsDimension.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsDimension.kt",
+    "sha256": "4a9b0995f989f0925e41451c0738009b62bc9d66c3be2aba8b897fbae3c857f8"
+  },
+  {
+    "repository": "frameworks/base",
+    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTheme.kt",
+    "target": "reference/aosp/frameworks-base/SettingsTheme.kt",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTheme.kt",
+    "sha256": "bf9207656a99cd4c085966ecdcf15488c0bba0870f0ca339a239e3d09868e8c7"
   }
 ]

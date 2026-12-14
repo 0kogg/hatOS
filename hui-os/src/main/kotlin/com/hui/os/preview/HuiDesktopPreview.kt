@@ -50,7 +50,7 @@ fun main() = application {
     }
     Window(
         onCloseRequest = ::exitApplication,
-        title = "HUI OS · Android 17 QPR2 (Pixel 10)",
+        title = "hatOS · Android 17 QPR2 (Pixel 10)",
         state = rememberWindowState(size = DpSize(440.dp, 940.dp)),
     ) {
         LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(300, 320) }

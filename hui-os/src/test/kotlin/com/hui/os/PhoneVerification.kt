@@ -116,6 +116,12 @@ fun main() {
     apps.checkAlarms(alarmTime); apps.checkAlarms(alarmTime.plusSeconds(30))
     check(notices.count { it.id == "alarm-1" } == 1)
     apps.checkAlarms(alarmTime.plusDays(1)); check(notices.count { it.id == "alarm-1" } == 2)
+    apps.bedtimeDraft = "25:00"
+    check(!apps.saveBedtime())
+    apps.bedtimeDraft = "22:30"; apps.wakeDraft = "07:00"; check(apps.saveBedtime())
+    val bedtime = LocalDateTime.of(2026, 12, 14, 22, 30)
+    apps.checkAlarms(bedtime); apps.checkAlarms(bedtime.plusSeconds(5))
+    check(notices.count { it.id == "bedtime" } == 1)
     val photoCount = apps.photos.size; apps.takePhoto(); check(apps.photos.size == photoCount + 1)
     apps.cameraMode = "Video"; apps.takePhoto(); check(apps.recording && apps.photos.size == photoCount + 1)
     apps.selectCameraMode("Photo")

@@ -33,10 +33,17 @@ import com.hui.tokens.HuiPlatformTheme
 import com.hui.tokens.color.HuiDynamicColorEngine
 import com.hui.tokens.color.HuiThemeStyle
 import com.hui.tokens.color.LocalAndroidColors
+import com.hui.tokens.components.HuiContainedLoadingIndicator
+import com.hui.tokens.components.HuiExpressiveSplitButton
+import com.hui.tokens.components.HuiExpressiveToggleButton
+import com.hui.tokens.components.HuiLoadingIndicator
+import com.hui.tokens.components.HuiWavyLinearProgress
 import com.hui.tokens.dimen.ShadeDimens
 import com.hui.tokens.dimen.UiConfiguration
 import com.hui.tokens.effects.BlurTokens
+import com.hui.tokens.effects.HuiShapes
 import com.hui.tokens.effects.aospBlur
+import com.hui.tokens.effects.aospSurfaceBlur
 import com.hui.tokens.feedback.SystemSoundAsset
 import com.hui.tokens.motion.AospInterpolators
 import com.hui.tokens.type.HuiSymbol
@@ -82,7 +89,7 @@ fun TokenSpecimenScreen(
                             color = cs.onSurfaceVariant,
                         )
                     }
-                    HuiSymbol("air", filled = true, size = 28.dp, tint = cs.primary)
+                    HuiSymbol("palette", filled = true, size = 28.dp, tint = cs.primary)
                 }
 
                 // Dynamic Color Swatch Strip (MaterialDynamicColors + AndroidColorSchemeTokens)
@@ -162,6 +169,50 @@ fun TokenSpecimenScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 )
                             }
+                        }
+                    }
+                }
+
+                // M3 Expressive Components & Shapes (QPR2 A2 Specimen)
+                Surface(shape = HuiShapes.ExtraLarge, color = acs.surfaceEffect1, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Material 3 Expressive Controls", style = typo.titleMediumEmphasized, color = cs.onSurface)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            HuiLoadingIndicator(modifier = Modifier.size(36.dp))
+                            HuiContainedLoadingIndicator(modifier = Modifier.size(36.dp))
+                            HuiWavyLinearProgress(progress = { 0.68f }, modifier = Modifier.weight(1f))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            HuiExpressiveToggleButton(checked = true, onCheckedChange = {}, tonal = true) {
+                                HuiSymbol("wifi", size = 18.dp)
+                                Spacer(Modifier.size(6.dp))
+                                Text("Toggle", style = typo.labelLargeEmphasized)
+                            }
+                            HuiExpressiveSplitButton(
+                                onLeadingClick = {},
+                                checked = false,
+                                onCheckedChange = {},
+                                leadingContent = { Text("Share", style = typo.labelLargeEmphasized) },
+                                trailingContent = { HuiSymbol("expand_more", size = 18.dp) },
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.dp)
+                                .background(cs.secondaryContainer, HuiShapes.Large)
+                                .aospSurfaceBlur(progressProvider = { 0.7f }, supportsBlur = false, fallbackScrimColor = cs.scrim),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("Blur Disabled -> Translucent Scrim Fallback", style = typo.labelMedium, color = cs.onSurface)
                         }
                     }
                 }

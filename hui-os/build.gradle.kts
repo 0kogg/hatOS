@@ -35,6 +35,10 @@ compose.desktop {
     application {
         mainClass = "com.hui.os.preview.HuiDesktopPreviewKt"
         jvmArgs += listOf("-Dsun.java2d.uiScale=1.0")
+        nativeDistributions {
+            packageName = "hatOS"
+            packageVersion = project.version.toString()
+        }
     }
 }
 

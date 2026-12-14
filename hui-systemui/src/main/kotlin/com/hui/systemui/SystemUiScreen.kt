@@ -1,6 +1,10 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(
+    androidx.compose.foundation.ExperimentalFoundationApi::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
 package com.hui.systemui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -32,7 +36,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hui.tokens.color.LocalAndroidColors
+import com.hui.tokens.dimen.CommonTileDimens
 import com.hui.tokens.dimen.ShadeDimens
+import com.hui.tokens.effects.HuiShapes
+import com.hui.tokens.effects.animateExpressiveCornerShapeAsState
 import com.hui.tokens.motion.HuiMotionTokens
 import com.hui.tokens.motion.LocalAnimScale
 import com.hui.tokens.type.HuiSymbol
@@ -113,9 +121,14 @@ fun BatteryIcon(percent: Int, charging: Boolean, saver: Boolean, tint: Color) {
 private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings: () -> Unit, onReply: (PhoneNotification, String) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .38f * state.shadeProgress))) {
         val height = constraints.maxHeight.toFloat()
+        val panelColor = if (state.highContrast) {
+            LocalAndroidColors.current.shadePanelFallback
+        } else {
+            LocalAndroidColors.current.shadePanelTranslucent
+        }
         Surface(Modifier.align(Alignment.TopCenter).widthIn(max = ShadeDimens.OverlayPanelMaxWidth).fillMaxSize()
             .graphicsLayer { translationY = -height * (1f - state.shadeProgress) },
-            shape = RoundedCornerShape(bottomStart = 46.dp, bottomEnd = 46.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .97f)) {
+            shape = HuiShapes.PanelBottomExtraLarge, color = panelColor, contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(Modifier.padding(top = 40.dp, bottom = 24.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).pointerInput(state) {
                     detectVerticalDragGestures(onVerticalDrag = { change, delta -> change.consume(); state.dragShade(delta / height) },
@@ -183,9 +196,13 @@ private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings:
 @Composable
 fun BrightnessControl(state: SystemUiState) {
     var dragging by remember { mutableStateOf(false) }
-    val radius by animateFloatAsState(if (dragging) 8f else 24f, HuiMotionTokens.aospTween(150, animScale = LocalAnimScale.current))
+    val animScale = LocalAnimScale.current
+    val radius by animateFloatAsState(
+        targetValue = if (dragging) HuiShapes.SmallValue.value else ShadeDimens.BrightnessRoundedCorner.value,
+        animationSpec = HuiMotionTokens.expressiveFastSpatial(animScale),
+    )
     val color = MaterialTheme.colorScheme.primaryContainer
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val track = LocalAndroidColors.current.surfaceEffect1
     val content = MaterialTheme.colorScheme.onPrimaryContainer
     Box(Modifier.fillMaxWidth().height(64.dp).semantics {
         contentDescription = "Brightness"
@@ -197,18 +214,18 @@ fun BrightnessControl(state: SystemUiState) {
             onDragEnd = { dragging = false }, onDragCancel = { dragging = false },
             onDrag = { event, _ -> event.consume(); change(event.position.x) })
     }.pointerInput(state) { detectTapGestures { state.brightness = (it.x / size.width).coerceIn(.01f, 1f) } }) {
-        Canvas(Modifier.fillMaxSize().padding(vertical = 6.dp)) {
+        Canvas(Modifier.fillMaxSize().padding(vertical = ShadeDimens.BrightnessVerticalPadding)) {
             val trackHeight = ShadeDimens.BrightnessTrackHeight.toPx()
             val top = (size.height - trackHeight) / 2
             drawRoundRect(track, Offset(0f, top), Size(size.width, trackHeight), cornerRadius = CornerRadius(radius.dp.toPx()))
-            val progressWidth = (size.width * state.brightness).coerceAtLeast(52.dp.toPx())
+            val progressWidth = (size.width * state.brightness).coerceAtLeast(ShadeDimens.BrightnessThumbHeight.toPx())
             drawRoundRect(color, Offset(0f, top), size = Size(progressWidth, trackHeight), cornerRadius = CornerRadius(radius.dp.toPx()))
             drawCircle(content, radius = 2.dp.toPx(), center = Offset(size.width - 20.dp.toPx(), size.height / 2))
-            if (dragging) drawRoundRect(content, Offset((progressWidth - 2.dp.toPx()).coerceAtMost(size.width - 4.dp.toPx()), 0f), Size(4.dp.toPx(), size.height), cornerRadius = CornerRadius(2.dp.toPx()))
+            if (dragging) drawRoundRect(content, Offset((progressWidth - 2.dp.toPx()).coerceAtMost(size.width - ShadeDimens.BrightnessThumbWidth.toPx()), 0f), Size(ShadeDimens.BrightnessThumbWidth.toPx(), size.height), cornerRadius = CornerRadius(2.dp.toPx()))
         }
         Box(Modifier.align(Alignment.CenterStart).width(64.dp), contentAlignment = Alignment.Center) {
-            if (dragging) Text("${(state.brightness * 100).roundToInt()}%", color = content, style = MaterialTheme.typography.labelLarge)
-            else HuiSymbol("brightness_6", size = 28.dp, tint = content)
+            if (dragging) Text("${(state.brightness * 100).roundToInt()}%", color = content, style = MaterialTheme.typography.labelLargeEmphasized)
+            else HuiSymbol("brightness_6", size = ShadeDimens.BrightnessIconSize, tint = content)
         }
     }
 }
@@ -237,18 +254,71 @@ private fun QuickSettingTile(state: SystemUiState, id: String, modifier: Modifie
     val tile = QuickTiles.get(id)
     val active = state.tileActive(id)
     val compact = id in state.compactTiles
-    val bg = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
-    val tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    Surface(modifier.height(ShadeDimens.CommonTileHeight).combinedClickable(onClick = { state.toggleTile(id) }, onLongClick = { state.detailTile = id })
-        .semantics { contentDescription = "${tile.title}, ${if (active) "On" else "Off"}" },
-        shape = RoundedCornerShape(if (active) 24.dp else 50.dp), color = bg) {
-        Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(RoundedCornerShape(if (active) 16.dp else 50.dp)).clickable { state.toggleTile(id) }, contentAlignment = Alignment.Center) {
-                HuiSymbol(tile.symbol, size = if (compact) 32.dp else 28.dp, tint = tint)
+    val animScale = LocalAnimScale.current
+    val acs = LocalAndroidColors.current
+    val cs = MaterialTheme.colorScheme
+    val colorSpec = HuiMotionTokens.expressiveDefaultEffects<Color>(animScale)
+
+    // Matches TileDefaults.getColorForState() in AOSP Tile.kt
+    val targetBg = if (active && compact) cs.primary else acs.surfaceEffect1
+    val targetIconBg = when {
+        compact -> Color.Transparent
+        active -> cs.primary
+        else -> acs.surfaceEffect2
+    }
+    val targetIconTint = when {
+        active -> cs.onPrimary
+        else -> cs.onSurface
+    }
+    val targetLabelColor = if (active && compact) cs.onPrimary else cs.onSurface
+
+    val bg by animateColorAsState(targetBg, colorSpec, label = "QSTileBackgroundColor")
+    val iconBg by animateColorAsState(targetIconBg, colorSpec, label = "QSTileDualTargetBackgroundColor")
+    val iconTint by animateColorAsState(targetIconTint, colorSpec, label = "QSTileIconColor")
+    val labelColor by animateColorAsState(targetLabelColor, colorSpec, label = "QSTileLabelColor")
+
+    val tileShape by animateExpressiveCornerShapeAsState(
+        targetRadius = if (active) ShadeDimens.CommonTileActiveCornerRadius else ShadeDimens.CommonTileInactiveCornerRadius,
+        label = "QSTileCornerRadius",
+    )
+    val iconShape by animateExpressiveCornerShapeAsState(
+        targetRadius = if (active) ShadeDimens.CommonTileActiveIconCornerRadius else ShadeDimens.CommonTileInactiveCornerRadius,
+        label = "QSTileIconCornerRadius",
+    )
+
+    Surface(
+        modifier = modifier
+            .height(ShadeDimens.CommonTileHeight)
+            .combinedClickable(onClick = { state.toggleTile(id) }, onLongClick = { state.detailTile = id })
+            .semantics { contentDescription = "${tile.title}, ${if (active) "On" else "Off"}" },
+        shape = tileShape,
+        color = bg,
+    ) {
+        Row(
+            Modifier.padding(
+                start = ShadeDimens.CommonTileStartPadding,
+                end = if (compact) ShadeDimens.CommonTileDualTargetEndPadding else CommonTileDimens.TileEndPadding,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CommonTileDimens.TileArrangementPadding),
+        ) {
+            Box(
+                Modifier
+                    .size(ShadeDimens.CommonTileToggleTargetSize)
+                    .clip(iconShape)
+                    .background(iconBg)
+                    .clickable { state.toggleTile(id) },
+                contentAlignment = Alignment.Center,
+            ) {
+                HuiSymbol(
+                    tile.symbol,
+                    size = if (compact) ShadeDimens.CommonTileIconSize else ShadeDimens.CommonTileLargeIconSize,
+                    tint = iconTint,
+                )
             }
             if (!compact) Column(Modifier.weight(1f).clickable { state.detailTile = id }) {
-                Text(tile.title, color = tint, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (id == "internet" && state.wifi) "Home Wi-Fi" else if (active) "On" else "Off", color = tint.copy(alpha = .8f), style = MaterialTheme.typography.labelSmall)
+                Text(tile.title, color = labelColor, style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (id == "internet" && state.wifi) "Home Wi-Fi" else if (active) "On" else "Off", color = labelColor, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -277,7 +347,7 @@ private fun TileEditor(state: SystemUiState, modifier: Modifier) {
 
 @Composable
 private fun MediaCard(state: SystemUiState) {
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(shape = HuiShapes.ExtraLarge, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             HuiSymbol("music_note", size = 40.dp)
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
@@ -299,7 +369,7 @@ fun NotificationCard(notification: PhoneNotification, state: SystemUiState, onOp
     Surface(Modifier.fillMaxWidth().graphicsLayer { translationX = drag }.pointerInput(notification.id, notification.ongoing) {
         detectHorizontalDragGestures(onHorizontalDrag = { change, amount -> change.consume(); if (!notification.ongoing) drag += amount },
             onDragEnd = { if (abs(drag) > 90.dp.toPx()) state.dismissNotification(notification.id); drag = 0f }, onDragCancel = { drag = 0f })
-    }, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    }, shape = HuiShapes.ExtraLarge, color = LocalAndroidColors.current.surfaceEffect1, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HuiSymbol(notification.symbol, size = 18.dp, tint = MaterialTheme.colorScheme.primary)
@@ -329,7 +399,7 @@ fun NotificationCard(notification: PhoneNotification, state: SystemUiState, onOp
 @Composable
 private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit) {
     val hasNotifications = state.notifications.isNotEmpty()
-    val clockSize by animateFloatAsState(if (hasNotifications) 72f else 148f, HuiMotionTokens.aospTween(animScale = LocalAnimScale.current))
+    val clockSize by animateFloatAsState(if (hasNotifications) 72f else 148f, HuiMotionTokens.expressiveDefaultSpatial(animScale = LocalAnimScale.current))
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF152E49), Color(0xFF7891AA), Color(0xFF263D56))))
         .pointerInput(state) {
             var drag = 0f

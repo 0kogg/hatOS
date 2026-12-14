@@ -31,12 +31,13 @@ import com.hui.tokens.color.LocalAndroidColors
 import com.hui.tokens.dimen.LocalUiConfig
 import com.hui.tokens.dimen.UiConfiguration
 import com.hui.tokens.effects.HuiShapes
+import com.hui.tokens.motion.HuiScaledExpressiveMotionScheme
 import com.hui.tokens.motion.LocalAnimScale
 import com.hui.tokens.type.HuiTypefaces
 
 /**
  * Port of AOSP `PlatformTheme.kt` using real `HuiDynamicColorEngine`,
- * `HuiTypefaces`, `HuiShapes`, and `MotionScheme.expressive()`.
+ * `HuiTypefaces`, `HuiShapes`, and scale-aware `HuiScaledExpressiveMotionScheme` (`MotionScheme.expressive()`).
  */
 @Composable
 fun HuiPlatformTheme(
@@ -56,10 +57,11 @@ fun HuiPlatformTheme(
         )
     }
     val typography = remember { HuiTypefaces.createPlatformTypography() }
+    val motionScheme = remember(animationScale) { HuiScaledExpressiveMotionScheme(animationScale) }
 
     MaterialExpressiveTheme(
         colorScheme = resolved.colorScheme,
-        motionScheme = MotionScheme.expressive(),
+        motionScheme = motionScheme,
         shapes = HuiShapes.platformShapes,
         typography = typography,
     ) {

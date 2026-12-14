@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
@@ -33,11 +34,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -46,6 +52,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +78,7 @@ fun LauncherScreen(
     onBack: (() -> Unit)? = null,
     appContent: (@Composable (LauncherApp) -> Unit)? = null,
     contrastLevel: Double = 0.0,
+    taskText: (String) -> String = { LauncherApps.get(it).label },
 ) {
     val hostDensity = LocalDensity.current
     val keyboardFocus = remember { FocusRequester() }
@@ -87,7 +96,7 @@ fun LauncherScreen(
                         displayScale = 1f, fontScale = hostDensity.fontScale, isLandscape = width > height), state.gridName)
                 }
                 val wallpaperProgress by animateFloatAsState(if (state.surface == LauncherSurface.HOME) 1f else 1.07f,
-                    HuiMotionTokens.aospTween(animScale = animationScale))
+                    HuiMotionTokens.expressiveDefaultSpatial(animScale = animationScale))
                 Wallpaper(state.wallpaper, state.page, Modifier.fillMaxSize().graphicsLayer {
                     scaleX = wallpaperProgress; scaleY = wallpaperProgress
                 })
@@ -98,7 +107,7 @@ fun LauncherScreen(
                     when (surface) {
                         LauncherSurface.HOME -> Workspace(state, profile, config.isRtl)
                         LauncherSurface.ALL_APPS -> AllApps(state, profile)
-                        LauncherSurface.OVERVIEW -> Overview(state, appContent)
+                        LauncherSurface.OVERVIEW -> Overview(state, appContent, taskText)
                         LauncherSurface.APP -> {
                             val app = state.activeApp
                             if (appContent != null && app != null) appContent(app) else AppLanding(state)
@@ -121,7 +130,7 @@ fun LauncherScreen(
 
 @Composable
 private fun Wallpaper(style: Int, page: Int, modifier: Modifier) {
-    val pageOffset by animateFloatAsState(page.toFloat(), HuiMotionTokens.aospTween(animScale = LocalAnimScale.current))
+    val pageOffset by animateFloatAsState(page.toFloat(), HuiMotionTokens.expressiveDefaultSpatial(animScale = LocalAnimScale.current))
     Canvas(modifier) {
         val blue = style == 0
         drawRect(Brush.verticalGradient(if (blue) listOf(Color(0xFF142F4B), Color(0xFF6B8DAB), Color(0xFFC0CDD3))
@@ -148,7 +157,8 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
     val pager = rememberPagerState(initialPage = state.page.coerceIn(0, pageCount - 1), pageCount = { pageCount })
     val scope = rememberCoroutineScope()
     LaunchedEffect(pager.currentPage) { state.page = pager.currentPage }
-    Box(Modifier.fillMaxSize().pointerInput(state) {
+    Box(Modifier.fillMaxSize().pointerInput(state, state.editingWorkspace) {
+        if (state.editingWorkspace) return@pointerInput
         var drag = 0f
         detectVerticalDragGestures(onDragStart = { drag = 0f }, onVerticalDrag = { change, amount ->
             drag += amount; change.consume()
@@ -179,20 +189,34 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
                             Surface(Modifier.size(dp(profile.iconSize)).semantics { contentDescription = "Open ${state.folderName} folder" }
                                 .clickable { state.folderOpen = true }, shape = CircleShape, color = Color(0xDDD6E4EF)) {
                                 Row(Modifier.padding(dp(profile.iconSize) * .12f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                    HuiSymbol("mail", size = dp(profile.iconSize) * .3f, tint = Color(0xFF4268B0))
-                                    HuiSymbol("map", size = dp(profile.iconSize) * .3f, tint = Color(0xFF46876C))
+                                    for (id in state.folderApps.take(2)) {
+                                        val app = LauncherApps.get(id)
+                                        HuiSymbol(app.symbol, size = dp(profile.iconSize) * .3f, tint = Color(app.color))
+                                    }
                                 }
                             }
                             Text(state.folderName, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
+                    val cells = List(firstPageCapacity) { index ->
+                        val onBottomRow = index < profile.columns
+                        profile.cell(if (onBottomRow) index else index - profile.columns + 1,
+                            if (onBottomRow) profile.rows - 1 else profile.rows - 2, rtl)
+                    }
                     state.pinnedApps.take(firstPageCapacity).forEachIndexed { index, id ->
-                        val row = if (index < profile.columns) profile.rows - 1 else profile.rows - 2
-                        val column = if (index < profile.columns) index else index - profile.columns + 1
-                        val cell = profile.cell(column, row, rtl)
-                        AppCell(LauncherApps.get(id), state, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }
-                            .size(dp(cell.width), dp(cell.height)), iconSize = dp(profile.iconSize),
-                            labelSize = with(density) { profile.labelSize.toSp() })
+                        key(id) {
+                            WorkspacePin(state, id, index, cells[index], profile) { position ->
+                                when {
+                                    position.y < with(density) { 102.dp.toPx() } &&
+                                        position.x in profile.width * .28f..profile.width * .72f -> state.pinnedApps.remove(id)
+                                    folderCell.contains(position) -> state.movePinToFolder(id)
+                                    else -> {
+                                        val target = cells.indexOfFirst { it.contains(position) }
+                                        if (target >= 0) state.reorderPinned(id, target.coerceAtMost(state.pinnedApps.lastIndex))
+                                    }
+                                }
+                            }
+                        }
                     }
                 } else {
                     val apps = if (page == 1) LauncherApps.all.take(profile.columns * minOf(3, profile.rows)) else
@@ -203,6 +227,15 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
                             iconSize = dp(profile.iconSize), labelSize = with(density) { profile.labelSize.toSp() })
                     }
                 }
+            }
+        }
+        if (state.editingWorkspace) {
+            Row(Modifier.align(Alignment.TopCenter).padding(top = 42.dp).zIndex(2f),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.errorContainer) {
+                    Text("Drop to remove", Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                }
+                FilledTonalButton(onClick = { state.editingWorkspace = false }) { Text("Done editing") }
             }
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = if (profile.isVerticalDock) 30.dp else dp(profile.hotseatHeight) + 3.dp),
@@ -237,10 +270,49 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
     }
 }
 
+private fun CellRect.contains(point: Offset) =
+    point.x >= x && point.x < x + width && point.y >= y && point.y < y + height
+
+@Composable
+private fun WorkspacePin(state: LauncherState, id: String, index: Int, cell: CellRect,
+    profile: LauncherProfile, onDrop: (Offset) -> Unit) {
+    val density = LocalDensity.current
+    val app = LauncherApps.get(id)
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val drop by rememberUpdatedState(onDrop)
+    val editor = if (state.editingWorkspace) {
+        Modifier.pointerInput(id, cell) {
+            detectDragGestures(onDragStart = { offset = Offset.Zero },
+                onDragCancel = { offset = Offset.Zero },
+                onDragEnd = {
+                    val point = Offset(cell.x + cell.width / 2f, cell.y + cell.height / 2f) + offset
+                    offset = Offset.Zero
+                    drop(point)
+                },
+                onDrag = { change, delta -> change.consume(); offset += delta })
+        }.semantics {
+            customActions = buildList {
+                if (index > 0) add(CustomAccessibilityAction("Move earlier") { state.reorderPinned(id, index - 1); true })
+                if (index < state.pinnedApps.lastIndex) add(CustomAccessibilityAction("Move later") { state.reorderPinned(id, index + 1); true })
+                add(CustomAccessibilityAction("Move to folder") { state.movePinToFolder(id); true })
+                add(CustomAccessibilityAction("Remove pin") { state.pinnedApps.remove(id) })
+            }
+        }
+    } else Modifier
+    AppCell(app, state, Modifier.zIndex(if (offset != Offset.Zero) 1f else 0f)
+        .absoluteOffset { IntOffset(cell.x, cell.y) }
+        .size(with(density) { cell.width.toDp() }, with(density) { cell.height.toDp() })
+        .then(editor).graphicsLayer { translationX = offset.x; translationY = offset.y },
+        iconSize = with(density) { profile.iconSize.toDp() },
+        labelSize = with(density) { profile.labelSize.toSp() }, interactive = !state.editingWorkspace)
+}
+
 @Composable
 private fun AppCell(app: LauncherApp, state: LauncherState, modifier: Modifier = Modifier,
-    showLabel: Boolean = true, iconSize: Dp = 52.dp, labelSize: TextUnit = 12.sp, labelColor: Color = Color.White) {
-    Column(modifier.combinedClickable(onClick = { state.launch(app.id) }, onLongClick = { state.shortcutsFor = app.id })
+    showLabel: Boolean = true, iconSize: Dp = 52.dp, labelSize: TextUnit = 12.sp, labelColor: Color = Color.White,
+    interactive: Boolean = true) {
+    Column(modifier.then(if (interactive) Modifier.combinedClickable(onClick = { state.launch(app.id) },
+        onLongClick = { state.shortcutsFor = app.id }) else Modifier)
         .semantics { contentDescription = "Open ${app.label}" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
@@ -446,9 +518,15 @@ private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBa
 private fun Folder(state: LauncherState, profile: LauncherProfile) {
     OverlayPanel(state.folderName, { state.folderOpen = false }) {
         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    listOf("mail", "maps", "photos").take(profile.invariant.grid.folderColumns).forEach {
-                        AppCell(LauncherApps.get(it), state, Modifier.width(68.dp).height(88.dp), labelColor = MaterialTheme.colorScheme.onSurface)
+                if (state.folderApps.isEmpty()) Text("This folder is empty")
+                for (row in state.folderApps.toList().chunked(profile.invariant.grid.folderColumns.coerceAtMost(3))) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (id in row) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                            val app = LauncherApps.get(id)
+                            AppCell(app, state, Modifier.fillMaxWidth().height(80.dp), iconSize = 42.dp, labelColor = MaterialTheme.colorScheme.onSurface)
+                            if (state.editingWorkspace) TextButton(onClick = { state.moveFolderAppToHome(id) },
+                                modifier = Modifier.semantics { contentDescription = "Move ${app.label} to Home" }) { Text("Move out") }
+                        }
                     }
                 }
                 OutlinedTextField(state.folderName, { state.folderName = it.take(40) }, label = { Text("Folder name") }, singleLine = true)
@@ -476,6 +554,7 @@ private fun OverlayPanel(title: String, onDismiss: () -> Unit, content: @Composa
 @Composable
 private fun HomeMenu(state: LauncherState) {
     OverlayPanel("Home screen", { state.homeMenu = false }) {
+        TextButton(onClick = { state.homeMenu = false; state.editingWorkspace = true }) { HuiSymbol("edit"); Spacer(Modifier.width(12.dp)); Text("Edit layout") }
         TextButton(onClick = { state.show(LauncherSurface.WALLPAPER) }) { HuiSymbol("palette"); Spacer(Modifier.width(12.dp)); Text("Wallpaper & style") }
         TextButton(onClick = { state.show(LauncherSurface.HOME_SETTINGS) }) { HuiSymbol("settings"); Spacer(Modifier.width(12.dp)); Text("Home settings") }
         TextButton(onClick = { state.show(LauncherSurface.WIDGETS) }) { HuiSymbol("widgets"); Spacer(Modifier.width(12.dp)); Text("Widgets") }
@@ -496,7 +575,9 @@ private fun Shortcuts(state: LauncherState, id: String) {
 }
 
 @Composable
-private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp) -> Unit)?) {
+private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp) -> Unit)?, taskText: (String) -> String) {
+    var review by remember { mutableStateOf<TaskReview?>(null) }
+    LaunchedEffect(state.overviewActionsOpen) { if (!state.overviewActionsOpen) review = null }
     state.splitCandidate?.let { first ->
         SplitAppPicker(state, first)
         return
@@ -511,7 +592,10 @@ private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp
             } else {
                 HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                     contentPadding = PaddingValues(horizontal = gutter), pageSpacing = 12.dp, key = { tasks[it] }) { page ->
-                    RecentTask(LauncherApps.get(tasks[page]), state, appContent)
+                    RecentTask(LauncherApps.get(tasks[page]), state, appContent, taskText) {
+                        review = it
+                        state.overviewActionsOpen = true
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -522,13 +606,25 @@ private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp
                 ) { Text("Resume split") }
             }
         }
+        if (state.overviewActionsOpen) review?.let { result ->
+            OverlayPanel(result.title, { state.overviewActionsOpen = false }) {
+                TaskReviewContent(result)
+                TextButton(onClick = { state.overviewActionsOpen = false }) { Text("Done") }
+            }
+        }
     }
 }
 
 @Composable
-private fun RecentTask(app: LauncherApp, state: LauncherState, appContent: (@Composable (LauncherApp) -> Unit)?) {
+private fun RecentTask(
+    app: LauncherApp, state: LauncherState, appContent: (@Composable (LauncherApp) -> Unit)?,
+    taskText: (String) -> String, onReview: (TaskReview) -> Unit,
+) {
     var lift by remember(app.id) { mutableStateOf(0f) }
-    val animatedLift by animateFloatAsState(lift, HuiMotionTokens.aospTween(100, animScale = LocalAnimScale.current))
+    val layer = rememberGraphicsLayer()
+    val scope = rememberCoroutineScope()
+    var taskMenu by remember { mutableStateOf(false) }
+    val animatedLift by animateFloatAsState(lift, HuiMotionTokens.expressiveFastSpatial(animScale = LocalAnimScale.current))
     Column(Modifier.fillMaxSize().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -548,7 +644,10 @@ private fun RecentTask(app: LauncherApp, state: LauncherState, appContent: (@Com
                 onVerticalDrag = { change, amount -> lift = (lift + amount).coerceAtMost(0f); change.consume() })
         }.semantics { contentDescription = "Open ${app.label} task" }.clickable { state.launch(app.id) },
             shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            if (appContent != null) LiveTaskPreview { appContent(app) }
+            if (appContent != null) Box(Modifier.fillMaxSize().drawWithContent {
+                layer.record { this@drawWithContent.drawContent() }
+                drawLayer(layer)
+            }) { LiveTaskPreview { appContent(app) } }
             else Box(contentAlignment = Alignment.Center) {
                 HuiSymbol(app.symbol, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
             }
@@ -557,6 +656,28 @@ private fun RecentTask(app: LauncherApp, state: LauncherState, appContent: (@Com
             TextButton(onClick = { state.removeRecent(app.id) }) { Text("Close ${app.label}", color = Color.White) }
             if (appContent != null) TextButton(onClick = { state.beginSplit(app.id) }) {
                 Text("Split screen", color = Color.White)
+            }
+            if (appContent != null) Box {
+                IconButton(onClick = { taskMenu = true },
+                    modifier = Modifier.semantics { contentDescription = "Task actions for ${app.label}" }) {
+                    HuiSymbol("more_vert", tint = Color.White)
+                }
+                DropdownMenu(taskMenu, { taskMenu = false }) {
+                    DropdownMenuItem(text = { Text("Screenshot") }, onClick = {
+                        taskMenu = false
+                        scope.launch {
+                            try {
+                                onReview(TaskReview.Image(app.label, layer.toImageBitmap()))
+                            } catch (_: IllegalStateException) {
+                                onReview(TaskReview.Error(app.label, "This task preview could not be captured"))
+                            }
+                        }
+                    })
+                    DropdownMenuItem(text = { Text("Select text") }, onClick = {
+                        taskMenu = false
+                        onReview(TaskReview.TextSelection(app.label, taskText(app.id)))
+                    })
+                }
             }
         }
     }

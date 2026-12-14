@@ -49,6 +49,27 @@ fun verifyPhoneScreens(outDir: File) {
     capture("B19_split_portrait", pairedPhone().apply { launcher.beginSplit("calculator"); launcher.completeSplit("messages") })
     capture("B20_split_landscape", pairedPhone().apply { launcher.beginSplit("calculator"); launcher.completeSplit("messages") },
         config.copy(isLandscape = true))
+    capture("B21_workspace_edit", phone().apply { launcher.editingWorkspace = true })
+    val predictive = phone().apply { system.removeAnimations = false; openApp("calculator") }
+    HuiHeadlessHost(config.widthPx, config.heightPx, config.density) { HuiPhoneRoot(config, predictive) }.use { host ->
+        var tick = 2_000_000_000L
+        fun frame() = host.renderFrame(tick.also { tick += 60_000_000 })
+        repeat(4) { frame() }
+        val before = frame()
+        host.sendTouchDown(12f, 1000f); frame()
+        host.sendTouchMove(62f, 1000f); frame()
+        host.sendTouchMove(118f, 1000f); frame()
+        val during = frame()
+        check(during.getRGB(20, 940) != before.getRGB(20, 940)) { "Edge swipe did not preview the shrinking app" }
+        ImageIO.write(during, "PNG", File(outDir, "G04_back_preview.png"))
+        host.sendTouchUp(118f, 1000f); frame()
+        check(predictive.launcher.surface == LauncherSurface.APP) { "Short edge swipe left the app" }
+        host.sendTouchDown(12f, 1000f); frame()
+        for (x in listOf(72f, 160f, 260f)) { host.sendTouchMove(x, 1000f); frame() }
+        host.sendTouchUp(260f, 1000f); frame()
+        check(predictive.launcher.surface == LauncherSurface.HOME)
+        println("PASS phone touch: back preview, cancellation and commit")
+    }
 
     val tasks = pairedPhone()
     HuiHeadlessHost(config.widthPx, config.heightPx, config.density) { HuiPhoneRoot(config, tasks) }.use { host ->
@@ -95,7 +116,53 @@ fun verifyPhoneScreens(outDir: File) {
         tapLabel("Expand Calculator")
         check(tasks.launcher.surface == LauncherSurface.APP && tasks.launcher.activeApp?.id == "calculator" &&
             tasks.launcher.splitPair == null) { "Expand did not return Calculator to full screen" }
+        tasks.apps.calculator.press("5")
+        tasks.launcher.show(LauncherSurface.OVERVIEW)
+        repeat(3) { frame() }
+        tapLabel("Task actions for Calculator")
+        tapLabel("Screenshot")
+        repeat(5) { frame() }
+        host.centerOfLabel("Calculator screenshot")
+        check(tasks.launcher.overviewActionsOpen)
+        tapLabel("Done")
+        tapLabel("Task actions for Calculator")
+        tapLabel("Select text")
+        host.centerOfLabel("5")
+        tapLabel("Done")
         println("PASS phone touch: live task updates, card tap, split selection, divider drag, resume and pane expansion")
+        println("PASS phone touch: Overview rendered screenshot and selectable app text")
+    }
+    val editing = phone().apply { launcher.homeMenu = true }
+    HuiHeadlessHost(config.widthPx, config.heightPx, config.density) { HuiPhoneRoot(config, editing) }.use { host ->
+        var time = 2_000_000_000L
+        fun frame() { repeat(2) { time += 50_000_000; host.renderFrame(time) } }
+        fun tap(label: String) {
+            val point = host.centerOfLabel(label)
+            host.sendTouchDown(point.x, point.y); frame()
+            host.sendTouchUp(point.x, point.y); frame()
+        }
+        fun drag(from: androidx.compose.ui.geometry.Offset, to: androidx.compose.ui.geometry.Offset) {
+            host.sendTouchDown(from.x, from.y); frame()
+            for (step in 1..8) {
+                val point = from + (to - from) * (step / 8f)
+                host.sendTouchMove(point.x, point.y); frame()
+            }
+            host.sendTouchUp(to.x, to.y); frame()
+        }
+        frame()
+        tap("Edit layout")
+        check(editing.launcher.editingWorkspace)
+        drag(host.centerOfLabel("Open Settings"), host.centerOfLabel("Open Mail"))
+        check(editing.launcher.pinnedApps.first() == "settings") { "Workspace dragging did not reorder the pin" }
+        drag(host.centerOfLabel("Open Settings"), host.centerOfLabel("Open Google folder"))
+        check("settings" in editing.launcher.folderApps && "settings" !in editing.launcher.pinnedApps)
+        tap("Open Google folder")
+        tap("Move Settings to Home")
+        check("settings" in editing.launcher.pinnedApps && "settings" !in editing.launcher.folderApps)
+        tap("Done")
+        drag(host.centerOfLabel("Open Settings"), host.centerOfLabel("Drop to remove"))
+        check("settings" !in editing.launcher.pinnedApps)
+        println("PASS phone touch: workspace reorder, folder move, restore and removal")
     }
     capture("C01_lock_notifications", phone(true))
     capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })
@@ -115,6 +182,7 @@ fun verifyPhoneScreens(outDir: File) {
     capture("F14_message_attachment", phone().apply {
         openApp("messages"); apps.openConversation("alex"); apps.messageAttachment = apps.photos.first(); apps.sendMessage()
     })
+    capture("F15_bedtime", phone().apply { openApp("clock"); apps.clockTab = "Bedtime"; apps.saveBedtime() })
 
     val lockedCall = phone(true)
     HuiHeadlessHost(config.widthPx, config.heightPx, config.density) { HuiPhoneRoot(config, lockedCall) }.use { host ->

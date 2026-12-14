@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hui.systemui.*
+import com.hui.tokens.components.HuiWavyLinearProgress
+import com.hui.tokens.dimen.SpaSettingsDimens
 import com.hui.tokens.type.HuiSymbol
 import kotlin.math.roundToInt
 
@@ -99,7 +101,7 @@ fun SettingsScreen(state: SettingsState, system: SystemUiState, onBack: () -> Un
                     }
                     "storage" -> SettingGroup("64 GB total · Preview data") {
                         Text("18 GB used", style = MaterialTheme.typography.headlineMedium)
-                        LinearProgressIndicator(progress = { .28125f }, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp))
+                        HuiWavyLinearProgress(progress = { .28125f }, modifier = Modifier.fillMaxWidth().padding(vertical = SpaSettingsDimens.PaddingExtraLarge))
                         listOf("Apps" to "6.2 GB", "Images" to "1.8 GB", "System" to "10 GB").forEach { (label, value) -> PreferenceRow(label, value, "folder") {} }
                     }
                     "sound" -> SettingGroup("Volume") {
@@ -152,7 +154,7 @@ fun SettingsScreen(state: SettingsState, system: SystemUiState, onBack: () -> Un
                         Text(if (system.gestureNavigation) "Swipe up for Home. Hold the pill for Overview. Swipe horizontally along the pill to switch apps. Swipe from an edge to go back." else "Back, Home and Overview buttons appear along the bottom.", Modifier.padding(vertical = 16.dp))
                     }
                     "about" -> {
-                        PreferenceRow("Device name", "Pixel 10 · Desktop preview", "phone_android") {}
+                        PreferenceRow("Device name", "Pixel 10 (hatOS preview)", "phone_android") {}
                         PreferenceRow("Android version", "17 QPR2 target · SDK 37.2", "android") {}
                         PreferenceRow("Build number", "CP4A.261205.010 · Tap seven times for developer options", "code") { system.tapBuild() }
                         PreferenceRow("Port status", "See PROGRESS.md and FIDELITY.md in the project", "info") {}
@@ -167,7 +169,7 @@ fun SettingsScreen(state: SettingsState, system: SystemUiState, onBack: () -> Un
                         } }
                         Choice("USB configuration", listOf("No data transfer", "File transfer", "USB tethering"), system.usbMode) { system.usbMode = it }
                         Text("Running services · 2.4 GB of 12 GB used (sample)", Modifier.padding(vertical = 16.dp))
-                        LinearProgressIndicator(progress = { .2f }, modifier = Modifier.fillMaxWidth())
+                        HuiWavyLinearProgress(progress = { .2f }, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -177,17 +179,17 @@ fun SettingsScreen(state: SettingsState, system: SystemUiState, onBack: () -> Un
 
 @Composable
 private fun SettingGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = SpaSettingsDimens.PaddingExtraLarge, vertical = SpaSettingsDimens.PaddingLarge)) {
         Text(title, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(16.dp)); content()
+        Spacer(Modifier.height(SpaSettingsDimens.PaddingLarge)); content()
     }
 }
 
 @Composable
 fun PreferenceRow(title: String, subtitle: String, symbol: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        HuiSymbol(symbol, size = 24.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f).padding(start = 24.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = SpaSettingsDimens.PreferenceMinHeight).clickable(onClick = onClick).padding(horizontal = SpaSettingsDimens.PaddingExtraLarge, vertical = SpaSettingsDimens.PaddingLarge), verticalAlignment = Alignment.CenterVertically) {
+        HuiSymbol(symbol, size = SpaSettingsDimens.ItemIconSize, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f).padding(start = SpaSettingsDimens.PaddingExtraLarge)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

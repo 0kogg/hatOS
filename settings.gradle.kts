@@ -1,4 +1,4 @@
-rootProject.name = "NICEPHONELAD"
+rootProject.name = "hatOS"
 include(":hui-tokens")
 include(":hui-systemui")
 include(":hui-launcher")

@@ -4,6 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -11,10 +14,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,13 +35,18 @@ import com.hui.settings.*
 import com.hui.systemui.*
 import com.hui.tokens.HuiPlatformTheme
 import com.hui.tokens.dimen.UiConfiguration
+import com.hui.tokens.effects.HuiShapes
+import com.hui.tokens.effects.aospSurfaceBlur
+import com.hui.tokens.motion.AospInterpolators
 import com.hui.tokens.type.HuiSymbol
 import com.hui.tokens.type.AndroidDensity
+import com.hui.tokens.motion.HuiMotionTokens
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked: Boolean = true,
     val clock: () -> LocalDateTime = { LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")) }) {
@@ -89,6 +99,21 @@ class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked:
         val contact = apps.contacts.firstOrNull() ?: return
         if (apps.receiveCall(contact.number) && !system.dnd) system.wake()
     }
+
+    fun taskText(id: String): String = when (id) {
+        "calculator" -> listOf(apps.calculator.expression, apps.calculator.error ?: apps.calculator.result)
+            .filter(String::isNotBlank).joinToString("\n").ifBlank { "0" }
+        "messages" -> apps.conversations.firstOrNull { it.id == apps.conversationId }?.let { thread ->
+            (listOf(thread.name) + thread.messages.takeLast(12).map { message ->
+                listOfNotNull(message.text.takeIf(String::isNotBlank), message.attachment?.title).joinToString(" · ")
+            }).joinToString("\n")
+        } ?: apps.matchingConversations.joinToString("\n") { it.name }
+        "phone" -> apps.call?.let { apps.callerName(it.number) } ?: apps.dialedNumber.ifBlank { "Phone" }
+        "clock" -> "${apps.clockTime}\n${apps.clockDate}"
+        "contacts" -> apps.contacts.firstOrNull { it.id == apps.selectedContact }?.let { "${it.name}\n${it.number}" }
+            ?: apps.contacts.filter { it.name.contains(apps.contactQuery, ignoreCase = true) }.joinToString("\n") { it.name }
+        else -> LauncherApps.get(id).label
+    }
 }
 
 @Composable
@@ -103,7 +128,14 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
     CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides if (effectiveConfig.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         HuiPlatformTheme(effectiveConfig, seedColor = seed, animationScale = system.effectiveAnimationScale, contrastLevel = if (system.highContrast) .7 else 0.0) {
             var pointer by remember { mutableStateOf(Offset.Zero) }
-            Box(Modifier.fillMaxSize().onPreviewKeyEvent {
+            var backProgress by remember { mutableStateOf(0f) }
+            val canPreviewBack = !system.locked && system.shadeProgress == 0f && !system.powerMenu &&
+                !system.volumePanel && system.detailTile == null && state.launcher.surface != LauncherSurface.HOME
+            val backVisual by animateFloatAsState(
+                if (canPreviewBack && !system.removeAnimations) backProgress else 0f,
+                if (backProgress == 0f) HuiMotionTokens.expressiveFastSpatial(animScale = system.effectiveAnimationScale) else snap(),
+            )
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest).onPreviewKeyEvent {
                 if (it.type != KeyEventType.KeyUp) false else when (it.key) {
                     Key.Escape -> { state.back(); true }
                     Key.F2 -> { system.lock(); true }
@@ -117,7 +149,17 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                     while (true) { val event = awaitPointerEvent(); event.changes.firstOrNull()?.let { pointer = it.position } }
                 }
             }) {
-                Box(Modifier.fillMaxSize().blur((system.shadeProgress * 34).dp)) {
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    val rawAmount = abs(backVisual)
+                    if (rawAmount > 0f) {
+                        val eased = AospInterpolators.PredictiveBack.transform(rawAmount)
+                        scaleX = 1f - eased * .12f
+                        scaleY = scaleX
+                        translationX = 36.dp.toPx() * if (backVisual >= 0f) eased else -eased
+                        shape = RoundedCornerShape(HuiShapes.ExtraLargeValue * eased)
+                        clip = true
+                    }
+                }.aospSurfaceBlur(progressProvider = { system.shadeProgress }, supportsBlur = !system.highContrast)) {
                     LauncherScreen(effectiveConfig, state.launcher, system.effectiveAnimationScale, showStatusBar = false,
                         onBack = { state.back() }, contrastLevel = if (system.highContrast) .7 else 0.0,
                         appContent = { app ->
@@ -125,7 +167,7 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                             if (app.id == "settings") SettingsScreen(state.settings, system, { state.leaveApp(app.id) },
                                 { state.launcher.show(LauncherSurface.WALLPAPER) }, embedded)
                             else AppsScreen(app.id, state.apps, { state.leaveApp(app.id) }, { state.openApp(it) }, embedded)
-                        })
+                        }, taskText = state::taskText)
                 }
                 SystemUiLayer(system, state.launcher.surface in listOf(LauncherSurface.HOME, LauncherSurface.OVERVIEW),
                     onOpenApp = { state.openApp(it) }, onSettings = { state.openApp("settings") }, onReply = { notification, text ->
@@ -143,8 +185,8 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                 }
                 if (system.brightness < .5f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (.5f - system.brightness) * .5f)))
                 if (system.gestureNavigation) {
-                    BackEdge(true) { state.back() }
-                    BackEdge(false) { state.back() }
+                    BackEdge(true, { backProgress = it }) { state.back() }
+                    BackEdge(false, { backProgress = -it }) { state.back() }
                 }
                 if (system.layoutBounds) Canvas(Modifier.fillMaxSize()) {
                     val profile = LauncherProfile.create(effectiveConfig.copy(widthPx = size.width.toInt(), heightPx = size.height.toInt(),
@@ -194,12 +236,20 @@ private fun IncomingCall(caller: String, connected: Boolean, locked: Boolean, an
 }
 
 @Composable
-private fun BoxScope.BackEdge(left: Boolean, onBack: () -> Unit) {
+private fun BoxScope.BackEdge(left: Boolean, onProgress: (Float) -> Unit, onBack: () -> Unit) {
     var distance by remember { mutableStateOf(0f) }
-    Box(Modifier.align(if (left) Alignment.CenterStart else Alignment.CenterEnd).width(16.dp).fillMaxHeight(.8f).pointerInput(left) {
+    val progress by rememberUpdatedState(onProgress)
+    val back by rememberUpdatedState(onBack)
+    Box(Modifier.align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).width(16.dp).fillMaxHeight(.8f).pointerInput(left) {
         detectHorizontalDragGestures(onDragStart = { distance = 0f }, onHorizontalDrag = { change, delta ->
-            change.consume(); distance = (distance + if (left) delta else -delta).coerceAtLeast(0f)
-        }, onDragEnd = { if (distance > 56.dp.toPx()) onBack(); distance = 0f }, onDragCancel = { distance = 0f })
+            change.consume()
+            distance = (distance + if (left) delta else -delta).coerceAtLeast(0f)
+            progress((distance / 130.dp.toPx()).coerceAtMost(1f))
+        }, onDragEnd = {
+            if (distance > 56.dp.toPx()) back()
+            distance = 0f
+            progress(0f)
+        }, onDragCancel = { distance = 0f; progress(0f) })
     }, contentAlignment = Alignment.Center) {
         if (distance > 10f) HuiSymbol(if (left) "chevron_right" else "chevron_left", size = 32.dp, tint = MaterialTheme.colorScheme.primary)
     }

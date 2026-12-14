@@ -60,6 +60,9 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
         private set
     private var quickSwitchOrder: List<String>? = null
     val pinnedApps = mutableStateListOf("mail", "photos", "settings")
+    val folderApps = mutableStateListOf("mail", "maps", "photos")
+    var editingWorkspace by mutableStateOf(false)
+    var overviewActionsOpen by mutableStateOf(false)
     var shortcutsFor by mutableStateOf<String?>(null)
     var folderOpen by mutableStateOf(false)
     var folderName by mutableStateOf("Google")
@@ -138,6 +141,8 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     }
 
     fun show(surface: LauncherSurface) {
+        if (surface != LauncherSurface.HOME) editingWorkspace = false
+        overviewActionsOpen = false
         if (surface == LauncherSurface.SPLIT && splitPair == null) return
         if (surface != LauncherSurface.OVERVIEW) splitCandidate = null
         shortcutsFor = null
@@ -198,9 +203,11 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     fun home() = show(LauncherSurface.HOME)
     fun back() {
         when {
+            overviewActionsOpen -> overviewActionsOpen = false
             shortcutsFor != null -> shortcutsFor = null
             homeMenu -> homeMenu = false
             folderOpen -> folderOpen = false
+            editingWorkspace -> editingWorkspace = false
             selectedWidget != null -> selectedWidget = null
             splitCandidate != null -> cancelSplit()
             surface == LauncherSurface.SPLIT -> focusedPane?.let(::exitSplit)
@@ -235,5 +242,20 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     fun pin(id: String) {
         if (id !in pinnedApps) pinnedApps.add(id)
         home()
+    }
+
+    fun reorderPinned(id: String, index: Int) {
+        val from = pinnedApps.indexOf(id)
+        if (from < 0 || index !in pinnedApps.indices || from == index) return
+        pinnedApps.removeAt(from)
+        pinnedApps.add(index, id)
+    }
+
+    fun movePinToFolder(id: String) {
+        if (pinnedApps.remove(id) && id !in folderApps) folderApps.add(id)
+    }
+
+    fun moveFolderAppToHome(id: String) {
+        if (folderApps.remove(id) && id !in pinnedApps) pinnedApps.add(id)
     }
 }

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2021-2026 The Android Open Source Project
- * Modified for HUI OS (`:hui-tokens`).
+ * Modified for hatOS (`:hui-tokens`).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,23 +15,31 @@
  * limitations under the License.
  */
 
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.hui.tokens.motion
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.MotionScheme
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.approachLayout
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 val LocalAnimScale = staticCompositionLocalOf { 1f }
 
 /**
- * Exact ports of AOSP interpolator XMLs in `frameworks/base/core/res/res/interpolator/` (`android17-qpr2-release`).
+ * Exact ports of AOSP interpolators from:
+ * - `frameworks/base/core/res/res/interpolator/{*.xml}` (`android17-qpr2-release`)
+ * - `frameworks/base/packages/SystemUI/compose/core/src/com/android/compose/animation/Easings.kt`
  */
 object AospInterpolators {
     // core/res/res/interpolator/emphasized_accelerate.xml
@@ -50,8 +58,15 @@ object AospInterpolators {
     // core/res/res/interpolator/standard_decelerate.xml
     val StandardDecelerate: Easing = CubicBezierEasing(0f, 0f, 0f, 1f)
 
-    // core/res/res/interpolator/fast_out_slow_in.xml
+    // core/res/res/interpolator/fast_out_slow_in.xml & Easings.Legacy
     val FastOutSlowIn: Easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+    val Legacy: Easing = FastOutSlowIn
+    val LegacyAccelerate: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+    val LegacyDecelerate: Easing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
+
+    // Easings.kt: Linear & PredictiveBack
+    val Linear: Easing = LinearEasing
+    val PredictiveBack: Easing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
     // core/res/res/interpolator/emphasized.xml & fast_out_extra_slow_in.xml:
     // pathData="M 0,0 C 0.05, 0, 0.133333, 0.06, 0.166666, 0.4 C 0.208333, 0.82, 0.25, 1, 1, 1"
@@ -109,7 +124,8 @@ object AospInterpolators {
 }
 
 /**
- * AOSP duration & M3 Expressive spring tokens (`config.xml` lines `config_*AnimTime` + `MotionScheme.expressive()`).
+ * Source constants from `androidx.compose.material3.tokens.ExpressiveMotionTokens`
+ * (used by AOSP `PlatformTheme.kt` `MotionScheme.expressive()`) and AOSP `config.xml` + `Bounceable.kt`.
  */
 object HuiMotionTokens {
     // frameworks/base/core/res/res/values/config.xml
@@ -117,8 +133,30 @@ object HuiMotionTokens {
     const val MEDIUM_ANIM_TIME_MS = 400
     const val LONG_ANIM_TIME_MS = 500
 
+    // androidx.compose.material3.tokens.ExpressiveMotionTokens
+    const val SPRING_DEFAULT_SPATIAL_DAMPING = 0.8f
+    const val SPRING_DEFAULT_SPATIAL_STIFFNESS = 380.0f
+    const val SPRING_FAST_SPATIAL_DAMPING = 0.6f
+    const val SPRING_FAST_SPATIAL_STIFFNESS = 800.0f
+    const val SPRING_SLOW_SPATIAL_DAMPING = 0.8f
+    const val SPRING_SLOW_SPATIAL_STIFFNESS = 200.0f
+
+    const val SPRING_DEFAULT_EFFECTS_DAMPING = 1.0f
+    const val SPRING_DEFAULT_EFFECTS_STIFFNESS = 1600.0f
+    const val SPRING_FAST_EFFECTS_DAMPING = 1.0f
+    const val SPRING_FAST_EFFECTS_STIFFNESS = 3800.0f
+    const val SPRING_SLOW_EFFECTS_DAMPING = 1.0f
+    const val SPRING_SLOW_EFFECTS_STIFFNESS = 800.0f
+
+    // packages/SystemUI/compose/core/src/com/android/compose/animation/Bounceable.kt
+    const val BOUNCE_MINIMUM_RATIO = 0.75f
+    const val BOUNCE_MAX_WAIT_TIME_MS = 1_000L
+
     fun scaledDuration(baseMs: Int, animScale: Float): Int =
         if (animScale <= 0f) 0 else (baseMs * animScale).roundToInt().coerceAtLeast(1)
+
+    fun scaledStiffness(baseStiffness: Float, animScale: Float): Float =
+        (baseStiffness / (animScale * animScale)).coerceIn(20f, 16000f)
 
     fun <T> aospTween(
         durationMs: Int = MEDIUM_ANIM_TIME_MS,
@@ -135,21 +173,98 @@ object HuiMotionTokens {
         )
     }
 
-    // M3 Expressive spatial & effects springs scaled by Developer Options animator duration scale
-    fun <T> expressiveSpatial(
-        dampingRatio: Float = 0.6f, // Expressive default spatial damping
-        stiffness: Float = Spring.StiffnessMediumLow,
+    fun <T> expressiveSpring(
+        dampingRatio: Float,
+        stiffness: Float,
         animScale: Float = 1f,
+        visibilityThreshold: T? = null,
     ): FiniteAnimationSpec<T> = if (animScale <= 0f) {
         snap()
     } else {
-        val scaledStiffness = (stiffness / (animScale * animScale)).coerceIn(80f, 8000f)
-        spring(dampingRatio = dampingRatio, stiffness = scaledStiffness)
+        spring(
+            dampingRatio = dampingRatio,
+            stiffness = scaledStiffness(stiffness, animScale),
+            visibilityThreshold = visibilityThreshold,
+        )
     }
 
-    fun <T> expressiveFastSpatial(animScale: Float = 1f): FiniteAnimationSpec<T> =
-        expressiveSpatial(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium, animScale = animScale)
+    fun <T> expressiveDefaultSpatial(animScale: Float = 1f, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        expressiveSpring(SPRING_DEFAULT_SPATIAL_DAMPING, SPRING_DEFAULT_SPATIAL_STIFFNESS, animScale, visibilityThreshold)
+
+    fun <T> expressiveFastSpatial(animScale: Float = 1f, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        expressiveSpring(SPRING_FAST_SPATIAL_DAMPING, SPRING_FAST_SPATIAL_STIFFNESS, animScale, visibilityThreshold)
+
+    fun <T> expressiveSlowSpatial(animScale: Float = 1f, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        expressiveSpring(SPRING_SLOW_SPATIAL_DAMPING, SPRING_SLOW_SPATIAL_STIFFNESS, animScale, visibilityThreshold)
+
+    fun <T> expressiveDefaultEffects(animScale: Float = 1f, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        expressiveSpring(SPRING_DEFAULT_EFFECTS_DAMPING, SPRING_DEFAULT_EFFECTS_STIFFNESS, animScale, visibilityThreshold)
+
+    fun <T> expressiveFastEffects(animScale: Float = 1f, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        expressiveSpring(SPRING_FAST_EFFECTS_DAMPING, SPRING_FAST_EFFECTS_STIFFNESS, animScale, visibilityThreshold)
+
+    fun <T> expressiveSlowEffects(animScale: Float = 1f, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        expressiveSpring(SPRING_SLOW_EFFECTS_DAMPING, SPRING_SLOW_EFFECTS_STIFFNESS, animScale, visibilityThreshold)
+
+    fun <T> expressiveSpatial(
+        dampingRatio: Float = SPRING_DEFAULT_SPATIAL_DAMPING,
+        stiffness: Float = SPRING_DEFAULT_SPATIAL_STIFFNESS,
+        animScale: Float = 1f,
+    ): FiniteAnimationSpec<T> = expressiveSpring(dampingRatio, stiffness, animScale)
 
     fun <T> expressiveEffects(animScale: Float = 1f): FiniteAnimationSpec<T> =
-        expressiveSpatial(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium, animScale = animScale)
+        expressiveDefaultEffects(animScale)
+}
+
+/**
+ * Port of AOSP `MotionScheme.expressive()` scaled dynamically by Developer Options `animScale`
+ * (and collapsing cleanly to `snap()` when `animScale <= 0f`).
+ */
+@Immutable
+class HuiScaledExpressiveMotionScheme(private val animScale: Float) : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
+        HuiMotionTokens.expressiveDefaultSpatial(animScale)
+
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> =
+        HuiMotionTokens.expressiveFastSpatial(animScale)
+
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> =
+        HuiMotionTokens.expressiveSlowSpatial(animScale)
+
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> =
+        HuiMotionTokens.expressiveDefaultEffects(animScale)
+
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> =
+        HuiMotionTokens.expressiveFastEffects(animScale)
+
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> =
+        HuiMotionTokens.expressiveSlowEffects(animScale)
+
+    override fun equals(other: Any?): Boolean =
+        other is HuiScaledExpressiveMotionScheme && other.animScale == animScale
+
+    override fun hashCode(): Int = animScale.hashCode()
+}
+
+/**
+ * Exact port of AOSP `SquishTile.kt`:
+ * `packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt` (`android17-qpr2-release`).
+ */
+fun Modifier.verticalSquish(squishiness: () -> Float): Modifier {
+    return approachLayout(
+        isMeasurementApproachInProgress = { squishiness() < 1f },
+        approachMeasure = { measurable, constraints ->
+            val squishinessValue = if (isLookingAhead) 1f else squishiness()
+            if (squishinessValue == 1f) {
+                return@approachLayout measurable.measure(constraints).run {
+                    layout(width, height) { place(0, 0) }
+                }
+            }
+            val expectedHeight = lookaheadSize.height
+            val placeable = measurable.measure(lookaheadConstraints)
+            val squishedHeight = (expectedHeight * squishinessValue).roundToInt()
+            val scroll = (squishedHeight - expectedHeight) / 2
+            layout(placeable.width, squishedHeight) { placeable.place(0, scroll) }
+        },
+    )
 }

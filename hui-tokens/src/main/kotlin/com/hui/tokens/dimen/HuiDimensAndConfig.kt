@@ -115,3 +115,67 @@ object SystemDimens {
     val ActionButtonMinWidth: Dp = 48.dp
     val ActionButtonMinHeight: Dp = 48.dp
 }
+
+/**
+ * Exact QPR2 Quick Settings tile defaults from
+ * `packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/{CommonTile.kt, Tile.kt}`.
+ */
+object CommonTileDimens {
+    val TileEndPadding: Dp = 12.dp
+    val TileArrangementPadding: Dp = 6.dp
+    val TileLabelBlurWidth: Dp = 32.dp
+    val SideIconWidth: Dp = 32.dp
+    val SideIconHeight: Dp = 20.dp
+    val ChevronSize: Dp = 14.dp
+    const val TILE_MARQUEE_ITERATIONS: Int = 1
+    const val TILE_INITIAL_DELAY_MILLIS: Int = 2000
+    const val UnavailableContainerAlpha: Float = 0.18f
+    const val UnavailableContentAlpha: Float = 0.38f
+}
+
+/**
+ * Exact SettingsLib Spa expressive layout dimensions and spacing from:
+ * - `packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsDimension.kt`
+ * - `packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsSpace.kt`
+ * (`android17-qpr2-release`).
+ */
+object SpaSettingsDimens {
+    val ExtraSmall1: Dp = 2.dp
+    val ExtraSmall2: Dp = 4.dp
+    val ExtraSmall3: Dp = 6.dp
+    val ExtraSmall4: Dp = 8.dp
+    val ExtraSmall5: Dp = 10.dp
+    val ExtraSmall6: Dp = 12.dp
+    val ExtraSmall7: Dp = 14.dp
+    val Small1: Dp = 16.dp
+    val Small2: Dp = 18.dp
+    val Small3: Dp = 20.dp
+    val Small4: Dp = 24.dp
+    val Medium1: Dp = 32.dp
+    val Medium2: Dp = 36.dp
+    val Medium3: Dp = 40.dp
+    val Medium4: Dp = 44.dp
+    val Medium5: Dp = 48.dp
+
+    // SettingsDimension (isSpaExpressiveEnabled = true)
+    val PaddingTiny: Dp = 2.dp
+    val PaddingSmall: Dp = 8.dp
+    val PaddingLarge: Dp = 16.dp
+    val PaddingExtraLarge: Dp = 24.dp
+    val ItemIconSize: Dp = 24.dp
+    val ItemIconContainerSizeSmall: Dp = 40.dp
+    val ItemIconContainerSize: Dp = 72.dp
+    val ItemPaddingStart: Dp = PaddingLarge
+    val ItemPaddingEnd: Dp = PaddingLarge
+    val ItemPaddingVertical: Dp = ExtraSmall6
+    val ItemPaddingAround: Dp = 8.dp
+    val ItemDividerHeight: Dp = 40.dp
+    val IconLarge: Dp = 48.dp
+    val IntroIconSize: Dp = 40.dp
+    val AppIconItemSize: Dp = 32.dp
+    val ButtonPaddingVertical: Dp = 12.dp
+    val IllustrationMaxWidth: Dp = 412.dp
+    val IllustrationMaxHeight: Dp = 300.dp
+    val IllustrationCornerRadius: Dp = 28.dp
+    val PreferenceMinHeight: Dp = 72.dp
+}

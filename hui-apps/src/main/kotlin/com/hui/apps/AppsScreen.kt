@@ -241,8 +241,11 @@ private fun MessagesScreen(state: AppsState) {
 @Composable
 private fun ClockScreen(state: AppsState) {
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("Alarm", "Clock", "Timer", "Stopwatch").forEach { tab -> TextButton(onClick = { state.clockTab = tab }) { Text(tab, style = MaterialTheme.typography.labelMedium) } }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("Alarm", "Clock", "Timer", "Stopwatch", "Bedtime").forEach { tab ->
+                FilterChip(state.clockTab == tab, { state.clockTab = tab }, label = { Text(tab) })
+            }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             when (state.clockTab) {
@@ -276,6 +279,27 @@ private fun ClockScreen(state: AppsState) {
                         FilledTonalButton(onClick = { state.laps.add(state.stopwatchMillis) }, enabled = state.stopwatchRunning) { Text("Lap") }
                     }
                     state.laps.forEachIndexed { index, millis -> Text("Lap ${index + 1}    ${formatDuration(millis)}", Modifier.padding(8.dp)) }
+                }
+                "Bedtime" -> {
+                    Text("Bedtime reminder", style = MaterialTheme.typography.headlineSmall)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Reminder", Modifier.weight(1f))
+                        Switch(state.bedtimeEnabled, { enabled ->
+                            if (enabled && state.bedtimeSchedule == null) state.saveBedtime()
+                            else state.bedtimeEnabled = enabled
+                        })
+                    }
+                    OutlinedTextField(state.bedtimeDraft, { state.bedtimeDraft = it.take(5) },
+                        label = { Text("Bedtime (HH:MM)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, isError = state.bedtimeError)
+                    OutlinedTextField(state.wakeDraft, { state.wakeDraft = it.take(5) },
+                        label = { Text("Wake time (HH:MM)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        singleLine = true, isError = state.bedtimeError)
+                    if (state.bedtimeError) Text("Enter two different times in 24-hour format.", color = MaterialTheme.colorScheme.error)
+                    Button(onClick = { state.saveBedtime() }, modifier = Modifier.padding(top = 12.dp)) { Text("Save schedule") }
+                    state.bedtimeSchedule?.let { (start, end) ->
+                        val minutes = java.time.Duration.between(start, end).toMinutes().let { if (it < 0) it + 1440 else it }
+                        Text("$start – $end · ${minutes / 60} h ${minutes % 60} min", Modifier.padding(top = 12.dp))
+                    }
                 }
                 else -> {
                     Text(state.clockTime, Modifier.padding(top = 80.dp), style = MaterialTheme.typography.displayLarge)

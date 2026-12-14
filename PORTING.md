@@ -1,4 +1,4 @@
-# HUI OS Porting Provenance Ledger
+# hatOS Porting Provenance Ledger
 
 ## Target Build & Reference Device Identity
 - **Target OS**: Android 17 QPR2 (SDK `37.2`, `26Q4`)
@@ -29,6 +29,17 @@
 - **Haptics & Audio Constants**
   - Source: `frameworks/base/core/java/android/os/VibrationEffect.java`, `android/view/HapticFeedbackConstants.java`, `frameworks/base/data/sounds/effects/{,material/ogg}` (`android17-qpr2-release`)
   - Target: `:hui-tokens` (`com.hui.tokens.feedback.SoundHapticTokens`) & `scripts/fetch-proprietary-assets.ps1`
+
+### Section A2 — Material 3 Expressive (`008444ab4b0b846a884dcbe6de97d8d5cd4e7451` / Compose M3 `1.13.0`)
+- **Expressive Motion & Bounce / Squish**
+  - Source: `androidx.compose.material3.tokens.ExpressiveMotionTokens` (`0.8f/380f`, `0.6f/800f`, `0.8f/200f`, `1.0f/1600f`, `1.0f/3800f`, `1.0f/800f`), `packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt`, `com/android/compose/animation/{Easings.kt, Bounceable.kt}`, `packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt`
+  - Target: `:hui-tokens` (`HuiMotionTokens`, `HuiScaledExpressiveMotionScheme`, `AospInterpolators.PredictiveBack`, `verticalSquish`) & `HuiPlatformTheme`
+- **Expressive Shapes, Spa Dimensions & Tile States**
+  - Source: `androidx.compose.material3.tokens.ShapeTokens`, `packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/{SettingsShape.kt, SettingsRadius.kt, SettingsSpace.kt, SettingsDimension.kt, SettingsTheme.kt}`, `packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/{CommonTile.kt, Tile.kt}`
+  - Target: `:hui-tokens` (`HuiShapes`, `SpaSettingsShapes`, `SpaSettingsDimens`, `CommonTileDimens`, `animateExpressiveCornerShapeAsState`, `HuiExpressiveComponents`), `:hui-systemui` (`QuickSettingTile`, `BrightnessControl`), `:hui-settings` (`SettingsScreen`)
+- **Shade Panel Translucent Surfaces & Blur Fallbacks**
+  - Source: `packages/SystemUI/src/com/android/systemui/shade/ui/ShadeColors.kt`, `statusbar/BlurUtils.kt`, `keyguard/ui/transitions/BlurConfig.kt`, `core/res/res/values/colors.xml`, `core/res/res/color/shade_panel_*`
+  - Target: `:hui-tokens` (`AndroidColorSchemeTokens.shadePanelTranslucent` / `shadePanelFallback`, `BlurTokens.blurRadiusOfRatio`, `Modifier.aospSurfaceBlur`), `:hui-systemui` (`Shade`), `:hui-os` (`HuiPhoneRoot`)
 
 ### Section B — Launcher phone fallback foundation (partial)
 - Source recorded by the previous session: `platform/packages/apps/Launcher3` on `android17-qpr2-release`.

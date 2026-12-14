@@ -116,6 +116,8 @@ data class AndroidColorSchemeTokens(
     val surfaceEffect3: Color,
     val surfaceEffect4: Color,
     val surfaceEffect0Fallback: Color,
+    val shadePanelTranslucent: Color,
+    val shadePanelFallback: Color,
 )
 
 data class ResolvedDynamicTheme(
@@ -292,15 +294,22 @@ object HuiDynamicColorEngine {
             themeAppRing = a1.toneColor(if (isDark) 80 else 40),
             themeNotif = cs.primaryContainer,
             overviewBackground = if (isDark) n1.toneColor(12) else n1.toneColor(92),
-            underSurface = n1.toneColor(if (isDark) 6 else 0),
+            underSurface = Color.Black, // core/res/res/values/colors.xml: system_under_surface_* = #000000
             weatherTemp = a3.toneColor(if (isDark) 80 else 40),
             widgetBackground = cs.surfaceContainerHigh,
-            surfaceEffect0 = cs.surfaceContainerLowest,
+            surfaceEffect0 = if (isDark) a1.toneColor(30).copy(alpha = 0.50f) else a1.toneColor(90).copy(alpha = 0.50f),
             surfaceEffect1 = cs.surfaceContainerLow,
-            surfaceEffect2 = cs.surfaceContainer,
-            surfaceEffect3 = cs.surfaceContainerHigh,
-            surfaceEffect4 = cs.surfaceContainerHighest,
-            surfaceEffect0Fallback = cs.surface,
+            surfaceEffect2 = if (isDark) cs.surfaceContainerHigh else Color.White.copy(alpha = 0.72f),
+            surfaceEffect3 = if (isDark) a1.toneColor(90).copy(alpha = 0.10f) else a1.toneColor(40).copy(alpha = 0.15f),
+            surfaceEffect4 = if (isDark) a1.toneColor(85).copy(alpha = 0.85f) else a1.toneColor(20).copy(alpha = 0.70f),
+            surfaceEffect0Fallback = if (isDark) cs.surfaceContainer else a2.toneColor(80),
+            shadePanelTranslucent = if (isDark) {
+                cs.surfaceContainerLow.copy(alpha = 0.86f)
+            } else {
+                // ShadeColors.kt compositing shade_panel_fg (a1_100 @ 0.56) over neutral1 @ lStar=98 @ 0.56
+                cs.surfaceContainer.copy(alpha = 0.88f)
+            },
+            shadePanelFallback = if (isDark) cs.surfaceContainerLow else cs.surfaceContainer,
         )
 
         return ResolvedDynamicTheme(

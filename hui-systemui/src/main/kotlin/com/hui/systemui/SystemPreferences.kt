@@ -45,7 +45,7 @@ object SystemPreferences {
     fun save(file: File, properties: Properties) {
         file.absoluteFile.parentFile.mkdirs()
         val temp = File(file.absolutePath + ".tmp")
-        temp.outputStream().use { properties.store(it, "HUI system preview preferences") }
+        temp.outputStream().use { properties.store(it, "hatOS system preferences") }
         try { Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING) }
         catch (_: AtomicMoveNotSupportedException) { Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING) }
     }

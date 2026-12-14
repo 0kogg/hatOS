@@ -26,4 +26,6 @@ dependencies {
     implementation("org.jetbrains.compose.material3:material3:1.13.0")
     implementation("com.google.errorprone:error_prone_annotations:2.36.0")
     implementation("androidx.annotation:annotation-jvm:1.9.1")
+    testImplementation(kotlin("test"))
+    testImplementation(compose.desktop.currentOs)
 }

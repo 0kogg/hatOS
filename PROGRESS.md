@@ -1,6 +1,6 @@
-# HUI OS Port Progress (Android 17 QPR2 · SDK 37.2)
+# hatOS Port Progress (Android 17 QPR2 · SDK 37.2)
 
-Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
+Statuses: `not started` | `in progress` | `ported` | `source verified` | `reference verified` | `matched with exceptions` | `blocked`
 
 ## Resume checkpoint — 2026-12-14
 - Active preview now starts `HuiPhoneRoot` with the lockscreen, shared SystemUI/Settings state, launcher and local apps. The previous launcher-only milestone is saved in commit `3e68743`.
@@ -13,15 +13,26 @@ Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 - Recent Apps renders live previews of the current app models. Split screen opens from a recent card, supports a second app from recents or the app catalog, and can resume the pair with its previous divider position.
 - Pattern unlock now accepts a drawn path. Preview calls can ring over the desktop phone or on its lockscreen, can be answered or declined, and time out to a missed call. Notifications add timed banners, grouping, and one-minute snooze.
 - Messages supports thread search, reactions, and local gallery attachments. Camera adds a timed shutter, aspect ratio and grid controls.
-- Verification covers 55 desktop captures, including split orientations, pattern unlock, a notification banner, locked incoming calls, and photo attachments. Touch checks include tracing a pattern and ending an incoming call while keeping the phone locked.
-- **B–G remain in progress** against their full fidelity checklists. This is a desktop simulation, not a Pixel system image. No Pixel screenshot diff was performed. Hardware/telephony/camera/network actions are local, and native Pixel apps/assets have not been extracted.
-- Remaining work includes device overlays and window insets, workspace and folder drag-and-drop, drawer keyboard transitions, Quickstep window transitions and overview actions, notification grouping and heads-up behavior, and fuller Settings and app flows. See `FIDELITY.md` for details.
+- Workspace edit mode supports reordering first-page pins, dragging them into the folder or removal target, and moving folder members back to Home. Folder membership is saved.
+- Overview task actions support screenshot review, PNG export, image sharing through the clipboard, and selection of app-provided text. Back swipes preview a rounded app window and cancel below the release threshold. Clock can show a daily Bedtime reminder.
+- Verification covers 58 desktop captures and touch checks for workspace editing, Overview screenshots and text, back-gesture preview and cancellation, pattern unlock, and incoming calls.
+- **B–G remain in progress** against their full fidelity checklists. Hardware and account services use local preview state. See `FIDELITY.md` for the remaining layout and behavior gaps.
+- Remaining work includes device overlays and window insets, cross-page app dragging, drawer keyboard transitions, destination previews and window transitions, bubbles, and fuller Settings and app flows.
 
 ## Section A — Tokens, Theming, Typography, Sounds (foundation)
-- [x] A.1 Material You: dynamic color from wallpaper (`QuantizerCelebi`, `Score`, `Hct`, `TonalPalette`, `DynamicScheme`), light/dark, default `0xFF1B6EF3` seed, all `system_*` roles, themed icon tinting, M3 Expressive color & shape tokens | `verified` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
-- [x] A.2 Typography: AOSP & Pixel type styles (`display`, `headline`, `title`, `body`, `label`, `Emphasized`), clock fonts, variable font axes using Google Sans & Google Sans Flex | `verified` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
-- [x] A.3 Shapes (including Expressive shape morphing), elevation, state layers, ripple specs, focus states, blur (`ComposeBlurUtils`, `34dp`) & translucency tokens | `verified` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
-- [x] A.4 Sounds & haptics: lock, unlock, charging, camera shutter, notification, volume tick, and `VibrationEffect` / `HapticFeedbackConstants` pulled via fetch script | `verified` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A.1 Material You: dynamic color from wallpaper (`QuantizerCelebi`, `Score`, `Hct`, `TonalPalette`, `DynamicScheme`), light/dark, default `0xFF1B6EF3` seed, all `system_*` roles, themed icon tinting, M3 Expressive color & shape tokens | `source verified` (emulator/Pixel ref-diff pending) | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A.2 Typography: AOSP & Pixel type styles (`display`, `headline`, `title`, `body`, `label`, `Emphasized`), clock fonts, variable font axes using Google Sans & Google Sans Flex | `matched with exceptions` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A.3 Shapes (including Expressive shape morphing), elevation, state layers, ripple specs, focus states, blur (`ComposeBlurUtils`, `34dp`) & translucency tokens | `matched with exceptions` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A.4 Sounds & haptics: lock, unlock, charging, camera shutter, notification, volume tick, and `VibrationEffect` / `HapticFeedbackConstants` pulled via fetch script | `matched with exceptions` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+
+## Section A2 — Material 3 Expressive
+- [ ] A2.1 Spatial and effects springs across tiles, shade, launcher, dialogs and sheets | `source verified` (exact `ExpressiveMotionTokens` + `HuiScaledExpressiveMotionScheme`; ref-diff pending) | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A2.2 Expressive shapes and per-component morph timings | `source verified` (`ShapeTokens`, `SpaSettingsShapes`, `animateExpressiveCornerShapeAsState`) | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A2.3 Dynamic color roles and surface treatments in QS, notifications and Settings | `source verified` (`TileDefaults` + `ShadeColors` frosted panel roles) | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A2.4 Emphasized typography and source-derived variable font axes | `matched with exceptions` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A2.5 Expressive controls, progress indicators, FABs, toolbars, dialogs and sheets | `source verified` (`HuiExpressiveComponents`, wavy progress, loading/split/toggle tokens; per-screen adoption tracked in B–G) | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A2.6 Shade, QS, launcher and lockscreen blur, depth and fallbacks | `matched with exceptions` (`BlurUtils` linear lerp + `aospSurfaceBlur` translucent fallback) | [FIDELITY.md#section-a](FIDELITY.md#section-a)
+- [ ] A2.7 Per-surface component, shape and spring audit across B–G | `source verified` | [FIDELITY.md#section-a](FIDELITY.md#section-a)
 
 ## Section B — Launcher (Pixel Launcher look and behavior)
 ### B1. Grid and device profile
@@ -44,14 +55,14 @@ Statuses: `not started` | `in progress` | `ported` | `verified` | `blocked`
 - [ ] B3.3 Search results UI: layout, categories, suggestions, empty states with local fake data | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 ### B4. Recents / Overview (Quickstep)
 - [ ] B4.1 Task carousel: card size, aspect ratio, corner radius, spacing, snapping/scroll physics, overscroll, Clear all, task icon/title chip, swipe-up close | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
-- [ ] B4.2 Actions row: Screenshot, Select, Share layout & animation | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
-- [x] B4.3 Split screen: split selection UI, divider behavior, app pair flow | `verified` (desktop preview) | [FIDELITY.md#section-b](FIDELITY.md#section-b)
+- [ ] B4.2 Actions row: Screenshot, Select, Share layout & animation | `in progress` (desktop capture, text and clipboard actions available) | [FIDELITY.md#section-b](FIDELITY.md#section-b)
+- [ ] B4.3 Split screen: split selection UI, divider behavior, app pair flow | `in progress` (desktop split prototype; no Shell/reference verification) | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.4 Quick switch: bottom-edge scrub between recent apps with velocity mapping | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.5 Task thumbnails: scaling, clipping, rounded corners, transition from app | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B4.6 App bubbles & bubble bar entry points in Launcher/SystemUI | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 ### B5. App open/close and gesture transitions
 - [ ] B5.1 `QuickstepTransitionManager`: icon-to-window expansion, scrim, icon fade, window radius, return-to-home contraction, finger-following swipe-up scaling | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
-- [ ] B5.2 Predictive back (back-to-home, cross-activity, cross-task) progress mappings | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
+- [ ] B5.2 Predictive back (back-to-home, cross-activity, cross-task) progress mappings | `in progress` (desktop swipe preview and cancel) | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 - [ ] B5.3 Shape/radius morph, cross-fades, staggers with Expressive motion | `not started` | [FIDELITY.md#section-b](FIDELITY.md#section-b)
 ### B6. Launcher settings and wallpaper/styles
 - [ ] B6.1 Home settings screen (rotation, notification dots, suggestions) & Wallpaper & style picker (themed icons, color palettes, grid size, clock style) | `in progress` | [FIDELITY.md#section-b](FIDELITY.md#section-b)

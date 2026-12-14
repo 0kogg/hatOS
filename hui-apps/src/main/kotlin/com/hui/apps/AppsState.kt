@@ -35,6 +35,14 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     val callHistory = mutableStateListOf<CallEntry>()
     var phoneTab by mutableStateOf("Keypad")
     var clockTab by mutableStateOf("Alarm")
+    var bedtimeEnabled by mutableStateOf(false)
+    var bedtimeDraft by mutableStateOf("22:30")
+    var wakeDraft by mutableStateOf("07:00")
+    var bedtimeSchedule by mutableStateOf<Pair<java.time.LocalTime, java.time.LocalTime>?>(null)
+        private set
+    var bedtimeError by mutableStateOf(false)
+        private set
+    private var lastBedtimeNotice: LocalDate? = null
     var clockTime by mutableStateOf("09:41")
     var clockDate by mutableStateOf("Monday, December 14")
     private val firedAlarms = mutableSetOf<Pair<Int, LocalDate>>()
@@ -191,6 +199,22 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
         alarms.filter { it.enabled && it.hour == time.hour && it.minute == time.minute }.forEach { alarm ->
             if (firedAlarms.add(alarm.id to time.toLocalDate())) notify(AppNotice("alarm-${alarm.id}", "clock", alarm.label, "%02d:%02d".format(alarm.hour, alarm.minute)))
         }
+        val bedtime = bedtimeSchedule?.first ?: return
+        if (bedtimeEnabled && time.hour == bedtime.hour && time.minute == bedtime.minute &&
+            lastBedtimeNotice != time.toLocalDate()) {
+            lastBedtimeNotice = time.toLocalDate()
+            notify(AppNotice("bedtime", "clock", "Time to wind down", "Your wake time is ${bedtimeSchedule?.second}"))
+        }
+    }
+
+    fun saveBedtime(): Boolean {
+        val bedtime = runCatching { java.time.LocalTime.parse(bedtimeDraft.trim()) }.getOrNull()
+        val wake = runCatching { java.time.LocalTime.parse(wakeDraft.trim()) }.getOrNull()
+        bedtimeError = bedtime == null || wake == null || bedtime == wake
+        if (bedtimeError) return false
+        bedtimeSchedule = requireNotNull(bedtime) to requireNotNull(wake)
+        bedtimeEnabled = true
+        return true
     }
     fun takePhoto() {
         if (cameraMode == "Video") recording = !recording
