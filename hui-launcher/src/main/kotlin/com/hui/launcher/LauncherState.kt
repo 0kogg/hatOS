@@ -60,6 +60,10 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
         private set
     private var quickSwitchOrder: List<String>? = null
     val pinnedApps = mutableStateListOf("mail", "photos", "settings")
+    val pageTwoApps = mutableStateListOf(
+        "browser", "calculator", "calendar", "camera", "clock",
+        "contacts", "files", "maps", "messages", "phone",
+    )
     val folderApps = mutableStateListOf("mail", "maps", "photos")
     var editingWorkspace by mutableStateOf(false)
     var overviewActionsOpen by mutableStateOf(false)
@@ -251,8 +255,38 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
         pinnedApps.add(index, id)
     }
 
+    fun reorderPageTwo(id: String, index: Int) {
+        val from = pageTwoApps.indexOf(id)
+        if (from < 0 || index !in pageTwoApps.indices || from == index) return
+        pageTwoApps.removeAt(from)
+        pageTwoApps.add(index, id)
+    }
+
+    fun moveAppToPage(id: String, targetPage: Int, targetIndex: Int = -1) {
+        if (targetPage == 0) {
+            pageTwoApps.remove(id)
+            folderApps.remove(id)
+            val idx = if (targetIndex >= 0) targetIndex.coerceIn(0, pinnedApps.size) else pinnedApps.size
+            if (id in pinnedApps) {
+                reorderPinned(id, idx.coerceAtMost(pinnedApps.lastIndex))
+            } else {
+                pinnedApps.add(idx, id)
+            }
+        } else {
+            pinnedApps.remove(id)
+            folderApps.remove(id)
+            val idx = if (targetIndex >= 0) targetIndex.coerceIn(0, pageTwoApps.size) else pageTwoApps.size
+            if (id in pageTwoApps) {
+                reorderPageTwo(id, idx.coerceAtMost(pageTwoApps.lastIndex))
+            } else {
+                pageTwoApps.add(idx, id)
+            }
+        }
+    }
+
     fun movePinToFolder(id: String) {
-        if (pinnedApps.remove(id) && id !in folderApps) folderApps.add(id)
+        val removed = pinnedApps.remove(id) || pageTwoApps.remove(id)
+        if (removed && id !in folderApps) folderApps.add(id)
     }
 
     fun moveFolderAppToHome(id: String) {

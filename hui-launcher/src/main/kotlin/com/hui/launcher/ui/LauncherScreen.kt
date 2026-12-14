@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.combinedClickable
@@ -38,9 +39,9 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.draw.drawWithContent
@@ -49,6 +50,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -62,8 +66,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.hui.launcher.*
 import com.hui.launcher.profile.*
+import com.hui.launcher.tokens.*
 import com.hui.tokens.HuiPlatformTheme
 import com.hui.tokens.dimen.UiConfiguration
+import com.hui.tokens.effects.aospSurfaceBlur
 import com.hui.tokens.type.HuiSymbol
 import com.hui.tokens.motion.HuiMotionTokens
 import com.hui.tokens.motion.LocalAnimScale
@@ -95,59 +101,125 @@ fun LauncherScreen(
                     LauncherProfile.create(config.copy(widthPx = width, heightPx = height, density = hostDensity.density,
                         displayScale = 1f, fontScale = hostDensity.fontScale, isLandscape = width > height), state.gridName)
                 }
-                val wallpaperProgress by animateFloatAsState(if (state.surface == LauncherSurface.HOME) 1f else 1.07f,
-                    HuiMotionTokens.expressiveDefaultSpatial(animScale = animationScale))
-                Wallpaper(state.wallpaper, state.page, Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = wallpaperProgress; scaleY = wallpaperProgress
-                })
-                AnimatedContent(state.surface, transitionSpec = {
-                    fadeIn(HuiMotionTokens.aospTween(200, animScale = animationScale)) togetherWith
-                        fadeOut(HuiMotionTokens.aospTween(150, animScale = animationScale))
-                }, label = "launcher surface") { surface ->
-                    when (surface) {
-                        LauncherSurface.HOME -> Workspace(state, profile, config.isRtl)
-                        LauncherSurface.ALL_APPS -> AllApps(state, profile)
-                        LauncherSurface.OVERVIEW -> Overview(state, appContent, taskText)
-                        LauncherSurface.APP -> {
-                            val app = state.activeApp
-                            if (appContent != null && app != null) appContent(app) else AppLanding(state)
-                        }
-                        LauncherSurface.HOME_SETTINGS -> HomeSettings(state)
-                        LauncherSurface.WALLPAPER -> WallpaperSettings(state)
-                        LauncherSurface.WIDGETS -> WidgetPicker(state, profile)
-                        LauncherSurface.SPLIT -> state.splitPair?.let { SplitWorkspace(state, it, appContent, config.gestureNav) }
-                    }
+                val anchorRects = remember { mutableStateMapOf<String, Rect>() }
+                var pageProgress by remember { mutableStateOf(state.page.toFloat()) }
+                val firstPageCap = profile.columns * 2 - 1
+                val laterPageCap = profile.columns * profile.rows
+                val overflowCount = (state.pinnedApps.size - firstPageCap).coerceAtLeast(0)
+                val totalPages = 2 + (overflowCount + laterPageCap - 1) / laterPageCap
+                val wallpaperDepth = when {
+                    state.surface == LauncherSurface.HOME && state.editingWorkspace -> LauncherDepthTokens.EDIT_MODE_DEPTH
+                    state.surface == LauncherSurface.HOME && state.folderOpen -> 0.10f
+                    state.surface == LauncherSurface.HOME -> 0f
+                    state.surface == LauncherSurface.OVERVIEW -> LauncherDepthTokens.OVERVIEW_DEPTH
+                    state.surface == LauncherSurface.ALL_APPS ||
+                        state.surface == LauncherSurface.WIDGETS ||
+                        state.surface == LauncherSurface.WALLPAPER ||
+                        state.surface == LauncherSurface.HOME_SETTINGS -> LauncherDepthTokens.bottomSheetDepth
+                    else -> 0f
                 }
-                if (showStatusBar) StatusBar(state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW)
-                NavigationBar(state, config.gestureNav, onBack)
-                if (state.folderOpen) Folder(state, profile)
+                val backdropBlurProgress = when {
+                    state.folderOpen -> 0.85f
+                    state.shortcutsFor != null -> 0.45f
+                    else -> 0f
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .aospSurfaceBlur(
+                            progressProvider = { backdropBlurProgress },
+                            maxRadiusDp = FolderTokens.blurRadius,
+                        ),
+                ) {
+                    ParallaxWallpaper(
+                        style = state.wallpaper,
+                        pageProgress = if (state.surface == LauncherSurface.HOME) pageProgress else state.page.toFloat(),
+                        pageCount = totalPages,
+                        depth = wallpaperDepth,
+                        isRtl = config.isRtl,
+                    )
+                    AnimatedContent(state.surface, transitionSpec = {
+                        fadeIn(HuiMotionTokens.aospTween(200, animScale = animationScale)) togetherWith
+                            fadeOut(HuiMotionTokens.aospTween(150, animScale = animationScale))
+                    }, label = "launcher surface") { surface ->
+                        when (surface) {
+                            LauncherSurface.HOME -> Workspace(
+                                state = state,
+                                profile = profile,
+                                rtl = config.isRtl,
+                                onPageProgress = { pageProgress = it },
+                                onAnchorPositioned = { key, rect -> anchorRects[key] = rect },
+                            )
+                            LauncherSurface.ALL_APPS -> AllApps(state, profile)
+                            LauncherSurface.OVERVIEW -> Overview(state, appContent, taskText)
+                            LauncherSurface.APP -> {
+                                val app = state.activeApp
+                                if (appContent != null && app != null) appContent(app) else AppLanding(state)
+                            }
+                            LauncherSurface.HOME_SETTINGS -> HomeSettings(state)
+                            LauncherSurface.WALLPAPER -> WallpaperSettings(state)
+                            LauncherSurface.WIDGETS -> WidgetPicker(state, profile)
+                            LauncherSurface.SPLIT -> state.splitPair?.let { SplitWorkspace(state, it, appContent, config.gestureNav) }
+                        }
+                    }
+                    if (showStatusBar) StatusBar(state.surface == LauncherSurface.HOME || state.surface == LauncherSurface.OVERVIEW)
+                    NavigationBar(state, config.gestureNav, onBack)
+                }
+                if (state.folderOpen) OpenFolderPopup(state, profile)
                 if (state.homeMenu) HomeMenu(state)
-                state.shortcutsFor?.let { Shortcuts(state, it) }
+                state.shortcutsFor?.let { appId ->
+                    PopupContainerWithArrow(
+                        state = state,
+                        appId = appId,
+                        anchorRect = anchorRects[appId] ?: fallbackAnchorRectForApp(appId, state, profile, config.isRtl),
+                        parentSizePx = IntSize(width, height),
+                        isRtl = config.isRtl,
+                    )
+                }
             }
         }
     }
 }
 
-@Composable
-private fun Wallpaper(style: Int, page: Int, modifier: Modifier) {
-    val pageOffset by animateFloatAsState(page.toFloat(), HuiMotionTokens.expressiveDefaultSpatial(animScale = LocalAnimScale.current))
-    Canvas(modifier) {
-        val blue = style == 0
-        drawRect(Brush.verticalGradient(if (blue) listOf(Color(0xFF142F4B), Color(0xFF6B8DAB), Color(0xFFC0CDD3))
-            else listOf(Color(0xFF263E35), Color(0xFF799888), Color(0xFFD2D7B7))))
-        val shift = pageOffset * size.width * .08f
-        drawCircle(if (blue) Color(0xFF9AAFC7) else Color(0xFFBAC6A3), size.width * .92f,
-            Offset(size.width * 1.02f - shift, size.height * .4f))
-        drawCircle(Brush.radialGradient(listOf(if (blue) Color(0xFFC3D3E0) else Color(0xFFD8DFBE),
-            if (blue) Color(0xFF728FAE) else Color(0xFF7B9881)), center = Offset(size.width * .5f, size.height * .7f), radius = size.height * .6f),
-            size.width * 1.22f, Offset(size.width * .02f - shift, size.height * .88f))
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF384F68), Color(0xFF162B40))), size.width * .84f,
-            Offset(size.width * 1.1f - shift, size.height * 1.02f))
+private fun fallbackAnchorRectForApp(
+    appId: String,
+    state: LauncherState,
+    profile: LauncherProfile,
+    rtl: Boolean,
+): Rect? {
+    val dock = (if (profile.invariant.grid.hotseat < 5) LauncherApps.dock.filter { it != "maps" } else LauncherApps.dock)
+        .take(profile.invariant.grid.hotseat)
+    val dockIndex = dock.indexOf(appId)
+    if (dockIndex >= 0 && !profile.isVerticalDock) {
+        val logical = if (rtl) dock.lastIndex - dockIndex else dockIndex
+        val icon = profile.iconSize
+        val borderSpace = profile.hotseatMetrics.borderSpacePx
+        val dockWidth = dock.size * icon + (dock.size - 1) * borderSpace
+        val dockStartX = (profile.width - dockWidth) / 2
+        val x = dockStartX + logical * (icon + borderSpace)
+        val y = profile.hotseatTop
+        return Rect(x.toFloat(), y.toFloat(), (x + icon).toFloat(), (y + icon).toFloat())
     }
+    val pinIdx = state.pinnedApps.indexOf(appId)
+    val firstPageCapacity = profile.columns * 2 - 1
+    if (pinIdx in 0 until firstPageCapacity) {
+        val onBottomRow = pinIdx < profile.columns
+        val col = if (onBottomRow) pinIdx else pinIdx - profile.columns + 1
+        val row = if (onBottomRow) profile.rows - 1 else profile.rows - 2
+        val cell = profile.cell(col, row, rtl)
+        return Rect(cell.x.toFloat(), cell.y.toFloat(), (cell.x + cell.width).toFloat(), (cell.y + cell.height).toFloat())
+    }
+    return null
 }
 
 @Composable
-private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boolean) {
+private fun Workspace(
+    state: LauncherState,
+    profile: LauncherProfile,
+    rtl: Boolean,
+    onPageProgress: (Float) -> Unit,
+    onAnchorPositioned: (String, Rect) -> Unit,
+) {
     val density = LocalDensity.current
     fun dp(px: Int) = with(density) { px.toDp() }
     val firstPageCapacity = profile.columns * 2 - 1
@@ -157,6 +229,37 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
     val pager = rememberPagerState(initialPage = state.page.coerceIn(0, pageCount - 1), pageCount = { pageCount })
     val scope = rememberCoroutineScope()
     LaunchedEffect(pager.currentPage) { state.page = pager.currentPage }
+    LaunchedEffect(pager.currentPage, pager.currentPageOffsetFraction) {
+        onPageProgress(pager.currentPage + pager.currentPageOffsetFraction)
+    }
+
+    val animScale = LocalAnimScale.current
+    val editScale by animateFloatAsState(
+        targetValue = if (state.editingWorkspace) 0.80f else 1f,
+        animationSpec = HuiMotionTokens.aospTween(LauncherDepthTokens.EDIT_MODE_TRANSITION_MS, animScale = animScale),
+        label = "editWorkspaceScale",
+    )
+    var dropToRemoveRect by remember { mutableStateOf<Rect?>(null) }
+    var folderRootRect by remember { mutableStateOf<Rect?>(null) }
+    val page0CellRects = remember { mutableStateMapOf<Int, Rect>() }
+    val page1CellRects = remember { mutableStateMapOf<Int, Rect>() }
+    var activeDragHoverRemove by remember { mutableStateOf(false) }
+    var lastEdgeFlipNs by remember { mutableStateOf(0L) }
+
+    fun handleEditDragMove(rootPoint: Offset) {
+        activeDragHoverRemove = dropToRemoveRect?.contains(rootPoint) == true
+        val now = System.nanoTime()
+        if (now - lastEdgeFlipNs < 550_000_000L) return
+        val edgeMargin = profile.width * 0.08f
+        if (rootPoint.x < edgeMargin && pager.currentPage > 0) {
+            lastEdgeFlipNs = now
+            scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+        } else if (rootPoint.x > profile.width - edgeMargin && pager.currentPage < pageCount - 1) {
+            lastEdgeFlipNs = now
+            scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+        }
+    }
+
     Box(Modifier.fillMaxSize().pointerInput(state, state.editingWorkspace) {
         if (state.editingWorkspace) return@pointerInput
         var drag = 0f
@@ -164,45 +267,61 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
             drag += amount; change.consume()
         }, onDragEnd = { if (drag < -64.dp.toPx()) state.show(LauncherSurface.ALL_APPS) })
     }, contentAlignment = AbsoluteAlignment.TopLeft) {
-        HorizontalPager(pager, modifier = Modifier.fillMaxSize()) { page ->
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = editScale
+                    scaleY = editScale
+                    transformOrigin = TransformOrigin(0.5f, 0.46f)
+                },
+            contentPadding = if (state.editingWorkspace) PaddingValues(horizontal = 24.dp) else PaddingValues(0.dp),
+            pageSpacing = if (state.editingWorkspace) 12.dp else 0.dp,
+        ) { page ->
             Box(Modifier.fillMaxSize().pointerInput(state) {
                 detectTapGestures(onLongPress = { state.homeMenu = true })
             }, contentAlignment = AbsoluteAlignment.TopLeft) {
+                if (state.editingWorkspace) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(
+                                top = if (profile.isVerticalDock) 36.dp else 44.dp,
+                                bottom = if (profile.isVerticalDock) 28.dp else dp(profile.hotseatHeight) + 12.dp,
+                            )
+                            .clip(RoundedCornerShape(EditModeTokens.panelCornerRadius))
+                            .background(Color.White.copy(alpha = LauncherDepthTokens.EDIT_MODE_BACKGROUND_ALPHA))
+                            .border(
+                                width = EditModeTokens.panelBorderWidth,
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                shape = RoundedCornerShape(EditModeTokens.panelCornerRadius),
+                            ),
+                    )
+                }
                 if (page == 0) {
-                    Column(Modifier.align(Alignment.TopStart).padding(start = dp(profile.workspacePadding.left + profile.cellLayoutPadding.left + profile.insets.left), top = 72.dp)) {
-                    Text(state.homeDate, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            HuiSymbol("sunny", size = 20.dp, tint = Color(0xFFFFDCA0))
-                            Text("  28°", color = Color.White, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
+                    val smartspaceStart = dp(profile.workspacePadding.left + profile.cellLayoutPadding.left + profile.insets.left)
+                    val smartspaceTop = if (profile.isVerticalDock) dp(profile.insets.top + profile.cellLayoutPadding.top) + 4.dp else 68.dp
+                    SmartspaceHeader(
+                        dateLabel = state.homeDate,
+                        isLandscape = profile.isVerticalDock,
+                        modifier = Modifier.align(Alignment.TopStart).padding(start = smartspaceStart, top = smartspaceTop),
+                        onOpenCalendar = { state.launch("calendar") },
+                    )
                     state.widgets.filter { it.column + it.spanX <= profile.columns && it.row + it.spanY <= profile.rows - 2 }.forEach { widget ->
                         val cell = profile.widgetCell(widget.column, widget.row, rtl, widget.spanX, widget.spanY)
                         WorkspaceWidgetView(widget, state, profile, rtl, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }.size(dp(cell.width), dp(cell.height)))
                     }
-                    // A local folder is provided for interaction; Pixel default layout assets are not bundled.
                     val folderCell = profile.cell(0, (profile.rows - 2).coerceAtLeast(1), rtl)
-                    Box(Modifier.absoluteOffset { IntOffset(folderCell.x, folderCell.y) }.size(dp(folderCell.width), dp(folderCell.height)),
-                        contentAlignment = Alignment.Center) {
-                        val fLabelSize = with(density) { profile.labelSize.toSp() }
-                        val fPad = dp(profile.iconLabelPadding)
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(dp(profile.iconSize)), contentAlignment = Alignment.Center) {
-                                Surface(Modifier.size(dp(profile.iconSize) * .92f).semantics { contentDescription = "Open ${state.folderName} folder" }
-                                    .clickable { state.folderOpen = true }, shape = CircleShape, color = Color(0xDDD6E4EF)) {
-                                    Row(Modifier.padding(dp(profile.iconSize) * .12f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                        for (id in state.folderApps.take(2)) {
-                                            val app = LauncherApps.get(id)
-                                            HuiSymbol(app.symbol, size = dp(profile.iconSize) * .3f, tint = Color(app.color))
-                                        }
-                                    }
-                                }
-                            }
-                            if (fPad > 0.dp) Spacer(Modifier.height(fPad))
-                            Text(state.folderName, color = Color.White, fontSize = fLabelSize, lineHeight = fLabelSize * 1.15f, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+                    FolderIconPreview(
+                        state = state,
+                        profile = profile,
+                        isRtl = rtl,
+                        modifier = Modifier
+                            .absoluteOffset { IntOffset(folderCell.x, folderCell.y) }
+                            .size(dp(folderCell.width), dp(folderCell.height))
+                            .onGloballyPositioned { folderRootRect = it.boundsInRoot() },
+                    )
                     val cells = List(firstPageCapacity) { index ->
                         val onBottomRow = index < profile.columns
                         profile.cell(if (onBottomRow) index else index - profile.columns + 1,
@@ -210,27 +329,87 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
                     }
                     state.pinnedApps.take(firstPageCapacity).forEachIndexed { index, id ->
                         key(id) {
-                            WorkspacePin(state, id, index, cells[index], profile) { position ->
+                            WorkspacePin(
+                                state = state,
+                                id = id,
+                                index = index,
+                                cell = cells[index],
+                                profile = profile,
+                                onCellBounds = { page0CellRects[index] = it },
+                                onAnchorPositioned = onAnchorPositioned,
+                                onDragMove = ::handleEditDragMove,
+                            ) { rootPoint ->
+                                activeDragHoverRemove = false
                                 when {
-                                    position.y < with(density) { 102.dp.toPx() } &&
-                                        position.x in profile.width * .28f..profile.width * .72f -> state.pinnedApps.remove(id)
-                                    folderCell.contains(position) -> state.movePinToFolder(id)
+                                    dropToRemoveRect?.contains(rootPoint) == true ||
+                                        (rootPoint.y < with(density) { 102.dp.toPx() } &&
+                                            rootPoint.x in profile.width * .28f..profile.width * .72f) -> {
+                                        state.pinnedApps.remove(id)
+                                    }
+                                    pager.currentPage == 0 && folderRootRect?.contains(rootPoint) == true -> {
+                                        state.movePinToFolder(id)
+                                    }
+                                    pager.currentPage == 0 -> {
+                                        val target = page0CellRects.entries
+                                            .firstOrNull { (_, r) -> r.contains(rootPoint) }?.key
+                                        if (target != null) {
+                                            state.reorderPinned(id, target.coerceAtMost(state.pinnedApps.lastIndex))
+                                        }
+                                    }
                                     else -> {
-                                        val target = cells.indexOfFirst { it.contains(position) }
-                                        if (target >= 0) state.reorderPinned(id, target.coerceAtMost(state.pinnedApps.lastIndex))
+                                        val target = page1CellRects.entries
+                                            .firstOrNull { (_, r) -> r.contains(rootPoint) }?.key ?: -1
+                                        state.moveAppToPage(id, pager.currentPage, target)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (page == 1) {
+                    val pageApps = state.pageTwoApps.take(profile.columns * minOf(3, profile.rows))
+                    pageApps.forEachIndexed { index, id ->
+                        val cell = profile.cell(index % profile.columns, index / profile.columns, rtl)
+                        key("p2-$id") {
+                            WorkspacePin(
+                                state = state,
+                                id = id,
+                                index = index,
+                                cell = cell,
+                                profile = profile,
+                                onCellBounds = { page1CellRects[index] = it },
+                                onAnchorPositioned = onAnchorPositioned,
+                                onDragMove = ::handleEditDragMove,
+                            ) { rootPoint ->
+                                activeDragHoverRemove = false
+                                when {
+                                    dropToRemoveRect?.contains(rootPoint) == true -> state.pageTwoApps.remove(id)
+                                    pager.currentPage == 0 && folderRootRect?.contains(rootPoint) == true -> {
+                                        state.movePinToFolder(id)
+                                    }
+                                    pager.currentPage == 0 -> {
+                                        val target = page0CellRects.entries
+                                            .firstOrNull { (_, r) -> r.contains(rootPoint) }?.key ?: -1
+                                        state.moveAppToPage(id, 0, target)
+                                    }
+                                    else -> {
+                                        val target = page1CellRects.entries
+                                            .firstOrNull { (_, r) -> r.contains(rootPoint) }?.key
+                                        if (target != null) {
+                                            state.reorderPageTwo(id, target.coerceAtMost(state.pageTwoApps.lastIndex))
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 } else {
-                    val apps = if (page == 1) LauncherApps.all.take(profile.columns * minOf(3, profile.rows)) else
-                        state.pinnedApps.drop(firstPageCapacity + (page - 2) * laterPageCapacity).take(laterPageCapacity).map { LauncherApps.get(it) }
+                    val apps = state.pinnedApps.drop(firstPageCapacity + (page - 2) * laterPageCapacity)
+                        .take(laterPageCapacity).map { LauncherApps.get(it) }
                     apps.forEachIndexed { index, app ->
                         val cell = profile.cell(index % profile.columns, index / profile.columns, rtl)
-                            AppCell(app, state, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }.size(dp(cell.width), dp(cell.height)),
-                                iconSize = dp(profile.iconSize), labelSize = with(density) { profile.labelSize.toSp() },
-                                labelPadding = dp(profile.iconLabelPadding))
+                        AppCell(app, state, Modifier.absoluteOffset { IntOffset(cell.x, cell.y) }.size(dp(cell.width), dp(cell.height)),
+                            iconSize = dp(profile.iconSize), labelSize = with(density) { profile.labelSize.toSp() },
+                            labelPadding = dp(profile.iconLabelPadding), onAnchorPositioned = onAnchorPositioned)
                     }
                 }
             }
@@ -238,36 +417,62 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
         if (state.editingWorkspace) {
             Row(Modifier.align(Alignment.TopCenter).padding(top = 42.dp).zIndex(2f),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.errorContainer) {
+                Surface(
+                    modifier = Modifier.onGloballyPositioned { dropToRemoveRect = it.boundsInRoot() },
+                    shape = CircleShape,
+                    color = if (activeDragHoverRemove) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.errorContainer,
+                    contentColor = if (activeDragHoverRemove) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer,
+                ) {
                     Text("Drop to remove", Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
                 FilledTonalButton(onClick = { state.editingWorkspace = false }) { Text("Done editing") }
             }
         }
-        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = if (profile.isVerticalDock) 30.dp else dp(profile.hotseatHeight) + 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(pageCount) { page ->
-                Box(Modifier.size(12.dp).clickable { scope.launch { pager.animateScrollToPage(page) } }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White.copy(alpha = if (state.page == page) 1f else .4f)))
+        WorkspacePageIndicatorDots(
+            pageCount = pageCount,
+            pagePosition = pager.currentPage + pager.currentPageOffsetFraction,
+            isRtl = rtl,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (profile.isVerticalDock) 10.dp else dp(profile.hotseatHeight)),
+            onSelectPage = { page ->
+                scope.launch {
+                    if (animScale <= 0f) pager.scrollToPage(page) else pager.animateScrollToPage(page)
                 }
-            }
-        }
+            },
+        )
         val dock = (if (profile.invariant.grid.hotseat < 5) LauncherApps.dock.filter { it != "maps" } else LauncherApps.dock)
             .take(profile.invariant.grid.hotseat)
         dock.forEachIndexed { index, id ->
             val logical = if (rtl && !profile.isVerticalDock) dock.lastIndex - index else index
             val icon = profile.iconSize
-            val dockX = if (profile.isVerticalDock) profile.hotseatLeft + (profile.hotseatWidth - icon) / 2 else
-                profile.insets.left + profile.workspaceX.start + logical * (profile.workspaceX.cell + profile.workspaceX.gutter) + (profile.workspaceX.cell - icon) / 2
+            val dockX = if (profile.isVerticalDock) {
+                profile.hotseatLeft + (profile.hotseatWidth - icon) / 2
+            } else {
+                val borderSpace = profile.hotseatMetrics.borderSpacePx
+                val dockSpanW = dock.size * icon + (dock.size - 1).coerceAtLeast(0) * borderSpace
+                val startX = (profile.width - dockSpanW) / 2
+                startX + logical * (icon + borderSpace)
+            }
             val dockY = if (profile.isVerticalDock) profile.hotseatTop + (index * 2 + 1) * profile.hotseatHeight / (dock.size * 2) - icon / 2 else profile.hotseatTop
-            AppCell(LauncherApps.get(id), state, Modifier.absoluteOffset { IntOffset(dockX, dockY) }.size(dp(icon)),
-                showLabel = false, iconSize = dp(icon))
+            AppCell(
+                app = LauncherApps.get(id),
+                state = state,
+                modifier = Modifier.absoluteOffset { IntOffset(dockX, dockY) }.size(dp(icon)),
+                showLabel = false,
+                iconSize = dp(icon),
+                onAnchorPositioned = onAnchorPositioned,
+            )
         }
         if (!profile.isVerticalDock) {
-            SearchPill("", { state.show(LauncherSurface.ALL_APPS) }, Modifier
-                .absoluteOffset { IntOffset(profile.qsbLeft, profile.qsbTop) }
-                .width(dp(profile.qsbWidth))
-                .height(dp(profile.qsbHeight)))
+            QsbSearchPill(
+                onOpenSearch = { state.show(LauncherSurface.ALL_APPS) },
+                onOpenCamera = { state.launch("camera") },
+                modifier = Modifier
+                    .absoluteOffset { IntOffset(profile.qsbLeft, profile.qsbTop) }
+                    .width(dp(profile.qsbWidth))
+                    .height(dp(profile.qsbHeight)),
+            )
         } else {
             IconButton(onClick = { state.show(LauncherSurface.ALL_APPS) }, modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 24.dp)) {
                 HuiSymbol("search", tint = Color.White)
@@ -276,26 +481,43 @@ private fun Workspace(state: LauncherState, profile: LauncherProfile, rtl: Boole
     }
 }
 
-private fun CellRect.contains(point: Offset) =
-    point.x >= x && point.x < x + width && point.y >= y && point.y < y + height
-
 @Composable
-private fun WorkspacePin(state: LauncherState, id: String, index: Int, cell: CellRect,
-    profile: LauncherProfile, onDrop: (Offset) -> Unit) {
+private fun WorkspacePin(
+    state: LauncherState,
+    id: String,
+    index: Int,
+    cell: CellRect,
+    profile: LauncherProfile,
+    onCellBounds: (Rect) -> Unit,
+    onAnchorPositioned: (String, Rect) -> Unit,
+    onDragMove: (Offset) -> Unit,
+    onDropRoot: (Offset) -> Unit,
+) {
     val density = LocalDensity.current
     val app = LauncherApps.get(id)
     var offset by remember { mutableStateOf(Offset.Zero) }
-    val drop by rememberUpdatedState(onDrop)
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val drop by rememberUpdatedState(onDropRoot)
+    val moveCb by rememberUpdatedState(onDragMove)
     val editor = if (state.editingWorkspace) {
         Modifier.pointerInput(id, cell) {
-            detectDragGestures(onDragStart = { offset = Offset.Zero },
+            detectDragGestures(
+                onDragStart = { offset = Offset.Zero },
                 onDragCancel = { offset = Offset.Zero },
                 onDragEnd = {
-                    val point = Offset(cell.x + cell.width / 2f, cell.y + cell.height / 2f) + offset
+                    val rootPoint = coords?.localToRoot(
+                        Offset(cell.width / 2f + offset.x, cell.height / 2f + offset.y),
+                    ) ?: Offset(cell.x + cell.width / 2f, cell.y + cell.height / 2f) + offset
                     offset = Offset.Zero
-                    drop(point)
+                    drop(rootPoint)
                 },
-                onDrag = { change, delta -> change.consume(); offset += delta })
+                onDrag = { change, delta ->
+                    change.consume()
+                    offset += delta
+                    coords?.localToRoot(Offset(cell.width / 2f + offset.x, cell.height / 2f + offset.y))
+                        ?.let(moveCb)
+                },
+            )
         }.semantics {
             customActions = buildList {
                 if (index > 0) add(CustomAccessibilityAction("Move earlier") { state.reorderPinned(id, index - 1); true })
@@ -304,42 +526,35 @@ private fun WorkspacePin(state: LauncherState, id: String, index: Int, cell: Cel
                 add(CustomAccessibilityAction("Remove pin") { state.pinnedApps.remove(id) })
             }
         }
-    } else Modifier
-    AppCell(app, state, Modifier.zIndex(if (offset != Offset.Zero) 1f else 0f)
-        .absoluteOffset { IntOffset(cell.x, cell.y) }
-        .size(with(density) { cell.width.toDp() }, with(density) { cell.height.toDp() })
-        .then(editor).graphicsLayer { translationX = offset.x; translationY = offset.y },
+    } else {
+        Modifier
+    }
+    AppCell(
+        app = app,
+        state = state,
+        modifier = Modifier
+            .zIndex(if (offset != Offset.Zero) 1f else 0f)
+            .absoluteOffset { IntOffset(cell.x, cell.y) }
+            .size(with(density) { cell.width.toDp() }, with(density) { cell.height.toDp() })
+            .onGloballyPositioned {
+                coords = it
+                onCellBounds(it.boundsInRoot())
+            }
+            .then(editor)
+            .graphicsLayer {
+                translationX = offset.x
+                translationY = offset.y
+                if (offset != Offset.Zero) {
+                    scaleX = 1.08f
+                    scaleY = 1.08f
+                }
+            },
         iconSize = with(density) { profile.iconSize.toDp() },
         labelSize = with(density) { profile.labelSize.toSp() },
         labelPadding = with(density) { profile.iconLabelPadding.toDp() },
-        interactive = !state.editingWorkspace)
-}
-
-@Composable
-private fun AppCell(app: LauncherApp, state: LauncherState, modifier: Modifier = Modifier,
-    showLabel: Boolean = true, iconSize: Dp = 52.dp, labelSize: TextUnit = 12.sp, labelPadding: Dp = 0.dp,
-    labelColor: Color = Color.White, interactive: Boolean = true) {
-    Column(modifier.then(if (interactive) Modifier.combinedClickable(onClick = { state.launch(app.id) },
-        onLongClick = { state.shortcutsFor = app.id }) else Modifier)
-        .semantics { contentDescription = "Open ${app.label}" },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
-        Surface(Modifier.size(iconSize * .92f), shape = CircleShape,
-            color = if (state.themedIcons) MaterialTheme.colorScheme.primaryContainer else Color(0xFFF1F5FA), shadowElevation = 1.dp) {
-            Box(contentAlignment = Alignment.Center) {
-                HuiSymbol(app.symbol, size = iconSize * .55f, filled = true,
-                    tint = if (state.themedIcons) MaterialTheme.colorScheme.onPrimaryContainer else Color(app.color))
-                if (app.id == "messages" && state.notificationDots) Box(Modifier.align(Alignment.TopEnd).padding(5.dp)
-                    .size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-            }
-        }
-        }
-        if (showLabel) {
-            if (labelPadding > 0.dp) Spacer(Modifier.height(labelPadding))
-            Text(app.label, color = labelColor, fontSize = labelSize, lineHeight = labelSize * 1.15f,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        }
-    }
+        interactive = !state.editingWorkspace,
+        onAnchorPositioned = onAnchorPositioned,
+    )
 }
 
 @Composable
@@ -522,27 +737,6 @@ private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBa
     }
 }
 
-@Composable
-private fun Folder(state: LauncherState, profile: LauncherProfile) {
-    OverlayPanel(state.folderName, { state.folderOpen = false }) {
-        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (state.folderApps.isEmpty()) Text("This folder is empty")
-                for (row in state.folderApps.toList().chunked(profile.invariant.grid.folderColumns.coerceAtMost(3))) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (id in row) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                            val app = LauncherApps.get(id)
-                            AppCell(app, state, Modifier.fillMaxWidth().height(80.dp), iconSize = 42.dp, labelColor = MaterialTheme.colorScheme.onSurface)
-                            if (state.editingWorkspace) TextButton(onClick = { state.moveFolderAppToHome(id) },
-                                modifier = Modifier.semantics { contentDescription = "Move ${app.label} to Home" }) { Text("Move out") }
-                        }
-                    }
-                }
-                OutlinedTextField(state.folderName, { state.folderName = it.take(40) }, label = { Text("Folder name") }, singleLine = true)
-                TextButton(onClick = { state.folderOpen = false }) { Text("Done") }
-        }
-    }
-}
-
 /** Render overlays inside the phone surface so input, clipping and headless captures agree. */
 @Composable
 private fun OverlayPanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -568,17 +762,6 @@ private fun HomeMenu(state: LauncherState) {
         TextButton(onClick = { state.show(LauncherSurface.WIDGETS) }) { HuiSymbol("widgets"); Spacer(Modifier.width(12.dp)); Text("Widgets") }
         TextButton(onClick = { state.show(LauncherSurface.ALL_APPS) }) { HuiSymbol("apps"); Spacer(Modifier.width(12.dp)); Text("All apps") }
         TextButton(onClick = { state.homeMenu = false }) { Text("Done") }
-    }
-}
-
-@Composable
-private fun Shortcuts(state: LauncherState, id: String) {
-    val app = LauncherApps.get(id)
-    OverlayPanel(app.label, { state.shortcutsFor = null }) {
-        TextButton(onClick = { state.launch(id) }) { Text("Open ${app.label}") }
-        TextButton(onClick = { state.pin(id) }) { Text("Add to Home screen") }
-        if (id in state.pinnedApps) TextButton(onClick = { state.pinnedApps.remove(id); state.shortcutsFor = null }) { Text("Remove from Home screen") }
-        TextButton(onClick = { state.shortcutsFor = null }) { Text("Done") }
     }
 }
 
@@ -741,7 +924,7 @@ private fun WallpaperSettings(state: LauncherState) = SettingsPage("Wallpaper & 
     Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         repeat(2) { style ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Wallpaper(style, 0, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).clickable { state.wallpaper = style })
+                ParallaxWallpaper(style, 0f, 1, 0f, false, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).clickable { state.wallpaper = style })
                 TextButton(onClick = { state.wallpaper = style }) { Text(if (state.wallpaper == style) "Selected" else "Select") }
             }
         }

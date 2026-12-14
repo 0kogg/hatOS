@@ -1,6 +1,7 @@
 package com.hui.launcher
 
 import com.hui.launcher.profile.*
+import com.hui.launcher.tokens.*
 import com.hui.tokens.dimen.UiConfiguration
 import kotlin.math.abs
 import java.io.File
@@ -138,5 +139,24 @@ fun main() {
     LauncherPreferencesStore.save(storeFile, preferences)
     check(LauncherPreferences.from(LauncherPreferencesStore.load(storeFile)) == preferences)
     check(!File(storeFile.absolutePath + ".tmp").exists())
+
+    // Section B2 token & state checks (android17-qpr2-release)
+    check(abs(AppIconTokens.DOT_SIZE_PERCENTAGE - 0.228f) < 0.0001f)
+    check(abs(LauncherDepthTokens.wallpaperScaleForDepth(0f) - 1.10f) < 0.0001f)
+    check(abs(LauncherDepthTokens.wallpaperScaleForDepth(1f) - 1.00f) < 0.0001f)
+    check(abs(LauncherDepthTokens.parallaxFraction(1f, 2, isRtl = false) - 1f / 3f) < 0.0001f)
+    check(abs(LauncherDepthTokens.parallaxFraction(1f, 2, isRtl = true) - 2f / 3f) < 0.0001f)
+    val (pos0, sz0) = FolderTokens.previewItemPlacement(0, 4, 100f)
+    val (pos1, _) = FolderTokens.previewItemPlacement(1, 4, 100f)
+    val (pos2, _) = FolderTokens.previewItemPlacement(2, 4, 100f)
+    val (pos3, _) = FolderTokens.previewItemPlacement(3, 4, 100f)
+    check(abs(sz0 - 44f) < 0.01f) { "Unexpected 4-item folder mini-icon size: $sz0" }
+    check(pos0.x < pos1.x && pos0.y < pos2.y && pos2.x < pos3.x && pos1.y < pos3.y) {
+        "4-item ClippedFolderIconLayoutRule reading order failed: $pos0 $pos1 $pos2 $pos3"
+    }
+    state.moveAppToPage("mail", 1, 0)
+    check("mail" !in state.pinnedApps && state.pageTwoApps.first() == "mail")
+    state.moveAppToPage("mail", 0, 0)
+    check(state.pinnedApps.first() == "mail" && "mail" !in state.pageTwoApps)
     println("Launcher profile and navigation verification passed")
 }

@@ -162,7 +162,18 @@ fun verifyPhoneScreens(outDir: File) {
         tap("Done")
         drag(host.centerOfLabel("Open Settings"), host.centerOfLabel("Drop to remove"))
         check("settings" !in editing.launcher.pinnedApps)
-        println("PASS phone touch: workspace reorder, folder move, restore and removal")
+        tap("Done editing")
+        tap("Home screen page 2 of 2")
+        check(editing.launcher.page == 1) { "Page indicator dot 2 did not switch workspace page" }
+        tap("Home screen page 1 of 2")
+        check(editing.launcher.page == 0) { "Page indicator dot 1 did not return to workspace page 0" }
+        editing.launcher.shortcutsFor = "phone"; frame()
+        val addPt = host.centerOfLabel("Add to Home screen")
+        tap("Add to Home screen")
+        check("phone" in editing.launcher.pinnedApps && editing.launcher.shortcutsFor == null) {
+            "PopupContainerWithArrow 'Add to Home screen' action failed (pt=$addPt page=${editing.launcher.page} pins=${editing.launcher.pinnedApps} sc=${editing.launcher.shortcutsFor})"
+        }
+        println("PASS phone touch: workspace reorder, folder move, restore, removal, page dots & popup shortcuts")
     }
     capture("C01_lock_notifications", phone(true))
     capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })

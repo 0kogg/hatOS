@@ -1,290 +1,418 @@
-[
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "core/java/android/content/res/FontScaleConverterFactory.java",
-    "target": "reference/aosp/frameworks-base/FontScaleConverterFactory.java",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/java/android/content/res/FontScaleConverterFactory.java",
-    "sha256": "98f24551b90f380213d717e8cf158cf45550e13edde64449d62f694ce4b5a931"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "core/java/android/content/res/FontScaleConverterImpl.java",
-    "target": "reference/aosp/frameworks-base/FontScaleConverterImpl.java",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/java/android/content/res/FontScaleConverterImpl.java",
-    "sha256": "d8c94aca60cb69444c2cf9d20f9c81274ba9afe6d90f03a7803ade2f53e3cc08"
-  },
-  {
-    "repository": "frameworks/libs/systemui",
-    "commit": "0299634ef3abacd2110085a93bbd5ae8752c3950",
-    "source": "iconloaderlib/src/com/android/launcher3/icons/IconNormalizer.java",
-    "target": "reference/aosp/systemui-iconloader/IconNormalizer.java",
-    "url": "https://android.googlesource.com/platform/frameworks/libs/systemui/+/0299634ef3abacd2110085a93bbd5ae8752c3950/iconloaderlib/src/com/android/launcher3/icons/IconNormalizer.java",
-    "sha256": "c6d7e91658f538fa883699d451be8032ba9a3a914244ab1c9cfe17867bdf5bdf"
-  },
-  {
-    "repository": "frameworks/libs/systemui",
-    "commit": "0299634ef3abacd2110085a93bbd5ae8752c3950",
-    "source": "iconloaderlib/src/com/android/launcher3/icons/ShadowGenerator.java",
-    "target": "reference/aosp/systemui-iconloader/ShadowGenerator.java",
-    "url": "https://android.googlesource.com/platform/frameworks/libs/systemui/+/0299634ef3abacd2110085a93bbd5ae8752c3950/iconloaderlib/src/com/android/launcher3/icons/ShadowGenerator.java",
-    "sha256": "014ce6c93bb46fa4396ce9f346cf115cb37819db5a0aa765e67a3d36f60aee55"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java",
-    "target": "reference/aosp/launcher3/ClippedFolderIconLayoutRule.java",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java",
-    "sha256": "983e11e64ca7582cb55e3c602590d7274ba6b3d7031e08b961382d5ca7e79d9f"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/util/IconSizeSteps.kt",
-    "target": "reference/aosp/launcher3/IconSizeSteps.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/util/IconSizeSteps.kt",
-    "sha256": "f676af648974c71e7fb26146b86f207b941d530e585bc6bfff69b832abe20f18"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/util/CellContentDimensions.kt",
-    "target": "reference/aosp/launcher3/CellContentDimensions.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/util/CellContentDimensions.kt",
-    "sha256": "b65d9f14f1c14a156c7fe2a3695c9e7484f701d2cfb3398addc76f8ce338c26d"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/xml/device_profiles.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/device_profiles.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/device_profiles.xml",
-    "sha256": "2bceaf1c70fea0aae66b2cb2d32be0eb5a3bde354daeb53d59c53b69418a2237"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/xml/spec_fallback_workspace.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/spec_fallback_workspace.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_workspace.xml",
-    "sha256": "4850169ada9a4aacb373824a3b3a3c909a1915855e4b33a2b55c889f81086180"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/xml/spec_fallback_workspace_cell.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/spec_fallback_workspace_cell.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_workspace_cell.xml",
-    "sha256": "87a1a368d623a85459e01788a7e4293c344bdeeae95bc7e27a033680f4a6ec50"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/xml/spec_fallback_hotseat.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/spec_fallback_hotseat.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_hotseat.xml",
-    "sha256": "ae8e01f200b9c8514dc403616b6da22f2ab9dbd2b7aa9d4f77c6c7c3de0989ad"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/xml/spec_fallback_all_apps.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/spec_fallback_all_apps.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_all_apps.xml",
-    "sha256": "03dd889eaa2c411e590b16fe6c0345ca16db6e24eaa4b3d50074cdeb26c17cb9"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/xml/spec_fallback_all_apps_cell.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/spec_fallback_all_apps_cell.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_all_apps_cell.xml",
-    "sha256": "7b945c51f4ba28382ea1b7837b226f13d1c90065a3b281b10ce96113baeeb391"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/xml/spec_fallback_folder.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/spec_fallback_folder.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_folder.xml",
-    "sha256": "e1a3e0ca3e27b89ac8a5f5a2acce8ac477c5b54f5498f81e5633f2dddb2f3f7a"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "res/values/config.xml",
-    "target": "hui-launcher/src/main/resources/launcher3/config.xml",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/values/config.xml",
-    "sha256": "b262a9ff609bf7d180d7d1be4854c4cf5e82bc7ddfd284b2090241814c1a4b01"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt",
-    "target": "reference/aosp/frameworks-base/PlatformTheme.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt",
-    "sha256": "c59ebba67b1e2b54dba9d7e563aa69fc1cc397744458d9a86fc9b1d3882413f0"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/compose/core/src/com/android/compose/animation/Easings.kt",
-    "target": "reference/aosp/frameworks-base/Easings.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/animation/Easings.kt",
-    "sha256": "c64d71c1431fa2b58b7af08e9b7184aca9d77afea29a099cfeba826bd049f868"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/compose/core/src/com/android/compose/animation/Bounceable.kt",
-    "target": "reference/aosp/frameworks-base/Bounceable.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/animation/Bounceable.kt",
-    "sha256": "1a2438ca4da60eaf2f04fc18c1f07a44ddc4a7415f37c652af52890791486c8d"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt",
-    "target": "reference/aosp/frameworks-base/CommonTile.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt",
-    "sha256": "15db4d1eb2a1b7b7e94fa6b35da0ce262692535274b90d7e1b9be5c8d27a70d8"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt",
-    "target": "reference/aosp/frameworks-base/Tile.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt",
-    "sha256": "59ff519994bd3a8531145e3f3e1b93c4c44ce9a118848f20f516ae262d2deb96"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt",
-    "target": "reference/aosp/frameworks-base/SquishTile.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt",
-    "sha256": "4f330877e4f0a513603e0864e9fd5abd64350cb8ddca0b6b3a07ffb7e8d66722"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/BounceableInfo.kt",
-    "target": "reference/aosp/frameworks-base/BounceableInfo.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/BounceableInfo.kt",
-    "sha256": "3ffc06375f64f5959dfb194fea2036826d65c1a7f546aae511d33fd086f3deb5"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt",
-    "target": "reference/aosp/frameworks-base/BlurUtils.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt",
-    "sha256": "fbe0955b0a4031bb2d14d7b8af1f0db42e21a3b6878f2b12946497b065fa5b43"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SystemUI/src/com/android/systemui/keyguard/ui/transitions/BlurConfig.kt",
-    "target": "reference/aosp/frameworks-base/BlurConfig.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/keyguard/ui/transitions/BlurConfig.kt",
-    "sha256": "0c00777aa7c05932917cfb3ad7f255fdc49d63f9e322b07397eddb2f130883b6"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsShape.kt",
-    "target": "reference/aosp/frameworks-base/SettingsShape.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsShape.kt",
-    "sha256": "06675741c06bcabe6f2c4f1322b0978ca137b9cfb14498d7667f56ac314150b0"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsRadius.kt",
-    "target": "reference/aosp/frameworks-base/SettingsRadius.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsRadius.kt",
-    "sha256": "b5561d1577a50550121bf032ce9b1285e886692484860fd6f957b8b78a386743"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsSpace.kt",
-    "target": "reference/aosp/frameworks-base/SettingsSpace.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsSpace.kt",
-    "sha256": "8fc3340651ab101a7383210278c56d53b694aace0098d79548b4f9737ef8f8d1"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsDimension.kt",
-    "target": "reference/aosp/frameworks-base/SettingsDimension.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsDimension.kt",
-    "sha256": "4a9b0995f989f0925e41451c0738009b62bc9d66c3be2aba8b897fbae3c857f8"
-  },
-  {
-    "repository": "frameworks/base",
-    "commit": "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
-    "source": "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTheme.kt",
-    "target": "reference/aosp/frameworks-base/SettingsTheme.kt",
-    "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTheme.kt",
-    "sha256": "bf9207656a99cd4c085966ecdcf15488c0bba0870f0ca339a239e3d09868e8c7"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/DeviceProfile.kt",
-    "target": "reference/aosp/launcher3/DeviceProfile.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/DeviceProfile.kt",
-    "sha256": "45c9195fdcb3712dd657ae89ec3ef3f2f2d50e9381a382258b5d30590517eeda"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/deviceprofile/DeviceProfileBuilder.kt",
-    "target": "reference/aosp/launcher3/DeviceProfileBuilder.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/DeviceProfileBuilder.kt",
-    "sha256": "f87dc2db66a29def0f9bd009af681e3179be94e418cb532f996612b2bb3274fd"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/deviceprofile/WorkspaceProfile.kt",
-    "target": "reference/aosp/launcher3/WorkspaceProfile.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/WorkspaceProfile.kt",
-    "sha256": "0d2193e10c714018ca3b9647b3c7dc40b46592bc05ce8e1fd8a1a63449e0fa88"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/deviceprofile/HotseatProfile.kt",
-    "target": "reference/aosp/launcher3/HotseatProfile.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/HotseatProfile.kt",
-    "sha256": "f12865986ebdf450af8b5f02b16493c779de7b662bd002db26b929d5a4c8d310"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt",
-    "target": "reference/aosp/launcher3/HotseatProfileInitialValues.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt",
-    "sha256": "d7924e2068daddbf9250a2323fd99f2ba9af0a4103566b100a707ae612836f6d"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/deviceprofile/AllAppsProfile.kt",
-    "target": "reference/aosp/launcher3/AllAppsProfile.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/AllAppsProfile.kt",
-    "sha256": "80bad9ba436621b535bce805c2884e17661e448243903c3a11e7df9d65d1885c"
-  },
-  {
-    "repository": "packages/apps/Launcher3",
-    "commit": "91b64952f67240db038e90bfeed2c7e297697d9c",
-    "source": "src/com/android/launcher3/deviceprofile/FolderProfile.kt",
-    "target": "reference/aosp/launcher3/FolderProfile.kt",
-    "url": "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/FolderProfile.kt",
-    "sha256": "3cf331a5c1e508d62736e9e7b8b335761b512dd3f6f62f6814893eb9fe20a091"
-  }
+﻿[
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "core/java/android/content/res/FontScaleConverterFactory.java",
+        "target":  "reference/aosp/frameworks-base/FontScaleConverterFactory.java",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/java/android/content/res/FontScaleConverterFactory.java",
+        "sha256":  "98f24551b90f380213d717e8cf158cf45550e13edde64449d62f694ce4b5a931"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "core/java/android/content/res/FontScaleConverterImpl.java",
+        "target":  "reference/aosp/frameworks-base/FontScaleConverterImpl.java",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/java/android/content/res/FontScaleConverterImpl.java",
+        "sha256":  "d8c94aca60cb69444c2cf9d20f9c81274ba9afe6d90f03a7803ade2f53e3cc08"
+    },
+    {
+        "repository":  "frameworks/libs/systemui",
+        "commit":  "0299634ef3abacd2110085a93bbd5ae8752c3950",
+        "source":  "iconloaderlib/src/com/android/launcher3/icons/IconNormalizer.java",
+        "target":  "reference/aosp/systemui-iconloader/IconNormalizer.java",
+        "url":  "https://android.googlesource.com/platform/frameworks/libs/systemui/+/0299634ef3abacd2110085a93bbd5ae8752c3950/iconloaderlib/src/com/android/launcher3/icons/IconNormalizer.java",
+        "sha256":  "c6d7e91658f538fa883699d451be8032ba9a3a914244ab1c9cfe17867bdf5bdf"
+    },
+    {
+        "repository":  "frameworks/libs/systemui",
+        "commit":  "0299634ef3abacd2110085a93bbd5ae8752c3950",
+        "source":  "iconloaderlib/src/com/android/launcher3/icons/ShadowGenerator.java",
+        "target":  "reference/aosp/systemui-iconloader/ShadowGenerator.java",
+        "url":  "https://android.googlesource.com/platform/frameworks/libs/systemui/+/0299634ef3abacd2110085a93bbd5ae8752c3950/iconloaderlib/src/com/android/launcher3/icons/ShadowGenerator.java",
+        "sha256":  "014ce6c93bb46fa4396ce9f346cf115cb37819db5a0aa765e67a3d36f60aee55"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java",
+        "target":  "reference/aosp/launcher3/ClippedFolderIconLayoutRule.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java",
+        "sha256":  "983e11e64ca7582cb55e3c602590d7274ba6b3d7031e08b961382d5ca7e79d9f"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/util/IconSizeSteps.kt",
+        "target":  "reference/aosp/launcher3/IconSizeSteps.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/util/IconSizeSteps.kt",
+        "sha256":  "f676af648974c71e7fb26146b86f207b941d530e585bc6bfff69b832abe20f18"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/util/CellContentDimensions.kt",
+        "target":  "reference/aosp/launcher3/CellContentDimensions.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/util/CellContentDimensions.kt",
+        "sha256":  "b65d9f14f1c14a156c7fe2a3695c9e7484f701d2cfb3398addc76f8ce338c26d"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/xml/device_profiles.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/device_profiles.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/device_profiles.xml",
+        "sha256":  "2bceaf1c70fea0aae66b2cb2d32be0eb5a3bde354daeb53d59c53b69418a2237"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/xml/spec_fallback_workspace.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/spec_fallback_workspace.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_workspace.xml",
+        "sha256":  "4850169ada9a4aacb373824a3b3a3c909a1915855e4b33a2b55c889f81086180"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/xml/spec_fallback_workspace_cell.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/spec_fallback_workspace_cell.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_workspace_cell.xml",
+        "sha256":  "87a1a368d623a85459e01788a7e4293c344bdeeae95bc7e27a033680f4a6ec50"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/xml/spec_fallback_hotseat.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/spec_fallback_hotseat.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_hotseat.xml",
+        "sha256":  "ae8e01f200b9c8514dc403616b6da22f2ab9dbd2b7aa9d4f77c6c7c3de0989ad"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/xml/spec_fallback_all_apps.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/spec_fallback_all_apps.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_all_apps.xml",
+        "sha256":  "03dd889eaa2c411e590b16fe6c0345ca16db6e24eaa4b3d50074cdeb26c17cb9"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/xml/spec_fallback_all_apps_cell.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/spec_fallback_all_apps_cell.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_all_apps_cell.xml",
+        "sha256":  "7b945c51f4ba28382ea1b7837b226f13d1c90065a3b281b10ce96113baeeb391"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/xml/spec_fallback_folder.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/spec_fallback_folder.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/xml/spec_fallback_folder.xml",
+        "sha256":  "e1a3e0ca3e27b89ac8a5f5a2acce8ac477c5b54f5498f81e5633f2dddb2f3f7a"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/values/config.xml",
+        "target":  "hui-launcher/src/main/resources/launcher3/config.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/values/config.xml",
+        "sha256":  "b262a9ff609bf7d180d7d1be4854c4cf5e82bc7ddfd284b2090241814c1a4b01"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt",
+        "target":  "reference/aosp/frameworks-base/PlatformTheme.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/theme/PlatformTheme.kt",
+        "sha256":  "c59ebba67b1e2b54dba9d7e563aa69fc1cc397744458d9a86fc9b1d3882413f0"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/compose/core/src/com/android/compose/animation/Easings.kt",
+        "target":  "reference/aosp/frameworks-base/Easings.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/animation/Easings.kt",
+        "sha256":  "c64d71c1431fa2b58b7af08e9b7184aca9d77afea29a099cfeba826bd049f868"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/compose/core/src/com/android/compose/animation/Bounceable.kt",
+        "target":  "reference/aosp/frameworks-base/Bounceable.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/compose/core/src/com/android/compose/animation/Bounceable.kt",
+        "sha256":  "1a2438ca4da60eaf2f04fc18c1f07a44ddc4a7415f37c652af52890791486c8d"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt",
+        "target":  "reference/aosp/frameworks-base/CommonTile.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt",
+        "sha256":  "15db4d1eb2a1b7b7e94fa6b35da0ce262692535274b90d7e1b9be5c8d27a70d8"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt",
+        "target":  "reference/aosp/frameworks-base/Tile.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt",
+        "sha256":  "59ff519994bd3a8531145e3f3e1b93c4c44ce9a118848f20f516ae262d2deb96"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt",
+        "target":  "reference/aosp/frameworks-base/SquishTile.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/SquishTile.kt",
+        "sha256":  "4f330877e4f0a513603e0864e9fd5abd64350cb8ddca0b6b3a07ffb7e8d66722"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/BounceableInfo.kt",
+        "target":  "reference/aosp/frameworks-base/BounceableInfo.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/BounceableInfo.kt",
+        "sha256":  "3ffc06375f64f5959dfb194fea2036826d65c1a7f546aae511d33fd086f3deb5"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt",
+        "target":  "reference/aosp/frameworks-base/BlurUtils.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt",
+        "sha256":  "fbe0955b0a4031bb2d14d7b8af1f0db42e21a3b6878f2b12946497b065fa5b43"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SystemUI/src/com/android/systemui/keyguard/ui/transitions/BlurConfig.kt",
+        "target":  "reference/aosp/frameworks-base/BlurConfig.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SystemUI/src/com/android/systemui/keyguard/ui/transitions/BlurConfig.kt",
+        "sha256":  "0c00777aa7c05932917cfb3ad7f255fdc49d63f9e322b07397eddb2f130883b6"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsShape.kt",
+        "target":  "reference/aosp/frameworks-base/SettingsShape.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsShape.kt",
+        "sha256":  "06675741c06bcabe6f2c4f1322b0978ca137b9cfb14498d7667f56ac314150b0"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsRadius.kt",
+        "target":  "reference/aosp/frameworks-base/SettingsRadius.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsRadius.kt",
+        "sha256":  "b5561d1577a50550121bf032ce9b1285e886692484860fd6f957b8b78a386743"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsSpace.kt",
+        "target":  "reference/aosp/frameworks-base/SettingsSpace.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsSpace.kt",
+        "sha256":  "8fc3340651ab101a7383210278c56d53b694aace0098d79548b4f9737ef8f8d1"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsDimension.kt",
+        "target":  "reference/aosp/frameworks-base/SettingsDimension.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsDimension.kt",
+        "sha256":  "4a9b0995f989f0925e41451c0738009b62bc9d66c3be2aba8b897fbae3c857f8"
+    },
+    {
+        "repository":  "frameworks/base",
+        "commit":  "008444ab4b0b846a884dcbe6de97d8d5cd4e7451",
+        "source":  "packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTheme.kt",
+        "target":  "reference/aosp/frameworks-base/SettingsTheme.kt",
+        "url":  "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/SettingsTheme.kt",
+        "sha256":  "bf9207656a99cd4c085966ecdcf15488c0bba0870f0ca339a239e3d09868e8c7"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/DeviceProfile.kt",
+        "target":  "reference/aosp/launcher3/DeviceProfile.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/DeviceProfile.kt",
+        "sha256":  "45c9195fdcb3712dd657ae89ec3ef3f2f2d50e9381a382258b5d30590517eeda"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/deviceprofile/DeviceProfileBuilder.kt",
+        "target":  "reference/aosp/launcher3/DeviceProfileBuilder.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/DeviceProfileBuilder.kt",
+        "sha256":  "f87dc2db66a29def0f9bd009af681e3179be94e418cb532f996612b2bb3274fd"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/deviceprofile/WorkspaceProfile.kt",
+        "target":  "reference/aosp/launcher3/WorkspaceProfile.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/WorkspaceProfile.kt",
+        "sha256":  "0d2193e10c714018ca3b9647b3c7dc40b46592bc05ce8e1fd8a1a63449e0fa88"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/deviceprofile/HotseatProfile.kt",
+        "target":  "reference/aosp/launcher3/HotseatProfile.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/HotseatProfile.kt",
+        "sha256":  "f12865986ebdf450af8b5f02b16493c779de7b662bd002db26b929d5a4c8d310"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt",
+        "target":  "reference/aosp/launcher3/HotseatProfileInitialValues.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt",
+        "sha256":  "d7924e2068daddbf9250a2323fd99f2ba9af0a4103566b100a707ae612836f6d"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/deviceprofile/AllAppsProfile.kt",
+        "target":  "reference/aosp/launcher3/AllAppsProfile.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/AllAppsProfile.kt",
+        "sha256":  "80bad9ba436621b535bce805c2884e17661e448243903c3a11e7df9d65d1885c"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/deviceprofile/FolderProfile.kt",
+        "target":  "reference/aosp/launcher3/FolderProfile.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/FolderProfile.kt",
+        "sha256":  "3cf331a5c1e508d62736e9e7b8b335761b512dd3f6f62f6814893eb9fe20a091"
+    },
+    {
+        "repository":  "frameworks/libs/systemui",
+        "commit":  "0299634ef3abacd2110085a93bbd5ae8752c3950",
+        "source":  "iconloaderlib/src/com/android/launcher3/icons/DotRenderer.java",
+        "target":  "reference/aosp/systemui-iconloader/DotRenderer.java",
+        "url":  "https://android.googlesource.com/platform/frameworks/libs/systemui/+/0299634ef3abacd2110085a93bbd5ae8752c3950/iconloaderlib/src/com/android/launcher3/icons/DotRenderer.java",
+        "sha256":  "477aa730e579b5c304aa111509f4436ee134ab960c8e629963817959ca4f5a80"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/deviceprofile/BottomSheetProfile.kt",
+        "target":  "reference/aosp/launcher3/BottomSheetProfile.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/deviceprofile/BottomSheetProfile.kt",
+        "sha256":  "da29e62605840c7ade9d7da516f4c80d3465cb002bb38990f9b159222712fd30"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/res/values/config.xml",
+        "target":  "reference/aosp/launcher3/quickstep_config.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/res/values/config.xml",
+        "sha256":  "2a861dbb92c0ee94fdd0e04cfdab1042d1dc9f68f331914bc26a89bb3c7a5137"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/folder/FolderAnimationManager.java",
+        "target":  "reference/aosp/launcher3/FolderAnimationManager.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/folder/FolderAnimationManager.java",
+        "sha256":  "dfeac323fbe6b889fc68568c8d1c29af5bed5b7c1ec6a0fddf18601be9015d67"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/util/WallpaperOffsetInterpolator.java",
+        "target":  "reference/aosp/launcher3/WallpaperOffsetInterpolator.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/util/WallpaperOffsetInterpolator.java",
+        "sha256":  "734dee1ca653ebd40b8bac07c1fdee6327e60cbb20ef4744b1e143311acc0169"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/popup/ArrowPopup.java",
+        "target":  "reference/aosp/launcher3/ArrowPopup.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/popup/ArrowPopup.java",
+        "sha256":  "7c0fc1f3d833cbd2b45739fa1ed1930dab7b9dcb79989c5082834bf79bb24914"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/states/EditModeState.kt",
+        "target":  "reference/aosp/launcher3/EditModeState.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/states/EditModeState.kt",
+        "sha256":  "399d750f255a5c41ada535b7e5b23258c080308af73ffe29bdf3ec071822e5b3"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/values/styles.xml",
+        "target":  "reference/aosp/launcher3/styles.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/values/styles.xml",
+        "sha256":  "245ac4e400d7e71f14050db62e5337742aeaaa70d3bddab4c50f5a6f52c337e3"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java",
+        "target":  "reference/aosp/launcher3/OverviewState.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java",
+        "sha256":  "3b3ec2c639677adcec7bbb9c6ddbc56eefb3d72c238a0cd47c0cb3d92bc5f25f"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/popup/PopupContainerWithArrow.kt",
+        "target":  "reference/aosp/launcher3/PopupContainerWithArrow.kt",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/popup/PopupContainerWithArrow.kt",
+        "sha256":  "3553ab42b9435fef72caf9f1da22009fb2914676901a54d56f6ee69e372d537c"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/values/colors.xml",
+        "target":  "reference/aosp/launcher3/colors.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/values/colors.xml",
+        "sha256":  "136311c33060b3d5d5c56267974182ca3e1eb138640feb7b7b0cc43f044e5ccb"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/src/com/android/quickstep/util/BaseDepthControllerImpl.java",
+        "target":  "reference/aosp/launcher3/BaseDepthControllerImpl.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/src/com/android/quickstep/util/BaseDepthControllerImpl.java",
+        "sha256":  "b29d62ad278ff46171a4e5c4d44eec41f53ce866ebca836c89aa92e243a200bd"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "res/values/dimens.xml",
+        "target":  "reference/aosp/launcher3/dimens.xml",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/res/values/dimens.xml",
+        "sha256":  "9ea7ae29c01a864d044ad09247ffa5f994dd3d0adf3fe3a925f47600e17a0d73"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java",
+        "target":  "reference/aosp/launcher3/AllAppsState.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java",
+        "sha256":  "a1485fbcb1514a0bf745509712121e65f4b9205d7337689c80ff440b4493f801"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/pageindicators/PageIndicatorDots.java",
+        "target":  "reference/aosp/launcher3/PageIndicatorDots.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/pageindicators/PageIndicatorDots.java",
+        "sha256":  "2f143cb9f3a7ae33b5b00bf14adb40b99792ed4b6866b40e6c4cb3f09639506e"
+    },
+    {
+        "repository":  "packages/apps/Launcher3",
+        "commit":  "91b64952f67240db038e90bfeed2c7e297697d9c",
+        "source":  "src/com/android/launcher3/states/SpringLoadedState.java",
+        "target":  "reference/aosp/launcher3/SpringLoadedState.java",
+        "url":  "https://android.googlesource.com/platform/packages/apps/Launcher3/+/91b64952f67240db038e90bfeed2c7e297697d9c/src/com/android/launcher3/states/SpringLoadedState.java",
+        "sha256":  "a95d6dd9128791999ba5d8f5f631d5948a5ea860bd3919fb0a311a0eb955fc1b"
+    }
 ]
