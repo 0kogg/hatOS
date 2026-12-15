@@ -54,6 +54,8 @@ object HuiTypefaces {
     }
 
     private val googleSansBytes by lazy { loadResourceBytes("fonts/GoogleSans.ttf") }
+    /** Raw Google Sans Flex variable font bytes (for glyph-ink measurement of the keyguard clock). */
+    val googleSansFlexFontBytes: ByteArray get() = googleSansFlexBytes
     private val googleSansFlexBytes by lazy { loadResourceBytes("fonts/GoogleSansFlex.ttf") }
     private val robotoBytes by lazy { loadResourceBytes("fonts/Roboto.ttf") }
     private val materialSymbolsBytes by lazy { loadResourceBytes("fonts/MaterialSymbolsRounded.ttf") }
