@@ -39,6 +39,9 @@ import com.hui.tokens.color.HuiThemeStyle
 import com.hui.tokens.dimen.UiConfiguration
 import com.hui.tokens.effects.HuiShapes
 import com.hui.tokens.effects.aospSurfaceBlur
+import com.hui.tokens.motion.BackGestureTokens
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.hui.tokens.motion.AospInterpolators
 import com.hui.tokens.motion.PredictiveBackTokens
 import com.hui.tokens.type.HuiSymbol
@@ -274,18 +277,26 @@ private fun IncomingCall(caller: String, connected: Boolean, locked: Boolean, an
 @Composable
 private fun BoxScope.BackEdge(left: Boolean, onProgress: (Float) -> Unit, onBack: () -> Unit) {
     var distance by remember { mutableStateOf(0f) }
+    var active by remember { mutableStateOf(false) }
     val progress by rememberUpdatedState(onProgress)
     val back by rememberUpdatedState(onBack)
-    Box(Modifier.align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).width(16.dp).fillMaxHeight(.8f).pointerInput(left) {
-        detectHorizontalDragGestures(onDragStart = { distance = 0f }, onHorizontalDrag = { change, delta ->
+    val windowWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
+    Box(Modifier.align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).width(16.dp).fillMaxHeight(.8f).pointerInput(left, windowWidthPx) {
+        // BackPanelController: activates past 16dp, deactivates on a 32dp reversal or when |dy| > 2|dx|; commits on release only while active.
+        var tracker = BackGestureTokens.Tracker(density, windowWidthPx)
+        var dy = 0f
+        detectDragGestures(onDragStart = { distance = 0f; dy = 0f; active = false; tracker = BackGestureTokens.Tracker(density, windowWidthPx) }, onDrag = { change, delta ->
             change.consume()
-            distance = (distance + if (left) delta else -delta).coerceAtLeast(0f)
-            progress((distance / 130.dp.toPx()).coerceAtMost(1f))
+            distance = (distance + if (left) delta.x else -delta.x).coerceAtLeast(0f)
+            dy += abs(delta.y)
+            tracker.move(distance, dy)
+            active = tracker.active
+            progress(tracker.progress())
         }, onDragEnd = {
-            if (distance > 56.dp.toPx()) back()
-            distance = 0f
+            if (active) back()
+            distance = 0f; active = false
             progress(0f)
-        }, onDragCancel = { distance = 0f; progress(0f) })
+        }, onDragCancel = { distance = 0f; active = false; progress(0f) })
     }, contentAlignment = Alignment.Center) {
         if (distance > 10f) HuiSymbol(if (left) "chevron_right" else "chevron_left", size = 32.dp, tint = MaterialTheme.colorScheme.primary)
     }

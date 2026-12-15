@@ -433,4 +433,20 @@ class TokensVerificationTest {
         assertEquals(60f, b.translationX(1f, 1080f, 21f, true), 1e-4f); assertEquals(0f, b.translationX(1f, 1080f, 21f, false))
         assertEquals(30f, b.translationX(.5f, 1080f, 21f, true), 1e-4f)
     }
+
+    @Test
+    fun backGestureActivationMatchesBackPanelController() {
+        val d = 2.625f
+        fun tracker() = com.hui.tokens.motion.BackGestureTokens.Tracker(d, 1080f)
+        // below the 16dp static threshold (42px) the gesture is not active
+        tracker().apply { move(30f, 0f); assertEquals(false, active) }
+        // past it: active, so release commits
+        tracker().apply { move(30f, 0f); move(50f, 0f); assertEquals(true, active) }
+        // reversing by 32dp (84px) deactivates
+        tracker().apply { move(200f, 0f); move(150f, 0f); assertEquals(true, active); move(100f, 0f); assertEquals(false, active) }
+        // vertical drift beyond 2x horizontal deactivates
+        tracker().apply { move(100f, 0f); move(100f, 300f); assertEquals(false, active) }
+        // progress is travel / min(width, 412dp = 1081px) -> 1080px wide
+        tracker().apply { move(540f, 0f); assertEquals(0.5f, progress(), 1e-4f) }
+    }
 }

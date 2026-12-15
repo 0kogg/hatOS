@@ -62,8 +62,10 @@ fun verifyPhoneScreens(outDir: File) {
         val during = frame()
         check(during.getRGB(20, 940) != before.getRGB(20, 940)) { "Edge swipe did not preview the shrinking app" }
         ImageIO.write(during, "PNG", File(outDir, "G04_back_preview.png"))
-        host.sendTouchUp(118f, 1000f); frame()
-        check(predictive.launcher.surface == LauncherSurface.APP) { "Short edge swipe left the app" }
+        // BackPanelController: reversing the drag by the 32dp deactivation threshold (84px at 2.625) cancels the back on release.
+        host.sendTouchMove(30f, 1000f); frame()
+        host.sendTouchUp(30f, 1000f); frame()
+        check(predictive.launcher.surface == LauncherSurface.APP) { "Reversed edge swipe left the app" }
         host.sendTouchDown(12f, 1000f); frame()
         for (x in listOf(72f, 160f, 260f)) { host.sendTouchMove(x, 1000f); frame() }
         host.sendTouchUp(260f, 1000f); frame()
