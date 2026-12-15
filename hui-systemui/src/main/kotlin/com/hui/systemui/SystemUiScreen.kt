@@ -711,12 +711,19 @@ private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bounce
     }
 }
 
-/** Date + weather row (Smartspace.DWA.*): preview text; the real row is built by the smartspace controller. */
+/**
+ * Date + weather row (Smartspace.DWA.*). Structure from Google SystemUI 17 `date_plus_extras.xml` / `weather.xml`: a center-vertical row of at
+ * least `date_weather_view_height` (48dp) with the ICU `EEEMMMd` date and the weather text, 16sp (`DateWeatherText`), each followed by an 8dp margin.
+ * The weather text is preview content.
+ */
 @Composable
 private fun LockDateWeather(state: SystemUiState) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(state.dateText, color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Text("☀ 28°", color = Color.White, style = MaterialTheme.typography.titleMedium)
+    val size = KeyguardClockTokens.SMARTSPACE_DATE_WEATHER_TEXT_SIZE_SP.sp
+    val gap = KeyguardClockTokens.SMARTSPACE_ELEMENT_END_MARGIN_DP.dp
+    Row(Modifier.fillMaxWidth().heightIn(min = KeyguardClockTokens.DATE_WEATHER_VIEW_HEIGHT_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(state.shortDateText, color = Color.White, style = MaterialTheme.typography.titleMedium, fontSize = size)
+        Spacer(Modifier.width(gap))
+        Text("☀ 28°", color = Color.White, style = MaterialTheme.typography.titleMedium, fontSize = size)
     }
 }
 

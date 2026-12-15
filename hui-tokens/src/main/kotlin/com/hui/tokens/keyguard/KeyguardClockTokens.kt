@@ -48,6 +48,10 @@ object KeyguardClockTokens {
     const val CLOCK_VERTICAL_DIGIT_BUFFER_DP = 8f      // clock_vertical_digit_buffer
     const val SMALL_CLOCK_HORIZONTAL_PADDING_DP = 6f   // small_clock_horizontal_padding
     const val DATE_WEATHER_VIEW_HEIGHT_DP = 48f        // date_weather_view_height
+    // Google SystemUI 17 (APKMirror com.android.systemui June 16 2026, see PORTING.md): res/layout/date_plus_extras.xml + weather.xml
+    const val SMARTSPACE_DATE_WEATHER_TEXT_SIZE_SP = 16f   // style/DateWeatherText textSize = dimen/enhanced_smartspace_text_size_medium
+    const val SMARTSPACE_ELEMENT_END_MARGIN_DP = 8f        // dimen/enhanced_smartspace_base_action_icon_margin (layout_marginEnd of the date, alarm and weather text)
+    const val SMARTSPACE_DATE_SKELETON = "EEEMMMd"         // string/abbrev_wday_month_day_no_year_alarm (ICU skeleton; en-US renders "Mon, Dec 14")
     const val KEYGUARD_CLOCK_LINE_SPACING_SCALE = 0.7f // keyguard_clock_line_spacing_scale
 
     // FlexClockFaceController.SMALL_LAYER_CONFIG style.fontSizeScale; large layer uses the default scale of 1f.
