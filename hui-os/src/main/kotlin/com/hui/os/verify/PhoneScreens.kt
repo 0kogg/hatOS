@@ -270,6 +270,12 @@ fun verifyPhoneScreens(outDir: File) {
             host.sendTouchUp(x, to); frame()
         }
         frame()
+        // LockscreenTouchHandling: long press shows the Customize lock screen popup; a touch outside hides it.
+        host.sendTouchDown(540f, 1500f); repeat(4) { frame() }; host.sendTouchUp(540f, 1500f); frame()
+        check(state.system.lockMenuVisible) { "Lockscreen long-press did not show the Customize lock screen popup" }
+        check(host.centerOfLabel("Customize lock screen").y > 1800f) { "Popup is not bottom-anchored" }
+        tap(540f, 700f)
+        check(!state.system.lockMenuVisible) { "Touch outside did not hide the popup" }
         swipe(540f, 2000f, 1200f)
         check(!state.system.locked) { "Lockscreen swipe failed to unlock" }
         swipe(1000f, 20f, 800f)
