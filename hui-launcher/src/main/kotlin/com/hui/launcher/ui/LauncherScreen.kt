@@ -2,6 +2,7 @@
 
 package com.hui.launcher.ui
 
+import com.hui.tokens.navigation.NavigationHandleTokens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -647,8 +648,10 @@ private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBa
                     onDragEnd = {
                         if (kotlin.math.abs(drag) > 36.dp.toPx()) state.quickSwitch(if ((drag > 0f) != rtl) 1 else -1)
                     })
-            }, contentAlignment = Alignment.Center) {
-            Box(Modifier.width(108.dp).height(4.dp).clip(CircleShape).background(tint))
+            }, contentAlignment = Alignment.BottomCenter) {
+            // NavigationHandle: 108 x 4dp (radius 2dp), its bottom edge navigation_handle_bottom (10dp) above the bar bottom.
+            Box(Modifier.padding(bottom = NavigationHandleTokens.BOTTOM_DP.dp).width(NavigationHandleTokens.WIDTH_DP.dp)
+                .height(NavigationHandleTokens.HEIGHT_DP.dp).clip(CircleShape).background(tint))
         }
     }
 }
