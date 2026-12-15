@@ -52,3 +52,10 @@ Use only these exact status labels in `PROGRESS.md`:
 - Use Java 21 (`C:\Users\BeePro\AppData\Local\Programs\temurin-21\jdk-21.0.13.1+2`) and `powershell` (5.1).
 - Validate AOSP pinned reference hashes with: `powershell -ExecutionPolicy Bypass -File scripts/verify-aosp-reference.ps1`
 - Run unit tests, checks, and headless captures with: `.\gradlew.bat check :hui-os:verifyScreens --console=plain`
+
+## 7. Linux Toolchain Notes (CachyOS / BTRFS, verified 2026-12-15)
+- The system JDK is 27, which Gradle 8.13 cannot run. Use a project-local Temurin 21 in git-ignored `scratch/jdk21` (about 350 MB, agent-installed, needed for builds): `export JAVA_HOME=$PWD/scratch/jdk21` then `sh ./gradlew check --console=plain` (`gradlew` lacks the exec bit; do not change tracked file modes).
+- Run `check` and `:hui-os:verifyScreens` as separate invocations: together they got the JVM SIGTERM-killed (exit 143) on the 7 GB machine.
+- Gradle home is `~/.local/share/gradle`. Gitiles rate-limits (HTTP 429) after roughly 20 rapid requests; fetch single files with `?format=TEXT | base64 -d`, list directories with `?format=JSON` (strip the `)]}'` first line), and avoid recursive tree walks.
+- The 8 proprietary sound assets are optional local imports; the token test must pass without them.
+- `verifyScreens` can fail spuriously under memory pressure (JVM SIGTERM exit 143, or the timing-sensitive 'Navigation pill did not return home' check). Re-run it alone before treating a failure as a regression. Do not `pkill -f` patterns that also match your own shell command.
