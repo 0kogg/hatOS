@@ -193,8 +193,10 @@ fun verifyPhoneScreens(outDir: File) {
     capture("C01_lock_notifications", phone(true))
     capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })
     capture("C03_pin_bouncer", phone(true).apply { system.securityMode = SecurityMode.PIN; system.requestUnlock() })
+    capture("C03b_pin_entered", phone(true).apply { system.securityMode = SecurityMode.PIN; system.requestUnlock(); system.credentialInput = "12345" })
     capture("C04_always_on", phone(true).apply { system.alwaysOn = true; system.lock(sleep = true) })
     capture("C05_pattern_bouncer", phone(true).apply { system.securityMode = SecurityMode.PATTERN; system.requestUnlock() })
+    capture("C05b_password_bouncer", phone(true).apply { system.securityMode = SecurityMode.PASSWORD; system.requestUnlock(); system.credentialInput = "android" })
     capture("D01_quick_settings", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS) })
     capture("D02_notifications", phone().apply { system.openShade(ShadePanel.NOTIFICATIONS) })
     capture("D03_edit_tiles", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.editingTiles = true })
@@ -227,7 +229,7 @@ fun verifyPhoneScreens(outDir: File) {
         lockedCall.system.securityMode = SecurityMode.PATTERN
         lockedCall.system.requestUnlock(); frame()
         val center = host.centerOfLabel("Unlock pattern grid")
-        val step = 84 * config.density
+        val step = com.hui.tokens.keyguard.BouncerPatternTokens.VIEW_SIZE_DP / 3f * config.density  // grid spacing = biometric_auth_pattern_view_size / 3
         val x = center.x - step
         val y = center.y - step
         host.sendTouchDown(x, y); frame()
@@ -235,8 +237,7 @@ fun verifyPhoneScreens(outDir: File) {
             host.sendTouchMove(point.first, point.second); frame()
         }
         host.sendTouchUp(x + step * 2, y + step * 2); frame()
-        check(lockedCall.system.credentialInput == "1-2-3-6-9") { "Unexpected traced pattern: ${lockedCall.system.credentialInput}" }
-        tap("Unlock")
+        // The pattern is submitted on finger lift (PatternBouncerViewModel.onDragEnd); there is no Unlock button.
         check(!lockedCall.system.locked)
         println("PASS phone touch: locked incoming call, end call and pattern unlock")
     }

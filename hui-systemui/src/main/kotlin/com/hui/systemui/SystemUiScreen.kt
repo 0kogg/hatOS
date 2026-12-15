@@ -25,7 +25,20 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -34,8 +47,43 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
+import com.hui.tokens.motion.AospInterpolators
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hui.tokens.keyguard.AodBurnInTokens
+import com.hui.tokens.keyguard.BouncerContentTokens
+import com.hui.tokens.statusbar.MobileSignalTokens
+import com.hui.tokens.statusbar.StatusIconTokens
+import com.hui.tokens.statusbar.StatusBarTokens
+import com.hui.tokens.statusbar.WifiSignalTokens
+import com.hui.tokens.statusbar.UnifiedBatteryTokens
+import com.hui.tokens.keyguard.ShadeTransitionTokens
+import com.hui.tokens.keyguard.NotificationStackFit
+import com.hui.tokens.keyguard.KeyguardIndicationTokens
+import com.hui.tokens.keyguard.SceneSwipeCommit
+import com.hui.tokens.keyguard.BouncerPinShapes
+import com.hui.tokens.keyguard.BouncerPatternTokens
+import com.hui.tokens.keyguard.KeyguardClockTokens
+import com.hui.tokens.keyguard.KeyguardLayoutTokens
+import com.hui.tokens.keyguard.KeyguardSceneLayout
 import com.hui.tokens.color.LocalAndroidColors
 import com.hui.tokens.dimen.CommonTileDimens
 import com.hui.tokens.dimen.ShadeDimens
@@ -56,17 +104,69 @@ fun SystemUiLayer(
     onOpenApp: (String) -> Unit, onSettings: () -> Unit,
     onReply: (PhoneNotification, String) -> Unit = { _, _ -> },
 ) {
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screenHeightPx = constraints.maxHeight.toFloat()
+        // Shade gesture settle: ToSingleShadeTransition / ToNotificationsShadeTransition spec = tween(500).
+        val settleScale = LocalAnimScale.current
+        LaunchedEffect(state.shadeSettleTarget) {
+            val target = state.shadeSettleTarget ?: return@LaunchedEffect
+            Animatable(state.shadeProgress).animateTo(target, tween((500 * settleScale).toInt(), easing = FastOutSlowInEasing)) { state.setShadeProgressForAnimation(value) }
+            state.finishShadeSettle()
+        }
+        val bouncerProgress = remember { Animatable(if (state.bouncer) 1f else 0f) }
         if (state.locked) {
             if (!state.awake) {
-                Box(Modifier.fillMaxSize().background(Color.Black).clickable { state.wake() }, contentAlignment = Alignment.Center) {
-                    if (state.alwaysOn) Text("${state.hourText}:${state.minuteText}\n${state.shortDateText}", color = Color(0xFF888888), fontSize = 48.sp, textAlign = TextAlign.Center)
-                    else Text("Tap to wake", color = Color(0xFF777777), style = MaterialTheme.typography.bodySmall)
+                AlwaysOnDisplay(state)
+            } else {
+                // Bouncer is an overlay above the lockscreen (Overlays.Bouncer): lockscreen fades out over the first 30% of the transition.
+                val animScale = LocalAnimScale.current
+                val dragging = state.bouncerDragProgress != null
+                LaunchedEffect(state.bouncerDragProgress) { state.bouncerDragProgress?.let { bouncerProgress.snapTo(it) } }
+                LaunchedEffect(state.bouncer, dragging) {
+                    if (dragging) return@LaunchedEffect // the finger drives the progress; settle on release
+                    val ms = if (state.bouncer) BouncerContentTokens.TO_BOUNCER_DURATION_MS else BouncerContentTokens.FROM_BOUNCER_DURATION_MS
+                    bouncerProgress.animateTo(if (state.bouncer) 1f else 0f, tween((ms * animScale).toInt(), easing = FastOutSlowInEasing))
                 }
-            } else if (state.bouncer) CredentialScreen(state) else LockScreen(state, onOpenApp)
+                val p = bouncerProgress.value
+                // Root fade over the first 20% (lockscreenFadeOutTransition) on top of the per-element fades inside LockScreen.
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (bouncerProgress.value / BouncerContentTokens.LOCKSCREEN_ROOT_FADE_FRACTION).coerceIn(0f, 1f) }) {
+                    LockScreen(state, onOpenApp, bouncerProgress = { bouncerProgress.value })
+                }
+                if (p > 0f || state.bouncer) {
+                    if (state.bouncer || dragging) CredentialScreen(state, contentAlpha = p, backgroundAlpha = p, translation = 1f - p) // ToBouncerTransition: full-range fade, content up from 48dp
+                    else {
+                        // FromBouncerTransition: content/buttons fade over the first half, background over the second; content translates down 48dp.
+                        val t = 1f - p
+                        CredentialScreen(state, contentAlpha = 1f - (t / BouncerContentTokens.FROM_BOUNCER_FADE_FRACTION).coerceIn(0f, 1f),
+                            backgroundAlpha = 1f - ((t - BouncerContentTokens.FROM_BOUNCER_FADE_FRACTION) / (1f - BouncerContentTokens.FROM_BOUNCER_FADE_FRACTION)).coerceIn(0f, 1f), translation = t)
+                    }
+                }
+            }
+        }
+        // bouncerToGoneTransition: tween(500), translateUpwards; the bouncer cross-fades out while the unlocked surface is already live underneath.
+        val goneAnimScale = LocalAnimScale.current
+        val goneProgress = remember { Animatable(1f) }
+        var bouncerWasShown by remember { mutableStateOf(false) }
+        SideEffect { if (state.locked && state.awake) bouncerWasShown = state.bouncer }
+        LaunchedEffect(state.locked) {
+            if (!state.locked && bouncerWasShown) {
+                bouncerWasShown = false
+                goneProgress.snapTo(0f)
+                goneProgress.animateTo(1f, tween((BouncerContentTokens.FROM_BOUNCER_DURATION_MS * goneAnimScale).toInt(), easing = FastOutSlowInEasing))
+            }
+        }
+        val gone = goneProgress.value
+        if (!state.locked && gone < 1f) {
+            val f = BouncerContentTokens.FROM_BOUNCER_FADE_FRACTION
+            CredentialScreen(state, contentAlpha = 1f - (gone / f).coerceIn(0f, 1f), backgroundAlpha = 1f - ((gone - f) / (1f - f)).coerceIn(0f, 1f),
+                translation = -gone, interactive = false)
         }
         if (state.shadeProgress > 0f && state.awake) Shade(state, onOpenApp, onSettings, onReply)
-        if (state.awake) StatusStrip(state, if (state.locked) !state.bouncer else onWallpaper)
+        if (state.awake) {
+            // lockscreenFadeOutTransition: StatusBar fades over the first 5% of the lockscreen -> bouncer transition.
+            val statusAlpha = if (state.locked) 1f - (bouncerProgress.value / BouncerContentTokens.LOCKSCREEN_STATUS_BAR_FADE_FRACTION).coerceIn(0f, 1f) else 1f
+            Box(Modifier.graphicsLayer { alpha = statusAlpha }) { StatusStrip(state, if (state.locked) !state.bouncer else onWallpaper, screenHeightPx) }
+        }
         if (!state.locked && !state.dnd && state.shadeProgress == 0f) {
             state.headsUp?.let { notice ->
                 Box(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).padding(top = 42.dp, start = 12.dp, end = 12.dp)) {
@@ -81,22 +181,25 @@ fun SystemUiLayer(
 }
 
 @Composable
-private fun StatusStrip(state: SystemUiState, onWallpaper: Boolean) {
+private fun StatusStrip(state: SystemUiState, onWallpaper: Boolean, screenHeightPx: Float) {
     val tint = if (onWallpaper && state.shadeProgress == 0f) Color.White else MaterialTheme.colorScheme.onSurface
     BoxWithConstraints(Modifier.fillMaxWidth().height(36.dp)) {
         val width = constraints.maxWidth.toFloat()
-        Row(Modifier.fillMaxSize().pointerInput(state, width) {
-            detectVerticalDragGestures(onDragStart = { state.beginShade(it.x / width) },
-                onVerticalDrag = { change, amount -> change.consume(); state.dragShade(amount / (500.dp.toPx())) },
-                onDragEnd = { state.settleShade() }, onDragCancel = { state.settleShade() })
+        Row(Modifier.fillMaxSize().pointerInput(state, width, screenHeightPx) {
+            val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+            // Swipe distance = layout height (SceneTransitionLayout DefaultSwipeDistance); commit rule per SceneSwipeCommit.
+            val end = { state.settleShadeAnimated(tracker.calculateVelocity().y, screenHeightPx, density) }
+            detectVerticalDragGestures(onDragStart = { tracker.resetTracking(); state.beginShade(it.x / width) },
+                onVerticalDrag = { change, amount -> change.consume(); tracker.addPosition(change.uptimeMillis, change.position); state.dragShade(amount / screenHeightPx) },
+                onDragEnd = { end() }, onDragCancel = { end() })
         }.pointerInput(state) { detectTapGestures(onDoubleTap = { state.lock() }, onLongPress = { state.powerMenu = true }) }
             .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(state.timeText, color = tint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            if (state.dnd) { Spacer(Modifier.width(6.dp)); HuiSymbol("do_not_disturb_on", size = 14.dp, tint = tint) }
+            Text(state.timeText, color = tint, fontSize = StatusBarTokens.CLOCK_SIZE_SP.sp, fontWeight = FontWeight.Medium) // weight: Pixel overlay font/style not sourced
+            if (state.dnd) { Spacer(Modifier.width(6.dp)); DndStatusIcon(tint) }
             if (state.screenRecording) { Spacer(Modifier.width(6.dp)); HuiSymbol("fiber_manual_record", size = 14.dp, tint = Color(0xFFE85F5F)) }
             Spacer(Modifier.weight(1f))
-            if (state.wifi) HuiSymbol("wifi", size = 18.dp, tint = tint)
-            HuiSymbol(if (state.airplane) "airplanemode_active" else "signal_cellular_alt", size = 18.dp, tint = tint)
+            if (state.wifi) WifiSignalIcon(signalLevel = 4, tint = tint) // no Wi-Fi strength state in hatOS (preview = full)
+            if (state.airplane) AirplaneStatusIcon(tint) else MobileSignalIcon(level = 4, tint = tint) // level: no signal-strength state in hatOS (preview = full)
             Spacer(Modifier.width(4.dp))
             BatteryIcon(state.batteryPercent, state.charging, state.batterySaver, tint)
         }
@@ -104,16 +207,91 @@ private fun StatusStrip(state: SystemUiState, onWallpaper: Boolean) {
 }
 
 @Composable
-fun BatteryIcon(percent: Int, charging: Boolean, saver: Boolean, tint: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = "Battery $percent percent${if (charging) ", charging" else ""}" }) {
-        Text("$percent", color = tint, fontSize = 11.sp)
-        Canvas(Modifier.size(21.dp, 13.dp).padding(start = 2.dp)) {
-            val w = size.width * .88f
-            drawRoundRect(tint.copy(alpha = .3f), size = Size(w, size.height), cornerRadius = CornerRadius(3.dp.toPx()))
-            drawRoundRect(if (saver) Color(0xFFFFB870) else tint, size = Size(w * percent.coerceIn(0, 100) / 100f, size.height), cornerRadius = CornerRadius(3.dp.toPx()))
-            drawRect(tint, Offset(w + 1.dp.toPx(), size.height * .3f), Size(size.width - w - 1.dp.toPx(), size.height * .4f))
+fun WifiSignalIcon(signalLevel: Int, tint: Color) {
+    val T = WifiSignalTokens
+    val (middle, outer, dot) = remember { listOf(T.MIDDLE_ARC, T.OUTER_ARC, T.DOT).map { androidx.compose.ui.graphics.vector.PathParser().parsePathString(it).toPath() } }
+    val (middleAlpha, outerAlpha) = T.arcAlphas(T.drawnLevel(signalLevel))
+    Canvas(Modifier.size(T.WIDTH_DP.dp, T.HEIGHT_DP.dp).semantics { contentDescription = "Wi-Fi signal" }) {
+        scale(size.width / T.VIEWPORT_WIDTH, size.height / T.VIEWPORT_HEIGHT, pivot = Offset.Zero) {
+            drawPath(middle, tint, alpha = middleAlpha)
+            drawPath(outer, tint, alpha = outerAlpha)
+            drawPath(dot, tint)
         }
-        if (charging) HuiSymbol("bolt", size = 14.dp, tint = tint)
+    }
+}
+
+@Composable
+fun AirplaneStatusIcon(tint: Color) {
+    val T = StatusIconTokens.Airplane
+    val path = remember { androidx.compose.ui.graphics.vector.PathParser().parsePathString(T.PATH).toPath() }
+    Canvas(Modifier.size(T.WIDTH_DP.dp, T.HEIGHT_DP.dp).semantics { contentDescription = "Airplane mode" }) {
+        scale(size.width / T.VIEWPORT_WIDTH, size.height / T.VIEWPORT_HEIGHT, pivot = Offset.Zero) {
+            clipRect(left = T.CLIP_LEFT, top = 0f, right = T.CLIP_RIGHT, bottom = T.VIEWPORT_HEIGHT) { drawPath(path, tint) }
+        }
+    }
+}
+
+@Composable
+fun DndStatusIcon(tint: Color) {
+    val T = StatusIconTokens.Dnd
+    val path = remember { androidx.compose.ui.graphics.vector.PathParser().parsePathString(T.PATH).toPath() }
+    Canvas(Modifier.size((T.ICON_SIZE_DP + 2 * T.INSET_HORIZONTAL_DP).dp, T.ICON_SIZE_DP.dp).semantics { contentDescription = "Do not disturb" }) {
+        translate(left = T.INSET_HORIZONTAL_DP.dp.toPx()) {
+            scale(T.ICON_SIZE_DP.dp.toPx() / T.VIEWPORT, pivot = Offset.Zero) { drawPath(path, tint, style = androidx.compose.ui.graphics.drawscope.Fill) }
+        }
+    }
+}
+
+@Composable
+fun MobileSignalIcon(level: Int, tint: Color) {
+    val T = MobileSignalTokens
+    val paths = remember { T.barPaths.map { androidx.compose.ui.graphics.vector.PathParser().parsePathString(it).toPath() } }
+    Canvas(Modifier.size(T.WIDTH_DP.dp, T.HEIGHT_DP.dp).semantics { contentDescription = "Signal $level of ${T.BAR_COUNT} bars" }) {
+        scale(size.width / T.VIEWPORT_WIDTH, size.height / T.VIEWPORT_HEIGHT, pivot = Offset.Zero) {
+            paths.forEachIndexed { i, path -> drawPath(path, tint, alpha = T.barAlpha(i, level)) }
+        }
+    }
+}
+
+@Composable
+fun BatteryIcon(percent: Int, charging: Boolean, saver: Boolean, tint: Color) {
+    // BatteryLayersDrawable (unified battery): frame bg, frame (stroke + cap), fill, percent inside; 24x14 viewport scaled to the icon size.
+    val T = UnifiedBatteryTokens
+    val colors = if (tint.luminance() > .5f) T.dark else T.light
+    val level = percent.coerceIn(0, 100)
+    val profile = T.colorProfile(charging, saver, low = T.isLow(level))
+    val fillColor = Color(colors.fillFor(profile, hasForegroundContent = true).toInt())
+    val bgColor = Color(colors.bg.toInt())
+    val fgColor = Color(colors.fg.toInt())
+    val frame = remember { androidx.compose.ui.graphics.vector.PathParser().parsePathString(T.FRAME_PATH).toPath() }
+    val cap = remember { androidx.compose.ui.graphics.vector.PathParser().parsePathString(T.CAP_PATH).toPath() }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val width = with(density) { T.ICON_WIDTH_SP.sp.toDp() }
+    val height = with(density) { T.ICON_HEIGHT_SP.sp.toDp() }
+    Canvas(Modifier.size(width, height).graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .semantics { contentDescription = "Battery $percent percent${if (charging) ", charging" else ""}" }) {
+        val hScale = size.width / T.VIEWPORT_WIDTH
+        val vScale = size.height / T.VIEWPORT_HEIGHT
+        scale(hScale, vScale, pivot = Offset.Zero) {
+            drawPath(frame, bgColor)
+            drawPath(frame, fgColor, style = Stroke(T.FRAME_STROKE_WIDTH))
+            drawPath(cap, fgColor)
+        }
+        if (level > 0) {
+            val r = T.fillRect(T.fillInset(true))
+            val fillRect = androidx.compose.ui.geometry.Rect(r[0] * hScale, r[1] * vScale, r[2] * hScale, r[3] * vScale)
+            val empty = T.emptyWidth(level, fillRect.width)
+            val scaledFrame = androidx.compose.ui.graphics.Path().also { it.addPath(frame); it.transform(androidx.compose.ui.graphics.Matrix().also { m -> m.scale(hScale, vScale) }) }
+            clipPath(scaledFrame) {
+                clipRect(left = fillRect.left + empty, top = 0f, right = size.width, bottom = size.height, clipOp = androidx.compose.ui.graphics.ClipOp.Intersect) {
+                    drawRect(fillColor, fillRect.topLeft, fillRect.size)
+                }
+            }
+        }
+        val label = measurer.measure(level.toString(), TextStyle(fontSize = (T.TEXT_SIZE * vScale).toSp(), fontWeight = FontWeight.Bold, color = fgColor))
+        val x = (T.TEXT_INSET_LEFT + (T.TEXT_CANVAS_WIDTH - label.size.width / hScale) / 2f) * hScale
+        drawText(label, topLeft = Offset(x, T.textBaselineY() * vScale - label.firstBaseline))
     }
 }
 
@@ -130,9 +308,12 @@ private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings:
             .graphicsLayer { translationY = -height * (1f - state.shadeProgress) },
             shape = HuiShapes.PanelBottomExtraLarge, color = panelColor, contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(Modifier.padding(top = 40.dp, bottom = 24.dp)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).pointerInput(state) {
-                    detectVerticalDragGestures(onVerticalDrag = { change, delta -> change.consume(); state.dragShade(delta / height) },
-                        onDragEnd = { state.settleShade() }, onDragCancel = { state.settleShade() })
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).graphicsLayer { alpha = ShadeTransitionTokens.headerAlpha(state.shadeProgress) }.pointerInput(state) {
+                    val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                    val end = { state.settleShadeAnimated(tracker.calculateVelocity().y, height, density) }
+                    detectVerticalDragGestures(onDragStart = { tracker.resetTracking(); state.shadeDragFromOpen = true },
+                        onVerticalDrag = { change, delta -> change.consume(); tracker.addPosition(change.uptimeMillis, change.position); state.dragShade(delta / height) },
+                        onDragEnd = { end() }, onDragCancel = { end() })
                 }.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(state.shortDateText, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     IconButton(onClick = { state.shadePanel = if (state.shadePanel == ShadePanel.NOTIFICATIONS) ShadePanel.QUICK_SETTINGS else ShadePanel.NOTIFICATIONS }) {
@@ -148,14 +329,14 @@ private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings:
                         Spacer(Modifier.height(20.dp))
                         MediaCard(state)
                     }
-                    Row(Modifier.fillMaxWidth().height(ShadeDimens.ToolbarHeight).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(ShadeDimens.ToolbarHeight).graphicsLayer { alpha = ShadeTransitionTokens.footerAlpha(state.shadeProgress) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (state.airplane) "Airplane mode" else "Preview network", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
                         IconButton(onClick = { state.editingTiles = !state.editingTiles }) { HuiSymbol(if (state.editingTiles) "check" else "edit") }
                         IconButton(onClick = { state.closeShade(); onSettings() }) { HuiSymbol("settings") }
                         IconButton(onClick = { state.powerMenu = true }) { HuiSymbol("power_settings_new") }
                     }
                 } else {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f).graphicsLayer { alpha = ShadeTransitionTokens.stackAlpha(state.shadeProgress) }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (state.notifications.isEmpty()) Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
                             Text("No notifications", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -396,93 +577,404 @@ fun NotificationCard(notification: PhoneNotification, state: SystemUiState, onOp
     }
 }
 
+/** Keyguard bottom-area affordance: 48dp circle (keyguard_affordance_fixed_*). */
 @Composable
-private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit) {
-    val hasNotifications = state.notifications.isNotEmpty()
-    val clockSize by animateFloatAsState(if (hasNotifications) 72f else 148f, HuiMotionTokens.expressiveDefaultSpatial(animScale = LocalAnimScale.current))
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF152E49), Color(0xFF7891AA), Color(0xFF263D56))))
-        .pointerInput(state) {
-            var drag = 0f
-            detectVerticalDragGestures(onDragStart = { drag = 0f }, onVerticalDrag = { change, amount -> change.consume(); drag += amount },
-                onDragEnd = { if (drag < -64.dp.toPx()) state.requestUnlock() })
-        }.padding(top = 64.dp, bottom = 28.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(state.dateText, color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(if (hasNotifications) 24.dp else 72.dp))
-        Text(if (state.clockStyle == 0 && !hasNotifications) "${state.hourText}\n${state.minuteText}" else "${state.hourText}:${state.minuteText}", color = Color(0xFFDCE5FF),
-            fontFamily = remember(hasNotifications, state.clockStyle) { HuiTypefaces.clockFamily(weight = if (hasNotifications) 450 else 600, width = if (state.clockStyle == 1) 80f else 100f) },
-            fontSize = clockSize.sp, lineHeight = (clockSize * .95f).sp, textAlign = TextAlign.Center)
-        Text("☀ 28°", color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(28.dp))
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.notifications.take(3).forEach { NotificationCard(it, state, onOpenApp) }
-        }
-        Spacer(Modifier.height(32.dp))
-        IconButton(onClick = { state.requestUnlock() }, modifier = Modifier.size(64.dp).background(Color.White.copy(alpha = .12f), CircleShape)) {
-            HuiSymbol("fingerprint", size = 40.dp, tint = Color.White)
-        }
-        Text("Swipe up to unlock", Modifier.padding(16.dp), color = Color.White, style = MaterialTheme.typography.bodyMedium)
-        Text(if (state.charging) "Charging · ${state.batteryPercent}%" else "${state.batteryPercent}%", color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.bodySmall)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            IconButton(onClick = { state.flashlight = !state.flashlight }) { HuiSymbol("flashlight_on", tint = Color.White) }
-            IconButton(onClick = { state.requestUnlock() }) { HuiSymbol("photo_camera", tint = Color.White) }
-        }
-    }
+private fun LockAffordance(onClick: () -> Unit, content: @Composable () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(KeyguardLayoutTokens.AFFORDANCE_SIZE_DP.dp)
+        .background(Color.White.copy(alpha = .12f), RoundedCornerShape(KeyguardLayoutTokens.AFFORDANCE_RADIUS_DP.dp))) { content() }
 }
 
 @Composable
-private fun CredentialScreen(state: SystemUiState) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(top = 64.dp, bottom = 32.dp).padding(horizontal = 36.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            HuiSymbol("lock", size = 32.dp, tint = MaterialTheme.colorScheme.primary)
-            Text("Enter ${state.securityMode.name.lowercase()}", Modifier.padding(vertical = 20.dp), style = MaterialTheme.typography.headlineSmall)
-            if (state.securityMode == SecurityMode.PATTERN) {
-                PatternGrid(state)
-                TextButton(onClick = { state.credentialInput = "" }) { Text("Clear pattern") }
+private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bouncerProgress: () -> Float = { 0f }) {
+    // KeyguardClockInteractor.clockSize: phones are full-width-shade layouts; MEDIA cards stand in for hasActiveMedia (mapping unverified).
+    val hasNotifications = KeyguardClockTokens.clockSize(isFullWidthShade = true,
+        hasNotifications = state.notifications.any { it.kind != NotificationKind.MEDIA },
+        hasMedia = state.notifications.any { it.kind == NotificationKind.MEDIA }) == KeyguardClockTokens.ClockSize.SMALL
+    val clockSize by animateFloatAsState(KeyguardClockTokens.fontSizeDp(large = !hasNotifications), HuiMotionTokens.expressiveDefaultSpatial(animScale = LocalAnimScale.current))
+    // clockStyle 0 = default axes (500/100), 1 = BASE_PRESETS[2] (600/80); both keep the default round axis.
+    val targetAxes = remember(hasNotifications, state.clockStyle) {
+        val base = if (state.clockStyle == 1) KeyguardClockTokens.basePresets[2] else KeyguardClockTokens.lockscreenAxes
+        val axes = base.copy(round = KeyguardClockTokens.lockscreenAxes.round, slant = KeyguardClockTokens.lockscreenAxes.slant)
+        if (hasNotifications) KeyguardClockTokens.forSmallClock(axes) else axes
+    }
+    // FlexClockViewGroup AOD -> lockscreen font-axis transition: 800ms, Interpolators.EMPHASIZED.
+    val animScale = LocalAnimScale.current
+    val aodAxisProgress = remember { Animatable(if (state.aodWake) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (state.aodWake) {
+            state.aodWake = false
+            aodAxisProgress.animateTo(1f, tween((KeyguardClockTokens.AOD_TRANSITION_DURATION_MS * animScale).toInt(), easing = KeyguardClockTokens.aodTransitionEasing))
+        }
+    }
+    val axisFraction = aodAxisProgress.value
+    val clockAxes = if (axisFraction >= 1f) targetAxes else KeyguardClockTokens.lerp(KeyguardClockTokens.aodAxes, targetAxes, axisFraction)
+    val clockFamily = remember(clockAxes) { HuiTypefaces.clockFamily(weight = clockAxes.weight.toInt(), width = clockAxes.width, rond = clockAxes.round) }
+    val statusBarHeight = 36.dp // StatusStrip height (unsourced preview value, see FIDELITY.md)
+    // LockscreenSceneLayout: status bar on top; upper region down to the lock icon's top; lower region bottom-anchored.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF152E49), Color(0xFF7891AA), Color(0xFF263D56))))
+        .pointerInput(state) {
+            // Swipe up to the bouncer: user-action distance = 0.5 * height; commit per SceneTransitionLayout shouldCommitSwipe.
+            var drag = 0f
+            val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+            detectVerticalDragGestures(onDragStart = { drag = 0f; tracker.resetTracking(); state.bouncerDragProgress = 0f },
+                onDragCancel = { state.bouncerDragProgress = null },
+                onVerticalDrag = { change, amount ->
+                    change.consume(); drag += amount; tracker.addPosition(change.uptimeMillis, change.position)
+                    state.bouncerDragProgress = (-drag / (size.height * BouncerContentTokens.TO_BOUNCER_SWIPE_DISTANCE_FRACTION)).coerceIn(0f, 1f)
+                },
+                onDragEnd = {
+                    val distance = -size.height * BouncerContentTokens.TO_BOUNCER_SWIPE_DISTANCE_FRACTION
+                    val commit = SceneSwipeCommit.shouldCommit(drag, distance, tracker.calculateVelocity().y, density)
+                    state.bouncerDragProgress = null
+                    if (commit) state.requestUnlock()
+                })
+        }) {
+        val d = LocalDensity.current
+        val lockIcon = remember(constraints.maxWidth, constraints.maxHeight, d.density) {
+            KeyguardSceneLayout.lockIconBounds(constraints.maxWidth, constraints.maxHeight, d.density)
+        }
+        val statusBarPx = with(d) { statusBarHeight.roundToPx() }
+        val upperHeight = with(d) { KeyguardSceneLayout.upperRegionMaxHeight(lockIcon, statusBarPx).toDp() }
+        // FromLockscreenToBouncerTransition: fractionRange(end = 0.3, PredictiveBack) fades Region.Upper/LockIcon/Region.Lower and translates Upper -48dp, Notifications.Stack -72dp.
+        val toBouncer = { AospInterpolators.PredictiveBack.transform((bouncerProgress() / BouncerContentTokens.LOCKSCREEN_FADE_FRACTION).coerceIn(0f, 1f)) }
+        val regionPadding = KeyguardLayoutTokens.NOTIFICATION_SIDE_PADDING_DP.dp + KeyguardLayoutTokens.NOTIFICATION_PANEL_MARGIN_HORIZONTAL_DP.dp
+
+        // Region.Upper (NarrowLayout): LargeClock scene or SmallClock scene, padded horizontally by notification side paddings.
+        Column(Modifier.offset(y = statusBarHeight).graphicsLayer { val f = toBouncer(); alpha = 1f - f; translationY = -BouncerContentTokens.LOCKSCREEN_UPPER_TRANSLATION_DP.dp.toPx() * f }
+            .fillMaxWidth().height(upperHeight).padding(horizontal = regionPadding)) {
+            if (hasNotifications) {
+                Column(Modifier.fillMaxSize()) {
+                    // SmallClockRegionElement: Row(top = keyguard_clock_top_margin) { Clock.Small(horizontal = small_clock_horizontal_padding, max height small_clock_height) }
+                    Row(Modifier.padding(top = KeyguardClockTokens.KEYGUARD_CLOCK_TOP_MARGIN_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.padding(horizontal = KeyguardClockTokens.SMALL_CLOCK_HORIZONTAL_PADDING_DP.dp)
+                            .heightIn(max = KeyguardClockTokens.SMALL_CLOCK_HEIGHT_DP.dp), contentAlignment = Alignment.CenterStart) {
+                            Text("${state.hourText}:${state.minuteText}", color = Color(0xFFDCE5FF), fontFamily = clockFamily,
+                                fontSize = clockSize.sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = KeyguardClockTokens.SMALL_CLOCK_FONT_FEATURES), softWrap = false)
+                        }
+                    }
+                    LockDateWeather(state)
+                    // Notifications.Stack translates -72dp in total; the enclosing upper column already carries -48dp.
+                    NotificationStackFitLayout(state.notifications, Modifier.weight(1f).fillMaxWidth()
+                        .graphicsLayer { translationY = -(BouncerContentTokens.LOCKSCREEN_STACK_TRANSLATION_DP - BouncerContentTokens.LOCKSCREEN_UPPER_TRANSLATION_DP).dp.toPx() * toBouncer() }) {
+                        NotificationCard(it, state, onOpenApp)
+                    }
+                }
             } else {
-                OutlinedTextField(state.credentialInput, { state.credentialInput = it.take(64) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), label = { Text(if (state.securityMode == SecurityMode.PIN) "PIN" else "Password") })
-                if (state.securityMode == SecurityMode.PIN) {
-                    Spacer(Modifier.height(24.dp))
-                    listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("⌫", "0", "✓")).forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            row.forEach { digit -> FilledTonalButton(onClick = {
-                                when (digit) { "⌫" -> state.credentialInput = state.credentialInput.dropLast(1); "✓" -> state.submitCredential(); else -> state.credentialInput += digit }
-                            }, modifier = Modifier.size(72.dp), contentPadding = PaddingValues(0.dp), shape = CircleShape) { Text(digit, fontSize = 28.sp) } }
+                // LargeClockRegionElement: Column(padding top = keyguard_clock_top_margin) { DWA above + reserved smartspace cards; clock centred in remaining height }
+                Column(Modifier.fillMaxSize().padding(top = KeyguardClockTokens.KEYGUARD_CLOCK_TOP_MARGIN_DP.dp)) {
+                    LockDateWeather(state)
+                    Spacer(Modifier.heightIn(min = KeyguardClockTokens.ENHANCED_SMARTSPACE_HEIGHT_DP.dp))
+                    Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalClockAxes provides clockAxes) {
+                            FlexLargeClock(state.hourText, state.minuteText, clockFamily, Color(0xFFDCE5FF))
                         }
                     }
                 }
             }
-            state.credentialError?.let { Text(it, Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
-            if (state.securityMode != SecurityMode.PIN) Button(onClick = { state.submitCredential() }) { Text("Unlock") }
-            TextButton(onClick = { state.credentialInput = ""; state.back() }) { Text("Cancel") }
+        }
+
+        // LockIcon: bounds from LockIconElementProvider (non-UDFPS fallback).
+        IconButton(onClick = { state.requestUnlock() }, modifier = Modifier
+            .offset { IntOffset(lockIcon.left, lockIcon.top) }.graphicsLayer { alpha = 1f - toBouncer() }
+            .size(with(d) { lockIcon.width.toDp() }, with(d) { lockIcon.height.toDp() })
+            .background(Color.White.copy(alpha = .12f), CircleShape)) {
+            HuiSymbol("fingerprint", size = 40.dp, tint = Color.White)
+        }
+
+        // Region.Lower: Row(start/end = keyguard_affordance_horizontal_offset, bottom = keyguard_affordance_vertical_offset) { Shortcut.Start, IndicationArea(weight 1), Shortcut.End }
+        Row(Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = 1f - toBouncer() }.fillMaxWidth().padding(
+            start = KeyguardLayoutTokens.AFFORDANCE_HORIZONTAL_OFFSET_DP.dp, end = KeyguardLayoutTokens.AFFORDANCE_HORIZONTAL_OFFSET_DP.dp,
+            bottom = KeyguardLayoutTokens.AFFORDANCE_VERTICAL_OFFSET_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+            LockAffordance(onClick = { state.flashlight = !state.flashlight }) { HuiSymbol("flashlight_on", tint = Color.White) }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Indication area: only the charging line (keyguard_plugged_in); the "Swipe up to open" hint is transient in the source and not shown while idle.
+                KeyguardIndicationTokens.chargingText(state.charging, state.batteryPercent)?.let {
+                    Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            LockAffordance(onClick = { state.requestUnlock() }) { HuiSymbol("photo_camera", tint = Color.White) }
+        }
+    }
+}
+
+/** Date + weather row (Smartspace.DWA.*): preview text; the real row is built by the smartspace controller. */
+@Composable
+private fun LockDateWeather(state: SystemUiState) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(state.dateText, color = Color.White, style = MaterialTheme.typography.titleMedium)
+        Text("☀ 28°", color = Color.White, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun CredentialScreen(state: SystemUiState, contentAlpha: Float, backgroundAlpha: Float, translation: Float, interactive: Boolean = true) {
+    val method = when (state.securityMode) {
+        SecurityMode.PATTERN -> BouncerContentTokens.Method.PATTERN
+        SecurityMode.PASSWORD -> BouncerContentTokens.Method.PASSWORD
+        else -> BouncerContentTokens.Method.PIN
+    }
+    // Entry/exit progress comes from SystemUi (ToBouncerTransition / FromBouncerTransition): background, content fade, content translate up from 48dp.
+    val initialTranslationPx = with(LocalDensity.current) { BouncerContentTokens.BOUNCER_INITIAL_TRANSLATION_DP.dp.toPx() }
+    // Background (Bouncer.Elements.Background) and content (Bouncer.Elements.Content) animate separately; the exit ghost (bouncer -> gone) is not hit-testable.
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = backgroundAlpha }.background(MaterialTheme.colorScheme.surface)
+        .then(if (interactive) Modifier.pointerInput(Unit) {} else Modifier)) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = if (backgroundAlpha > 0f) (contentAlpha / backgroundAlpha).coerceIn(0f, 1f) else 0f; translationY = translation * initialTranslationPx }) {
+            val isPattern = method == BouncerContentTokens.Method.PATTERN
+            val windowHeightDp = maxHeight.value
+            // StandardLayout -> FoldAware -> FoldableScene (contiguous): aboveFold then belowFold; the password bouncer weights
+            // aboveFold by motion_layout_half_fold_bouncer_height_ratio (0.55) so the spacers can collapse for the IME.
+            val weightedAbove = method == BouncerContentTokens.Method.PASSWORD
+            Column(Modifier.fillMaxSize()) {
+                Column(if (weightedAbove) Modifier.fillMaxWidth().weight(BouncerContentTokens.HALF_FOLD_HEIGHT_RATIO) else Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    DynamicSpacer(BouncerContentTokens.ABOVE_FOLD_TOP_SPACER_DP.dp)
+                    BouncerStatusMessage(state, method)
+                    DynamicSpacer(BouncerContentTokens.outputSpacerDp(isPattern, windowHeightDp).dp)
+                    when (method) {
+                        BouncerContentTokens.Method.PIN -> BouncerPinOutput(state.credentialInput.length)
+                        BouncerContentTokens.Method.PASSWORD -> {
+                            // PasswordBouncer: OutlinedSecureTextField, 276dp wide, RoundedCornerShape(28dp), surfaceEffect1 container,
+                            // secondary focus border / transparent unfocused border, onSurface text and cursor, centred (no trailing icons).
+                            val c = LocalAndroidColors.current
+                            val text = MaterialTheme.colorScheme.onSurface
+                            val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+                            LaunchedEffect(Unit) { focusRequester.requestFocus() } // RequestFocus(isTextFieldFocusRequested)
+                            OutlinedTextField(state.credentialInput, { state.credentialInput = it }, singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false,
+                                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { state.submitCredential() }),
+                                textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center),
+                                shape = RoundedCornerShape(BouncerContentTokens.PASSWORD_FIELD_CORNER_DP.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = c.surfaceEffect1, unfocusedContainerColor = c.surfaceEffect1, disabledContainerColor = c.surfaceEffect1,
+                                    focusedTextColor = text, unfocusedTextColor = text,
+                                    focusedBorderColor = MaterialTheme.colorScheme.secondary, unfocusedBorderColor = Color.Transparent,
+                                    disabledBorderColor = Color.Transparent, cursorColor = text),
+                                modifier = Modifier.width(BouncerContentTokens.PASSWORD_FIELD_WIDTH_DP.dp).focusRequester(focusRequester)
+                                    .onKeyEvent { if (it.type == KeyEventType.KeyUp && it.key == Key.Enter) { state.submitCredential(); true } else false })
+                        }
+                        BouncerContentTokens.Method.PATTERN -> Unit
+                    }
+                }
+                Column(Modifier.fillMaxWidth().weight(if (weightedAbove) 1f - BouncerContentTokens.HALF_FOLD_HEIGHT_RATIO else 1f),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        Box(Modifier.align(Alignment.BottomCenter)) {
+                            when (method) {
+                                BouncerContentTokens.Method.PIN -> BouncerPinPad(state.failedAttempts,
+                                    onDigit = { state.credentialInput += it },
+                                    onBackspace = { state.credentialInput = state.credentialInput.dropLast(1) },
+                                    onEnter = { state.submitCredential() })
+                                BouncerContentTokens.Method.PATTERN -> PatternGrid(state)
+                                BouncerContentTokens.Method.PASSWORD -> Button(onClick = { state.submitCredential() }) { Text("Unlock") }
+                            }
+                        }
+                    }
+                    // Nested, unweighted column as in StandardLayout: its spacers are measured before the weighted input area.
+                    // ActionArea (emergency call / sign-in actions) has no content without telephony; its spacers still apply.
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        DynamicSpacer(BouncerContentTokens.ACTION_AREA_TOP_SPACER_DP.dp)
+                        DynamicSpacer(BouncerContentTokens.ACTION_AREA_BOTTOM_SPACER_DP.dp)
+                    }
+                }
+            }
+            // Host affordance (the real bouncer is dismissed by gesture); see FIDELITY.md.
+            TextButton(onClick = { state.credentialInput = ""; state.back() }, modifier = Modifier.align(Alignment.BottomStart)) { Text("Cancel") }
+        }
+      }
+    }
+}
+
+/**
+ * AOD: black surface; with always-on enabled the Flex clock is drawn with the AOD axes (wght 200 / wdth 85) and the anti-burn-in
+ * translation/scale from AodBurnInViewModel (fully-AOD transition value). Display off (alwaysOn = false) is plain black.
+ * Colour of the AOD clock is unverified (white); date/smartspace and notification icons are not ported (see FIDELITY.md).
+ */
+@Composable
+private fun AlwaysOnDisplay(state: SystemUiState) {
+    val density = LocalDensity.current.density
+    val axes = KeyguardClockTokens.aodAxes
+    val family = remember(axes) { HuiTypefaces.clockFamily(weight = axes.weight.toInt(), width = axes.width, rond = axes.round) }
+    // doze time tick: movement recomputed at most once per minute from wall-clock time (BurnInHelper).
+    val minute = System.currentTimeMillis() / 60_000L
+    val movement = remember(minute, density) { AodBurnInTokens.movement(minute * 60_000L, density) }
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable { state.wake() }, contentAlignment = Alignment.Center) {
+        if (state.alwaysOn) {
+            Box(Modifier.graphicsLayer { translationX = movement.translationX.toFloat(); translationY = movement.translationY.toFloat(); scaleX = movement.scale; scaleY = movement.scale }) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalClockAxes provides axes) {
+                    FlexLargeClock(state.hourText, state.minuteText, family, Color.White)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Lockscreen notification stack: shows the first N cards that fit the available height per NotificationStackSizeCalculator
+ * (`NotificationStackFit`); cards are measured at their natural height. The overflow shelf is not drawn (see FIDELITY.md).
+ */
+@Composable
+private fun NotificationStackFitLayout(items: List<PhoneNotification>, modifier: Modifier = Modifier, card: @Composable (PhoneNotification) -> Unit) {
+    val density = LocalDensity.current
+    androidx.compose.ui.layout.SubcomposeLayout(modifier) { constraints ->
+        val loose = androidx.compose.ui.unit.Constraints(maxWidth = constraints.maxWidth)
+        val measured = items.mapIndexed { i, n -> subcompose("m$i") { card(n) }.map { it.measure(loose) } }
+        val heights = measured.map { ps -> ps.sumOf { it.height }.toFloat() }
+        // Section buckets approximated from the notification kind (people / media / alerting); a new bucket begins a section.
+        fun bucket(n: PhoneNotification) = when (n.kind) { NotificationKind.MESSAGE -> 0; NotificationKind.MEDIA -> 1; else -> 2 }
+        val gaps = items.indices.map { with(density) { NotificationStackFit.gapDp(it, it > 0 && bucket(items[it]) != bucket(items[it - 1])).dp.toPx() } }
+        val count = NotificationStackFit.maxCount(heights, gaps = gaps, notifSpace = constraints.maxHeight.toFloat(), shelfSpace = 0f,
+            shelfHeight = with(density) { NotificationStackFit.SHELF_HEIGHT_DP.dp.toPx() })
+        val placeables = (0 until count).flatMap { i -> subcompose("p$i") { card(items[i]) }.map { it.measure(loose) } }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            var y = 0
+            placeables.forEachIndexed { i, p -> y += gaps[i].toInt(); p.placeRelative(0, y); y += p.height }
+        }
+    }
+}
+
+/** DynamicSpacer: collapses first when vertical space is constrained. */
+@Composable
+private fun ColumnScope.DynamicSpacer(height: Dp) = Spacer(Modifier.weight(1f, fill = false).height(height))
+
+/** StatusMessage: primary titleLargeEmphasized and secondary titleMediumEmphasized lines, centred, 10dp apart. */
+@Composable
+private fun BouncerStatusMessage(state: SystemUiState, method: BouncerContentTokens.Method) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BouncerContentTokens.STATUS_MESSAGE_SPACING_DP.dp)) {
+        Text(state.credentialError ?: BouncerContentTokens.defaultMessage(method), Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleLargeEmphasized, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(state.credentialErrorSecondary ?: "", Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMediumEmphasized, overflow = TextOverflow.Ellipsis, maxLines = 2, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Entered-PIN display (PinInputDisplay.RegularPinInputDisplay): one 30dp shape per digit that grows the row width over 250ms Standard,
+ * plays the bouncer_shape_N scale-in/morph, and on delete collapses (200ms StandardDecelerate) or on clear-all collapses staggered
+ * 33ms apart (450ms Legacy). Modified for hatOS: Compose-drawn paths instead of AnimatedVectorDrawable.
+ */
+@Composable
+private fun BouncerPinOutput(length: Int) {
+    var clearAll by remember { mutableStateOf(false) }
+    class Entry(val seq: Int) { var removing by mutableStateOf(false); var staggerMs by mutableStateOf(0L) }
+    val entries = remember { mutableStateListOf<Entry>() }
+    var nextSeq by remember { mutableStateOf(0) }
+    val live = entries.count { !it.removing }
+    if (live < length) { repeat(length - live) { entries.add(Entry(nextSeq++)) } }
+    else if (live > length) {
+        val victims = entries.filter { !it.removing }.takeLast(live - length)
+        victims.forEachIndexed { i, e -> e.staggerMs = if (victims.size > 1) 33L * i else 0L; e.removing = true }
+        clearAll = victims.size > 1
+    }
+    val colour = MaterialTheme.colorScheme.onSurface
+    val sizeDp = BouncerPinShapes.SHAPE_SIZE_DP.dp
+    Box(Modifier.width(BouncerContentTokens.PASSWORD_FIELD_WIDTH_DP.dp).height(BouncerContentTokens.PASSWORD_FIELD_HEIGHT_DP.dp), contentAlignment = Alignment.Center) {
+        Row(Modifier.height(sizeDp).wrapContentSize(unbounded = true), verticalAlignment = Alignment.CenterVertically) {
+            entries.forEach { e -> key(e.seq) {
+                val animScale = LocalAnimScale.current
+                val width = remember { Animatable(0f) }
+                val shape = remember { Animatable(1f) }
+                val morph = remember { Animatable(0f) }
+                LaunchedEffect(Unit) {
+                    launch { width.animateTo(1f, tween((250 * animScale).toInt(), easing = AospInterpolators.Standard)) }
+                    morph.animateTo(BouncerPinShapes.SETTLE_END_MS.toFloat(), tween((BouncerPinShapes.SETTLE_END_MS * animScale).toInt(), easing = LinearEasing))
+                }
+                LaunchedEffect(e.removing) {
+                    if (e.removing) {
+                        delay(e.staggerMs)
+                        launch { width.animateTo(0f, tween((250 * animScale).toInt(), easing = AospInterpolators.Standard)) }
+                        shape.animateTo(0f, if (clearAll) tween((450 * animScale).toInt(), easing = AospInterpolators.Legacy)
+                            else tween((200 * animScale).toInt(), easing = AospInterpolators.StandardDecelerate))
+                        entries.remove(e)
+                    }
+                }
+                val def = BouncerPinShapes.shapeFor(e.seq)
+                val dot = remember(def) { BouncerPinShapes.numbers(def.dot) }
+                val peak = remember(def) { BouncerPinShapes.numbers(def.peak) }
+                Canvas(Modifier.width(sizeDp * width.value).height(sizeDp)) {
+                    val t = morph.value
+                    val scaleIn = BouncerPinShapes.scaleIn(t)
+                    val k = BouncerPinShapes.morphProgress(t)
+                    val unit = BouncerPinShapes.SHAPE_SIZE_DP.dp.toPx() / BouncerPinShapes.VIEWPORT_DP
+                    val s = unit * scaleIn * shape.value
+                    val path = androidx.compose.ui.graphics.Path()
+                    val v = FloatArray(dot.size) { dot[it] + (peak[it] - dot[it]) * k }
+                    path.moveTo(v[0], v[1])
+                    var i = 2
+                    while (i + 5 < v.size + 0) { path.cubicTo(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5]); i += 6 }
+                    path.close()
+                    translate(size.width / 2f, size.height / 2f + (def.centreY - BouncerPinShapes.VIEWPORT_DP / 2f) * unit) {
+                        scale(s, s, androidx.compose.ui.geometry.Offset.Zero) { drawPath(path, colour) }
+                    }
+                }
+            } }
         }
     }
 }
 
 @Composable
 private fun PatternGrid(state: SystemUiState) {
-    val active = MaterialTheme.colorScheme.primary
-    val inactive = MaterialTheme.colorScheme.outline
-    fun center(point: Int, width: Float, height: Float) =
-        Offset(((point - 1) % 3 + .5f) * width / 3, ((point - 1) / 3 + .5f) * height / 3)
-    Canvas(Modifier.widthIn(max = 252.dp).fillMaxWidth().aspectRatio(1f)
+    val colors = MaterialTheme.colorScheme
+    val animScale = LocalAnimScale.current
+    val dotsList = remember { (1..9).toList() }
+    // Per-dot animatables as in PatternBouncer.kt: scale, entry fade-in, entry move-up.
+    val scales = remember { dotsList.associateWith { Animatable(1f) } }
+    val fadeIn = remember { dotsList.associateWith { Animatable(0f) } }
+    val moveUp = remember { dotsList.associateWith { Animatable(0f) } }
+    var pointer by remember { mutableStateOf<Offset?>(null) }
+    val points = state.credentialInput.split('-').mapNotNull(String::toIntOrNull)
+    val currentDot = points.lastOrNull()
+    fun row(p: Int) = (p - 1) / 3
+    LaunchedEffect(Unit) { // showEntryAnimation
+        coroutineScope {
+            dotsList.forEach { dot ->
+                launch { fadeIn.getValue(dot).animateTo(1f, tween((BouncerPatternTokens.ENTRY_FADE_MS * animScale).toInt(), easing = BouncerPatternTokens.entryFadeEasing)) }
+                launch { moveUp.getValue(dot).animateTo(1f, tween((BouncerPatternTokens.entryMoveDurationMs(row(dot)) * animScale).toInt(), easing = BouncerPatternTokens.entryMoveEasing)) }
+            }
+        }
+    }
+    LaunchedEffect(currentDot) { // the current dot scales up, the others retract
+        coroutineScope {
+            dotsList.forEach { dot ->
+                val selected = dot == currentDot
+                val ms = if (selected) BouncerPatternTokens.SELECTED_DOT_REACTION_MS else BouncerPatternTokens.SELECTED_DOT_RETRACT_MS
+                val ease = if (selected) BouncerPatternTokens.selectedDotReactionEasing else BouncerPatternTokens.selectedDotRetractEasing
+                launch { scales.getValue(dot).animateTo(if (selected) BouncerPatternTokens.selectedDotScale else 1f, tween((ms * animScale).toInt(), easing = ease)) }
+            }
+        }
+    }
+    LaunchedEffect(state.failedAttempts) { // showFailureAnimation: per-row staggered shrink then revert
+        if (state.failedAttempts > 0) coroutineScope {
+            dotsList.forEach { dot ->
+                launch {
+                    scales.getValue(dot).animateTo(BouncerPatternTokens.failureDotScale, tween(
+                        (BouncerPatternTokens.FAILURE_SHRINK_MS * animScale).toInt(), delayMillis = (row(dot) * BouncerPatternTokens.FAILURE_STAGGER_MS * animScale).toInt(),
+                        easing = BouncerPatternTokens.failureShrinkEasing))
+                    scales.getValue(dot).animateTo(1f, tween((BouncerPatternTokens.FAILURE_REVERT_MS * animScale).toInt(), easing = BouncerPatternTokens.failureRevertEasing))
+                }
+            }
+        }
+    }
+    // Fixed biometric_auth_pattern_view_size square, centred even when the parent is narrower.
+    Canvas(Modifier.wrapContentSize(Alignment.Center, unbounded = true).size(BouncerPatternTokens.VIEW_SIZE_DP.dp).clipToBounds()
         .semantics {
             contentDescription = "Unlock pattern grid"
             customActions = (1..9).map { point ->
                 CustomAccessibilityAction("Add dot $point") { state.addPatternPoint(point); true }
-            }
+            } + CustomAccessibilityAction("Submit pattern") { if (state.credentialInput.isNotEmpty()) state.submitCredential(); true }
         }
         .pointerInput(state) {
             awaitEachGesture {
+                // PatternBouncerViewModel.onDrag hit test; the grid fills the canvas, so the offsets are zero.
                 fun sample(position: Offset) {
-                    val radius = minOf(size.width, size.height) / 9f
-                    (1..9).firstOrNull { (center(it, size.width.toFloat(), size.height.toFloat()) - position).getDistance() <= radius }
-                        ?.let(state::addPatternPoint)
+                    BouncerPatternTokens.hitDot(position.x, position.y, size.width)?.let(state::addPatternPoint)
                 }
                 val down = awaitFirstDown()
                 down.consume()
-                val priorPattern = state.credentialInput
                 state.credentialInput = ""
+                pointer = down.position
                 sample(down.position)
                 do {
                     val event = awaitPointerEvent()
@@ -490,24 +982,32 @@ private fun PatternGrid(state: SystemUiState) {
                     val delta = change.position - change.previousPosition
                     val steps = (ceil(delta.getDistance() / 8.dp.toPx()).toInt()).coerceAtLeast(1)
                     for (step in 1..steps) sample(change.previousPosition + delta * (step.toFloat() / steps))
-                    if (!change.pressed && delta == Offset.Zero && state.credentialInput.length == 1 && priorPattern.isNotBlank() &&
-                        (change.position - down.position).getDistance() < 8.dp.toPx()) {
-                        val point = state.credentialInput.toInt()
-                        state.credentialInput = priorPattern
-                        state.addPatternPoint(point)
-                    }
+                    pointer = change.position
                     change.consume()
                 } while (change.pressed)
+                pointer = null
+                // onDragEnd: the pattern is evaluated as soon as the finger lifts.
+                if (state.credentialInput.isNotEmpty()) state.submitCredential()
             }
         }) {
-        val points = state.credentialInput.split('-').mapNotNull(String::toIntOrNull)
+        val sp = BouncerPatternTokens.spacing(size.width, size.height, 3, 3)
+        val ox = BouncerPatternTokens.offset(size.width, sp, 3, true)
+        val oy = BouncerPatternTokens.offset(size.height, sp, 3, true)
+        fun at(dot: Int, extraY: Float = 0f) = Offset(BouncerPatternTokens.dotCenter((dot - 1) % 3, sp, ox), BouncerPatternTokens.dotCenter((dot - 1) / 3, sp, oy + extraY))
+        val stroke = BouncerPatternTokens.LINE_STROKE_WIDTH_DP.dp.toPx()
+        // Lines between selected dots (the fade-out integers are not resolved; see FIDELITY.md), then the live line to the pointer.
         points.zipWithNext().forEach { (from, to) ->
-            drawLine(active, center(from, size.width, size.height), center(to, size.width, size.height), 3.dp.toPx())
+            drawLine(colors.primary, at(from), at(to), stroke, StrokeCap.Round, alpha = BouncerPatternTokens.lineAlpha(sp))
         }
-        for (point in 1..9) {
-            val selected = point in points
-            drawCircle(if (selected) active else inactive, if (selected) 9.dp.toPx() else 5.dp.toPx(),
-                center(point, size.width, size.height))
+        pointer?.let { end -> currentDot?.let { dot ->
+            val from = at(dot)
+            drawLine(colors.primary, from, end, stroke, StrokeCap.Round, alpha = BouncerPatternTokens.lineAlpha(sp, (end - from).getDistance()))
+        } }
+        val radius = (BouncerPatternTokens.DOT_DIAMETER_DP / 2f).dp.toPx()
+        dotsList.forEach { dot ->
+            val appearOffset = (1f - moveUp.getValue(dot).value) * BouncerPatternTokens.entryInitialOffsetDp(row(dot)).dp.toPx()
+            drawCircle((if (dot == currentDot) colors.onPrimary else colors.onSurface).copy(alpha = fadeIn.getValue(dot).value),
+                radius * scales.getValue(dot).value, at(dot, appearOffset))
         }
     }
 }

@@ -31,7 +31,7 @@ fun main() {
     system.securityMode = SecurityMode.SWIPE
     system.lock(sleep = true); check(!system.awake && system.locked); system.wake(); system.requestUnlock(); check(!system.locked)
     system.beginShade(.749f); check(system.shadePanel == ShadePanel.NOTIFICATIONS)
-    system.dragShade(.1f); system.settleShade(); check(system.shadeProgress == 0f)
+    system.dragShade(.03f); system.settleShade(); check(system.shadeProgress == 0f) // 0.04 * 2424px = 97px < 56dp (147px) positional threshold
     system.beginShade(.75f); check(system.shadePanel == ShadePanel.QUICK_SETTINGS)
     system.dragShade(.6f); system.settleShade(); check(system.shadeProgress == 1f)
     system.detailTile = "bluetooth"; system.back(); check(system.detailTile == null && system.shadeProgress == 1f)

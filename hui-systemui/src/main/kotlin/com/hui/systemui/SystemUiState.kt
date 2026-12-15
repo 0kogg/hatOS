@@ -1,5 +1,7 @@
 package com.hui.systemui
 
+import com.hui.tokens.keyguard.BouncerContentTokens
+import com.hui.tokens.keyguard.SceneSwipeCommit
 import androidx.compose.runtime.*
 import com.hui.tokens.dimen.ShadeConfig
 import kotlin.math.abs
@@ -39,8 +41,13 @@ class SystemUiState(
     var bouncer by mutableStateOf(false)
         private set
     var securityMode by mutableStateOf(SecurityMode.SWIPE)
+    /** Live swipe-to-bouncer progress (0..1) while the finger is down on the lockscreen; null otherwise. */
+    var bouncerDragProgress by mutableStateOf<Float?>(null)
     var credentialInput by mutableStateOf("")
     var credentialError by mutableStateOf<String?>(null)
+        private set
+    /** Secondary status line (BouncerMessagePair.second), e.g. the lockout shortlink text. */
+    var credentialErrorSecondary by mutableStateOf<String?>(null)
         private set
     var failedAttempts by mutableStateOf(0)
         private set
@@ -110,24 +117,50 @@ class SystemUiState(
     fun openShade(panel: ShadePanel) { shadePanel = panel; shadeProgress = 1f; editingTiles = false }
     fun beginShade(xFraction: Float) {
         shadePanel = if (xFraction >= ShadeConfig.InvocationGestureSplitRatio) ShadePanel.QUICK_SETTINGS else ShadePanel.NOTIFICATIONS
-        shadeProgress = .01f
+        shadeProgress = .01f; shadeDragFromOpen = false; shadeSettleTarget = null
     }
-    fun dragShade(delta: Float) { shadeProgress = (shadeProgress + delta).coerceIn(0f, 1f) }
-    fun settleShade(velocity: Float = 0f) {
-        shadeProgress = if (abs(velocity) > .5f) { if (velocity > 0) 1f else 0f } else if (shadeProgress > .32f) 1f else 0f
+    fun dragShade(delta: Float) { shadeSettleTarget = null; shadeProgress = (shadeProgress + delta).coerceIn(0f, 1f) }
+    /** Set when the shade drag started from the open shade (closing swipe); false for the status-bar pull-down. */
+    var shadeDragFromOpen by mutableStateOf(false)
+    /** Gesture settle target (0 or 1) the UI animates [shadeProgress] to over the transition tween; null when not settling. */
+    var shadeSettleTarget by mutableStateOf<Float?>(null)
+        private set
+
+    /**
+     * SceneTransitionLayout commit rule (`SceneSwipeCommit`): the shade distance is the layout height (DefaultSwipeDistance);
+     * [velocityPx] is px/s, positive = down. Defaults are the Pixel 10 reference (2424px tall, 2.625 density).
+     */
+    fun shadeShouldOpen(velocityPx: Float = 0f, distancePx: Float = 2424f, density: Float = 2.625f): Boolean =
+        if (!shadeDragFromOpen) SceneSwipeCommit.shouldCommit(shadeProgress * distancePx, distancePx, velocityPx, density)
+        else !SceneSwipeCommit.shouldCommit(-(1f - shadeProgress) * distancePx, -distancePx, velocityPx, density)
+    fun settleShade(velocityPx: Float = 0f, distancePx: Float = 2424f, density: Float = 2.625f) {
+        shadeProgress = if (shadeShouldOpen(velocityPx, distancePx, density)) 1f else 0f
+        shadeDragFromOpen = false
+        if (shadeProgress == 0f) { editingTiles = false; detailTile = null }
+    }
+    /** Gesture end: animate to the committed end state (the UI drives [shadeProgress] and calls [finishShadeSettle]). */
+    fun settleShadeAnimated(velocityPx: Float, distancePx: Float, density: Float) {
+        shadeSettleTarget = if (shadeShouldOpen(velocityPx, distancePx, density)) 1f else 0f
+        shadeDragFromOpen = false
+    }
+    fun setShadeProgressForAnimation(value: Float) { shadeProgress = value }
+    fun finishShadeSettle() {
+        shadeSettleTarget = null
         if (shadeProgress == 0f) { editingTiles = false; detailTile = null }
     }
     fun closeShade() { shadeProgress = 0f; editingTiles = false; detailTile = null }
     fun hideHeadsUp() { headsUp = null }
     fun lock(sleep: Boolean = false) {
-        locked = true; awake = !sleep; bouncer = false; credentialInput = ""; credentialError = null
+        locked = true; awake = !sleep; bouncer = false; credentialInput = ""; credentialError = null; credentialErrorSecondary = null
         closeShade(); powerMenu = false; volumePanel = false
     }
-    fun wake() { awake = true }
+    /** True when the screen was woken from the always-on display, so the clock axes animate AOD -> lockscreen. */
+    var aodWake by mutableStateOf(false)
+    fun wake() { aodWake = alwaysOn && !awake; awake = true }
     fun requestUnlock() {
-        if (securityMode == SecurityMode.SWIPE) unlock() else { bouncer = true; credentialInput = ""; credentialError = null }
+        if (securityMode == SecurityMode.SWIPE) unlock() else { bouncer = true; credentialInput = ""; credentialError = null; credentialErrorSecondary = null }
     }
-    private fun unlock() { locked = false; awake = true; bouncer = false; credentialInput = ""; credentialError = null; failedAttempts = 0; lockoutUntil = 0L }
+    private fun unlock() { locked = false; awake = true; bouncer = false; credentialInput = ""; credentialError = null; credentialErrorSecondary = null; failedAttempts = 0; lockoutUntil = 0L }
     fun addPatternPoint(point: Int) {
         if (point !in 1..9 || securityMode != SecurityMode.PATTERN) return
         val points = credentialInput.split('-').mapNotNull(String::toIntOrNull).toMutableList()
@@ -143,14 +176,23 @@ class SystemUiState(
         points.add(point)
         credentialInput = points.joinToString("-")
     }
+    private fun bouncerMethod() = when (securityMode) {
+        SecurityMode.PATTERN -> BouncerContentTokens.Method.PATTERN
+        SecurityMode.PASSWORD -> BouncerContentTokens.Method.PASSWORD
+        else -> BouncerContentTokens.Method.PIN
+    }
+    private fun showLockout(seconds: Long) {
+        val message = BouncerContentTokens.lockoutMessage(bouncerMethod(), seconds)
+        credentialError = message.primary; credentialErrorSecondary = message.secondary
+    }
     fun submitCredential(nowMillis: Long = System.nanoTime() / 1_000_000): Boolean {
-        if (nowMillis < lockoutUntil) { credentialError = "Try again in ${((lockoutUntil - nowMillis) / 1000) + 1} seconds"; return false }
+        if (nowMillis < lockoutUntil) { showLockout((lockoutUntil - nowMillis) / 1000 + 1); return false }
         val expected = when (securityMode) { SecurityMode.PIN -> "1234"; SecurityMode.PATTERN -> "1-2-3-6-9"; SecurityMode.PASSWORD -> "android"; SecurityMode.SWIPE -> "" }
         if (credentialInput == expected) { unlock(); return true }
         failedAttempts++
         credentialInput = ""
-        if (failedAttempts % 5 == 0) { lockoutUntil = nowMillis + 30_000; credentialError = "Too many attempts. Try again in 30 seconds" }
-        else credentialError = "Incorrect ${securityMode.name.lowercase()}. Try again"
+        if (failedAttempts % 5 == 0) { lockoutUntil = nowMillis + 30_000; showLockout(30) }
+        else { credentialError = BouncerContentTokens.incorrectInputMessage(bouncerMethod()); credentialErrorSecondary = null }
         return false
     }
     fun back(): Boolean = when {
