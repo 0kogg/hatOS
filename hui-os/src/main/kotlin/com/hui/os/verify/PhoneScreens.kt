@@ -197,6 +197,8 @@ fun verifyPhoneScreens(outDir: File) {
     capture("C04_always_on", phone(true).apply { system.alwaysOn = true; system.lock(sleep = true) })
     capture("C05_pattern_bouncer", phone(true).apply { system.securityMode = SecurityMode.PATTERN; system.requestUnlock() })
     capture("C05b_password_bouncer", phone(true).apply { system.securityMode = SecurityMode.PASSWORD; system.requestUnlock(); system.credentialInput = "android" })
+    capture("D00_status_icons", phone().apply { system.dnd = true; system.screenRecording = true })
+    capture("D00b_status_airplane", phone().apply { system.airplane = true })
     capture("D01_quick_settings", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS) })
     capture("D02_notifications", phone().apply { system.openShade(ShadePanel.NOTIFICATIONS) })
     capture("D03_edit_tiles", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.editingTiles = true })

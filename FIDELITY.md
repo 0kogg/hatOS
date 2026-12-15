@@ -167,4 +167,7 @@ Status: `in progress` (desktop navigation/accessibility foundation)
 
 ### D2.1 Airplane and DND status icons (ported from source)
 - `airplanemode_active` / `do_not_disturb_on` symbols replaced by `SystemUI/res/drawable/stat_sys_airplane_mode.xml` (18x16dp, clipped to `M0.31,0h16v16h-16z`) and `stat_sys_dnd.xml` (2.5dp left/right inset around framework `ic_qs_dnd.xml`, 17dp, viewport 24) in `StatusIconTokens`. Geometry is straight from the vectors; no unit test (no logic beyond constants) and the DND ring relies on non-zero winding as in Android's default fill.
-- Still generic symbols: screen-record dot, hotspot, Bluetooth, alarm, location, VPN, privacy chips. Not confirmed visually in a capture (verifyScreens has no airplane/DND status-bar capture).
+- Still generic symbols / absent: hotspot, Bluetooth, alarm, location, VPN, privacy chips. Checked in new captures `D00_status_icons` / `D00b_status_airplane` (self-captured, not a reference).
+
+### D2.1 Screen-record status chip (ported from source)
+- The red dot symbol is replaced by `ScreenRecordDrawable` (level 0): 21 x 17.5dp pill, 8dp radius, `screenrecord_status_color` #E94235, `ic_screenrecord` glyph in a 14dp square, with `status_bar_horizontal_padding` (2.5sp) each side (`StatusIconTokens.ScreenRecord`). Exceptions: the countdown levels 1-3 (digit drawn in the pill) are not ported; the glyph's `colorControlNormal` tint is assumed white. Observed in captures: airplane mode leaves the Wi-Fi icon showing because hatOS keeps `wifi` independent of `airplane` (stock turns Wi-Fi off when airplane mode is enabled unless re-enabled); not changed.

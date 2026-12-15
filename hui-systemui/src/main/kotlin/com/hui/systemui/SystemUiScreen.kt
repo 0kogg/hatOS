@@ -196,7 +196,7 @@ private fun StatusStrip(state: SystemUiState, onWallpaper: Boolean, screenHeight
             .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(state.timeText, color = tint, fontSize = StatusBarTokens.CLOCK_SIZE_SP.sp, fontWeight = FontWeight.Medium) // weight: Pixel overlay font/style not sourced
             if (state.dnd) { Spacer(Modifier.width(6.dp)); DndStatusIcon(tint) }
-            if (state.screenRecording) { Spacer(Modifier.width(6.dp)); HuiSymbol("fiber_manual_record", size = 14.dp, tint = Color(0xFFE85F5F)) }
+            if (state.screenRecording) { Spacer(Modifier.width(6.dp)); ScreenRecordStatusIcon() }
             Spacer(Modifier.weight(1f))
             if (state.wifi) WifiSignalIcon(signalLevel = 4, tint = tint) // no Wi-Fi strength state in hatOS (preview = full)
             if (state.airplane) AirplaneStatusIcon(tint) else MobileSignalIcon(level = 4, tint = tint) // level: no signal-strength state in hatOS (preview = full)
@@ -238,6 +238,20 @@ fun DndStatusIcon(tint: Color) {
     Canvas(Modifier.size((T.ICON_SIZE_DP + 2 * T.INSET_HORIZONTAL_DP).dp, T.ICON_SIZE_DP.dp).semantics { contentDescription = "Do not disturb" }) {
         translate(left = T.INSET_HORIZONTAL_DP.dp.toPx()) {
             scale(T.ICON_SIZE_DP.dp.toPx() / T.VIEWPORT, pivot = Offset.Zero) { drawPath(path, tint, style = androidx.compose.ui.graphics.drawscope.Fill) }
+        }
+    }
+}
+
+@Composable
+fun ScreenRecordStatusIcon() {
+    val T = StatusIconTokens.ScreenRecord
+    val path = remember { androidx.compose.ui.graphics.vector.PathParser().parsePathString(T.ICON_PATH).toPath() }
+    val padding = with(LocalDensity.current) { T.HORIZONTAL_PADDING_SP.sp.toDp() }
+    Canvas(Modifier.padding(horizontal = padding).size(T.WIDTH_DP.dp, T.HEIGHT_DP.dp).semantics { contentDescription = "Screen recording" }) {
+        drawRoundRect(Color(T.COLOR.toInt()), cornerRadius = CornerRadius(T.BACKGROUND_RADIUS_DP.dp.toPx()))
+        val iconSize = 2 * T.ICON_RADIUS_DP.dp.toPx()
+        translate(left = (size.width - iconSize) / 2f, top = (size.height - iconSize) / 2f) {
+            scale(iconSize / T.VIEWPORT, pivot = Offset.Zero) { drawPath(path, Color.White) }
         }
     }
 }
