@@ -432,6 +432,7 @@ class TokensVerificationTest {
         // 1080px wide, 8dp = 21px margin at 2.625: (1080 * 0.15 / 2) - 21 = 60
         assertEquals(60f, b.translationX(1f, 1080f, 21f, true), 1e-4f); assertEquals(0f, b.translationX(1f, 1080f, 21f, false))
         assertEquals(30f, b.translationX(.5f, 1080f, 21f, true), 1e-4f)
+        assertEquals(0.8f, b.scrimAlpha(true)); assertEquals(0.2f, b.scrimAlpha(false))
     }
 
     @Test

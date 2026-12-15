@@ -17,6 +17,12 @@ object PredictiveBackTokens {
     const val ENTERING_START_OFFSET_DP = 96f              // cross_activity_back_entering_start_offset
     const val POST_COMMIT_DURATION_MS = 450L              // DefaultCrossActivityBackAnimation.POST_COMMIT_DURATION (Emphasized)
 
+    const val MAX_SCRIM_ALPHA_DARK = 0.8f                 // CrossActivityBackAnimation.MAX_SCRIM_ALPHA_DARK
+    const val MAX_SCRIM_ALPHA_LIGHT = 0.2f                // CrossActivityBackAnimation.MAX_SCRIM_ALPHA_LIGHT
+
+    /** Black scrim layer drawn directly behind the closing window for the whole pre-commit phase (`ensureScrimLayer`, colour 0,0,0). */
+    fun scrimAlpha(dark: Boolean) = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
+
     /** Closing window scale for an eased gesture progress (0..1). */
     fun scale(easedProgress: Float) = 1f + (MAX_SCALE - 1f) * easedProgress
 

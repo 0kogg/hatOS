@@ -167,6 +167,8 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                     while (true) { val event = awaitPointerEvent(); event.changes.firstOrNull()?.let { pointer = it.position } }
                 }
             }) {
+                // CrossActivityBackAnimation scrim layer: black, 0.2 (light) / 0.8 (dark) alpha, directly behind the closing window.
+                if (backVisual != 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = PredictiveBackTokens.scrimAlpha(system.darkTheme))))
                 Box(Modifier.fillMaxSize().graphicsLayer {
                     val rawAmount = abs(backVisual)
                     if (rawAmount > 0f) {
