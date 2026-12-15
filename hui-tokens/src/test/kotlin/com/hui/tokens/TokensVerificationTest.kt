@@ -447,6 +447,9 @@ class TokensVerificationTest {
         tracker().apply { move(200f, 0f); move(150f, 0f); assertEquals(true, active); move(100f, 0f); assertEquals(false, active) }
         // vertical drift beyond 2x horizontal deactivates
         tracker().apply { move(100f, 0f); move(100f, 300f); assertEquals(false, active) }
+        val ind = com.hui.tokens.motion.BackGestureTokens.Indicator
+        assertEquals(1000f - 64f * d, ind.centerY(1000f, d), 1e-3f); assertEquals(64f * d, ind.centerY(100f, d), 1e-3f)
+        assertEquals(20.8f, ind.arrowOffset(48f, 6.4f), 1e-4f)
         // progress is travel / min(width, 412dp = 1081px) -> 1080px wide
         tracker().apply { move(540f, 0f); assertEquals(0.5f, progress(), 1e-4f) }
     }

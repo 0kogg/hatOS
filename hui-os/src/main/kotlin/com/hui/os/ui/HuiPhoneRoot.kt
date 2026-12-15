@@ -42,6 +42,12 @@ import com.hui.tokens.effects.aospSurfaceBlur
 import com.hui.tokens.motion.BackGestureTokens
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.translate
 import com.hui.tokens.motion.AospInterpolators
 import com.hui.tokens.motion.PredictiveBackTokens
 import com.hui.tokens.type.HuiSymbol
@@ -280,14 +286,16 @@ private fun IncomingCall(caller: String, connected: Boolean, locked: Boolean, an
 private fun BoxScope.BackEdge(left: Boolean, onProgress: (Float) -> Unit, onBack: () -> Unit) {
     var distance by remember { mutableStateOf(0f) }
     var active by remember { mutableStateOf(false) }
+    var touchY by remember { mutableStateOf(0f) }
+    var stripTop by remember { mutableStateOf(0f) }
     val progress by rememberUpdatedState(onProgress)
     val back by rememberUpdatedState(onBack)
     val windowWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
-    Box(Modifier.align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).width(16.dp).fillMaxHeight(.8f).pointerInput(left, windowWidthPx) {
+    Box(Modifier.align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).width(16.dp).fillMaxHeight(.8f).onGloballyPositioned { stripTop = it.positionInWindow().y }.pointerInput(left, windowWidthPx) {
         // BackPanelController: activates past 16dp, deactivates on a 32dp reversal or when |dy| > 2|dx|; commits on release only while active.
         var tracker = BackGestureTokens.Tracker(density, windowWidthPx)
         var dy = 0f
-        detectDragGestures(onDragStart = { distance = 0f; dy = 0f; active = false; tracker = BackGestureTokens.Tracker(density, windowWidthPx) }, onDrag = { change, delta ->
+        detectDragGestures(onDragStart = { touchY = stripTop + it.y; distance = 0f; dy = 0f; active = false; tracker = BackGestureTokens.Tracker(density, windowWidthPx) }, onDrag = { change, delta ->
             change.consume()
             distance = (distance + if (left) delta.x else -delta.x).coerceAtLeast(0f)
             dy += abs(delta.y)
@@ -300,6 +308,41 @@ private fun BoxScope.BackEdge(left: Boolean, onProgress: (Float) -> Unit, onBack
             progress(0f)
         }, onDragCancel = { distance = 0f; active = false; progress(0f) })
     }, contentAlignment = Alignment.Center) {
-        if (distance > 10f) HuiSymbol(if (left) "chevron_right" else "chevron_left", size = 32.dp, tint = MaterialTheme.colorScheme.primary)
+    }
+    if (active) BackIndicator(left, touchY)
+}
+
+/** BackPanel.onDraw in the ACTIVE state: secondary-container pill with a 4dp-stroke arrow pointing away from the edge. */
+@Composable
+private fun BoxScope.BackIndicator(left: Boolean, touchY: Float) {
+    val T = BackGestureTokens.Indicator
+    val dark = isSystemInDarkTheme()
+    // BackPanel.kt: night -> materialColorSecondaryContainer / OnSecondaryContainer; day -> SecondaryFixedDim / OnSecondaryFixed.
+    val background = if (dark) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.secondaryFixedDim
+    val arrow = if (dark) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSecondaryFixed
+    Canvas(Modifier.fillMaxSize()) {
+        val d = density
+        val centerY = T.centerY(touchY, d)
+        val w = T.BACKGROUND_WIDTH_DP * d
+        val h = T.BACKGROUND_HEIGHT_DP * d
+        val margin = T.MARGIN_DP * d
+        val dx = T.ARROW_LENGTH_DP * d
+        val dy = T.ARROW_HEIGHT_DP * d
+        // Mirror for the right panel (canvas.scale(-1, 1) about the screen centre).
+        withTransform({ if (!left) scale(-1f, 1f, pivot = Offset(size.width / 2f, 0f)); translate(margin, centerY) }) {
+            val corners = androidx.compose.ui.geometry.CornerRadius(T.EDGE_CORNER_DP * d)
+            val far = androidx.compose.ui.geometry.CornerRadius(T.FAR_CORNER_DP * d)
+            drawPath(androidx.compose.ui.graphics.Path().apply {
+                addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, -h / 2f, w, h / 2f, corners, far, far, corners))
+            }, background)
+            // arrowsPointLeft = isLayoutRtl (false in LTR): the arrow points away from the edge on the left panel.
+            val offset = T.arrowOffset(w, dx)
+            // calculateArrowPath is a "<" (tip at x = 0). In LTR the arrow is only mirrored for the right panel (arrowPointsAwayFromEdge), which
+            // cancels the canvas mirror, so the on-screen arrow is "<" on both edges; in the mirrored right-panel space that is a ">" (tip at dx).
+            val path = androidx.compose.ui.graphics.Path().apply {
+                if (left) { moveTo(dx, -dy); lineTo(0f, 0f); lineTo(dx, dy) } else { moveTo(0f, -dy); lineTo(dx, 0f); lineTo(0f, dy) }
+            }
+            translate(offset, 0f) { drawPath(path, arrow, style = Stroke(T.ARROW_THICKNESS_DP * d, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+        }
     }
 }
