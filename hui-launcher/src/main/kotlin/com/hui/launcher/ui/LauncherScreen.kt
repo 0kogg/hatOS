@@ -2,6 +2,7 @@
 
 package com.hui.launcher.ui
 
+import com.hui.tokens.navigation.MotionPauseTokens
 import com.hui.tokens.navigation.NavigationHandleTokens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -635,11 +636,22 @@ private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBa
             .combinedClickable(onClick = { state.home() }, onLongClick = { state.show(LauncherSurface.OVERVIEW) })
             .pointerInput(state) {
                 var drag = 0f
-                var started = 0L
-                detectVerticalDragGestures(onDragStart = { drag = 0f; started = System.nanoTime() }, onVerticalDrag = { change, amount -> drag += amount; change.consume() },
+                var detector = MotionPauseTokens.Detector(density)
+                val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                var lastEventMs = 0L
+                detectVerticalDragGestures(onDragStart = { drag = 0f; detector = MotionPauseTokens.Detector(density); tracker.resetTracking(); lastEventMs = System.nanoTime() / 1_000_000L },
+                    onVerticalDrag = { change, amount ->
+                        drag += amount; change.consume()
+                        // MotionPauseDetector: velocity in px/ms along the gesture axis (VelocityTracker reports px/s).
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        detector.addVelocity(tracker.calculateVelocity().y / 1000f, change.uptimeMillis)
+                        lastEventMs = System.nanoTime() / 1_000_000L
+                    },
                     onDragEnd = { if (drag < -24.dp.toPx()) {
+                        // FORCE_PAUSE_TIMEOUT: holding still for 300ms before lifting forces a pause (no motion events arrive while held).
+                        val paused = detector.paused || System.nanoTime() / 1_000_000L - lastEventMs >= detector.forcePauseTimeoutMs
                         if (state.surface == LauncherSurface.HOME) state.show(LauncherSurface.ALL_APPS)
-                        else if (System.nanoTime() - started > 350_000_000L) state.show(LauncherSurface.OVERVIEW)
+                        else if (paused) state.show(LauncherSurface.OVERVIEW)
                         else state.home()
                     } })
             }.pointerInput(state, rtl) {

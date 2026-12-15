@@ -453,4 +453,21 @@ class TokensVerificationTest {
         // progress is travel / min(width, 412dp = 1081px) -> 1080px wide
         tracker().apply { move(540f, 0f); assertEquals(0.5f, progress(), 1e-4f) }
     }
+
+    @Test
+    fun motionPauseDetectorMatchesQuickstep() {
+        val d = 2.625f
+        fun det() = com.hui.tokens.navigation.MotionPauseTokens.Detector(d)
+        // two back-to-back very slow speeds (< 0.0285dp/ms = 0.0748px/ms) pause
+        det().apply { addVelocity(-0.05f, 0); assertEquals(false, paused); addVelocity(-0.05f, 16); assertEquals(true, paused) }
+        // first pause also triggers on rapid deceleration (< 0.6x previous) below the somewhat-fast speed (0.285dp/ms = 0.748px/ms)
+        det().apply { addVelocity(-1.2f, 0); addVelocity(-0.5f, 16); assertEquals(true, paused) }
+        // but not when still super fast
+        det().apply { addVelocity(-3f, 0); addVelocity(-1.5f, 16); assertEquals(false, paused) }
+        // a direction change is not a pause
+        det().apply { addVelocity(-0.05f, 0); addVelocity(0.05f, 16); assertEquals(false, paused) }
+        // paused stays paused until moving fast (1.4dp/ms = 3.675px/ms) twice
+        det().apply { forcePause(); assertEquals(true, paused); addVelocity(-1f, 0); addVelocity(-1f, 16); assertEquals(true, paused); addVelocity(-4f, 32); addVelocity(-4f, 48); assertEquals(false, paused) }
+        assertEquals(300L, det().forcePauseTimeoutMs)
+    }
 }
