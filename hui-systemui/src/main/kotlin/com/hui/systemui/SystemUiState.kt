@@ -63,6 +63,8 @@ class SystemUiState(
     var lockMenuVisible by mutableStateOf(false)
     /** Bumped whenever the auto-hide timer must restart (scheduleAutomaticMenuHiding). */
     var lockMenuTimerGeneration by mutableStateOf(0)
+    /** onMenuTouchGestureStarted / Ended: a finger on the popup cancels the auto-hide timer. */
+    var lockMenuHeld by mutableStateOf(false)
     fun showLockMenu() { lockMenuVisible = true; lockMenuTimerGeneration++ }
     fun hideLockMenu() { lockMenuVisible = false }
     var volumePanel by mutableStateOf(false)
