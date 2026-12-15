@@ -379,6 +379,15 @@ class TokensVerificationTest {
     }
 
     @Test
+    fun keyguardSettingsPopupMatchesPinnedResources() {
+        val k = com.hui.tokens.keyguard.KeyguardLayoutTokens
+        assertEquals(48f, k.SETTINGS_MENU_MIN_HEIGHT_DP); assertEquals(24f, k.SETTINGS_MENU_RADIUS_DP)
+        assertEquals(12f, k.SETTINGS_MENU_PADDING_DP); assertEquals(24f, k.SETTINGS_MENU_ICON_DP)
+        assertEquals(8f, k.SETTINGS_MENU_ICON_END_MARGIN_DP); assertEquals(14f, k.SETTINGS_MENU_TEXT_SIZE_SP)
+        assertEquals(5000L, k.SETTINGS_MENU_AUTO_HIDE_MS); assertEquals("Customize lock screen", k.SETTINGS_MENU_TEXT)
+    }
+
+    @Test
     fun notificationShelfIconLayoutFollowsIconContainer() {
         val k = com.hui.tokens.keyguard.NotificationStackFit
         // 100px wide, 10px padding, 20px icons: usable 80px. Icons 0..2 start at x=10,30,50 and need x+40<=90 -> 10,30,50 fit, 70 does not.

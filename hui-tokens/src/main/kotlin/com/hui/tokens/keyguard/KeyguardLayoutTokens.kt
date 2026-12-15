@@ -30,5 +30,15 @@ object KeyguardLayoutTokens {
     const val ENTER_FROM_TOP_TRANSLATION_Y_DP = -100f  // keyguard_enter_from_top_translation_y
     const val NOTIFICATION_SIDE_PADDING_DP = 16f       // notification_side_paddings_single
     const val NOTIFICATION_PANEL_MARGIN_HORIZONTAL_DP = 0f // notification_panel_margin_horizontal
+    // Lockscreen long-press settings popup: res/layout/keyguard_settings_popup_menu.xml, res/values/dimens.xml, core text_size_small_material @ 008444ab
+    const val SETTINGS_MENU_MIN_HEIGHT_DP = 48f        // keyguard_affordance_fixed_height
+    const val SETTINGS_MENU_RADIUS_DP = 24f            // keyguard_affordance_fixed_radius
+    const val SETTINGS_MENU_PADDING_DP = 12f           // keyguard_settings_popup_menu_padding
+    const val SETTINGS_MENU_ICON_DP = 24f              // keyguard_settings_popup_menu_icon_width/height
+    const val SETTINGS_MENU_ICON_END_MARGIN_DP = 8f    // keyguard_settings_popup_menu_icon_end_margin
+    const val SETTINGS_MENU_TEXT_SIZE_SP = 14f         // android:dimen/text_size_small_material (KeyguardSettingsMenuViewModel.textSize)
+    const val SETTINGS_MENU_AUTO_HIDE_MS = 5000L       // KeyguardTouchHandlingInteractor.DEFAULT_POPUP_AUTO_HIDE_TIMEOUT_MS
+    const val SETTINGS_MENU_TEXT = "Customize lock screen" // string/lock_screen_settings
+    const val SETTINGS_MENU_ICON = "palette"           // drawable/ic_palette
     const val SHORTCUTS_BLUR_RADIUS_DP = 15f           // keyguard_shortcuts_blur_radius: AOSP 34dp, Pixel (Google System UI 17) 15dp
 }

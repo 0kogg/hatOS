@@ -8,6 +8,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -625,7 +629,20 @@ private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bounce
     val clockFamily = remember(clockAxes) { HuiTypefaces.clockFamily(weight = clockAxes.weight.toInt(), width = clockAxes.width, rond = clockAxes.round) }
     val statusBarHeight = 36.dp // StatusStrip height (unsourced preview value, see FIDELITY.md)
     // LockscreenSceneLayout: status bar on top; upper region down to the lock icon's top; lower region bottom-anchored.
+    var menuBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    // KeyguardTouchHandlingInteractor.scheduleAutomaticMenuHiding: hide 5s after the menu is shown.
+    LaunchedEffect(state.lockMenuVisible, state.lockMenuTimerGeneration) {
+        if (state.lockMenuVisible) { kotlinx.coroutines.delay(KeyguardLayoutTokens.SETTINGS_MENU_AUTO_HIDE_MS); state.hideLockMenu() }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF152E49), Color(0xFF7891AA), Color(0xFF263D56))))
+        .pointerInput(state) { detectTapGestures(onLongPress = { state.showLockMenu() }) }
+        .pointerInput(state, menuBounds) {
+            // LockscreenTouchHandling: a touch outside the popup hides it (observed without consuming).
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                if (state.lockMenuVisible && !menuBounds.contains(down.position)) state.hideLockMenu()
+            }
+        }
         .pointerInput(state) {
             // Swipe up to the bouncer: user-action distance = 0.5 * height; commit per SceneTransitionLayout shouldCommitSwipe.
             var drag = 0f
@@ -707,6 +724,20 @@ private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bounce
                 }
             }
             LockAffordance(onClick = { state.requestUnlock() }) { HuiSymbol("photo_camera", tint = Color.White) }
+        }
+        // SettingsMenu element: bottom-centred in the lockscreen root (LockscreenContent layout).
+        if (state.lockMenuVisible) {
+            val fixed = LocalAndroidColors.current
+            Row(Modifier.align(Alignment.BottomCenter).onGloballyPositioned { menuBounds = it.boundsInRoot() }
+                .heightIn(min = KeyguardLayoutTokens.SETTINGS_MENU_MIN_HEIGHT_DP.dp)
+                .background(fixed.secondaryFixed, RoundedCornerShape(KeyguardLayoutTokens.SETTINGS_MENU_RADIUS_DP.dp))
+                .clip(RoundedCornerShape(KeyguardLayoutTokens.SETTINGS_MENU_RADIUS_DP.dp))
+                .clickable { state.hideLockMenu(); onOpenApp("settings") }
+                .padding(KeyguardLayoutTokens.SETTINGS_MENU_PADDING_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+                HuiSymbol(KeyguardLayoutTokens.SETTINGS_MENU_ICON, size = KeyguardLayoutTokens.SETTINGS_MENU_ICON_DP.dp, tint = fixed.onSecondaryFixed)
+                Spacer(Modifier.width(KeyguardLayoutTokens.SETTINGS_MENU_ICON_END_MARGIN_DP.dp))
+                Text(KeyguardLayoutTokens.SETTINGS_MENU_TEXT, color = fixed.onSecondaryFixed, fontSize = KeyguardLayoutTokens.SETTINGS_MENU_TEXT_SIZE_SP.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

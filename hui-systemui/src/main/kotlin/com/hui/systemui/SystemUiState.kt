@@ -59,6 +59,12 @@ class SystemUiState(
     var editingTiles by mutableStateOf(false)
     var detailTile by mutableStateOf<String?>(null)
     var powerMenu by mutableStateOf(false)
+    /** KeyguardTouchHandlingInteractor.isMenuVisible: the long-press "Customize lock screen" popup. */
+    var lockMenuVisible by mutableStateOf(false)
+    /** Bumped whenever the auto-hide timer must restart (scheduleAutomaticMenuHiding). */
+    var lockMenuTimerGeneration by mutableStateOf(0)
+    fun showLockMenu() { lockMenuVisible = true; lockMenuTimerGeneration++ }
+    fun hideLockMenu() { lockMenuVisible = false }
     var volumePanel by mutableStateOf(false)
     var brightness by mutableStateOf(.72f)
     var adaptiveBrightness by mutableStateOf(false)

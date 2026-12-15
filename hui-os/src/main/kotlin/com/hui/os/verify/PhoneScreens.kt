@@ -196,6 +196,7 @@ fun verifyPhoneScreens(outDir: File) {
     capture("C02_lock_large_clock", phone(true).apply { system.notifications.clear() })
     capture("C03_pin_bouncer", phone(true).apply { system.securityMode = SecurityMode.PIN; system.requestUnlock() })
     capture("C03b_pin_entered", phone(true).apply { system.securityMode = SecurityMode.PIN; system.requestUnlock(); system.credentialInput = "12345" })
+    capture("C02b_lock_customize_menu", phone(true).apply { system.showLockMenu() })
     capture("C04_always_on", phone(true).apply { system.alwaysOn = true; system.lock(sleep = true) })
     capture("C05_pattern_bouncer", phone(true).apply { system.securityMode = SecurityMode.PATTERN; system.requestUnlock() })
     capture("C05b_password_bouncer", phone(true).apply { system.securityMode = SecurityMode.PASSWORD; system.requestUnlock(); system.credentialInput = "android" })
