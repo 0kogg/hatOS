@@ -159,7 +159,8 @@ object BlurTokens {
     val BottomSheetBlurRadius: Dp = 34.dp
     val GlobalActionsBlurRadius: Dp = 34.dp
     val VolumeDialogSurfaceBlurRadius: Dp = 34.dp
-    val KeyguardShortcutsBlurRadius: Dp = 34.dp
+    // keyguard_shortcuts_blur_radius: AOSP 34dp; Google System UI 17 (Pixel) overrides it to 15dp (PORTING.md)
+    val KeyguardShortcutsBlurRadius: Dp = 15.dp
     val FingerprintIconBlurRadius: Dp = 34.dp
     val NotificationBackgroundBlurRadius: Dp = 34.dp
     val DreamOverlayAnimBlurRadius: Dp = 50.dp

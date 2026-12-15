@@ -30,5 +30,5 @@ object KeyguardLayoutTokens {
     const val ENTER_FROM_TOP_TRANSLATION_Y_DP = -100f  // keyguard_enter_from_top_translation_y
     const val NOTIFICATION_SIDE_PADDING_DP = 16f       // notification_side_paddings_single
     const val NOTIFICATION_PANEL_MARGIN_HORIZONTAL_DP = 0f // notification_panel_margin_horizontal
-    const val SHORTCUTS_BLUR_RADIUS_DP = 34f           // keyguard_shortcuts_blur_radius
+    const val SHORTCUTS_BLUR_RADIUS_DP = 15f           // keyguard_shortcuts_blur_radius: AOSP 34dp, Pixel (Google System UI 17) 15dp
 }
