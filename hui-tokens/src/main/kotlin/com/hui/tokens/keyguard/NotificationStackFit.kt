@@ -15,6 +15,27 @@ object NotificationStackFit {
     const val SECTION_GAP_LOCKSCREEN_DP = 4f // notification_section_divider_height_lockscreen (StackScrollAlgorithm.getGapForLocation, onKeyguard)
     const val SHELF_ICON_CONTAINER_PADDING_DP = 13f // shelf_icon_container_padding (NotificationShelf.updateResources: mShelfIcons.setPadding(padding, 0, padding, 0))
     const val SHELF_HEIGHT_DP = 48f       // notification_shelf_height
+    // NotificationIconContainer / StatusBarIconView @ frameworks/base 008444ab (packages/SystemUI/.../phone/NotificationIconContainer.java)
+    const val SHELF_ICON_SLOT_SP = 22f      // android:dimen/status_bar_icon_size_sp (core/res dimens.xml); setIconSize(child.getWidth())
+    const val SHELF_ICON_DRAWING_DP = 15f   // status_bar_icon_drawing_size (Google System UI 17 APK, see PORTING.md)
+    const val OVERFLOW_DOT_RADIUS_SP = 2f   // overflow_dot_radius (mStaticDotDiameter = 2 * radius)
+    const val OVERFLOW_DOT_PADDING_SP = 3f  // overflow_icon_dot_padding
+    /**
+     * `calculateIconXTranslations`: icons are laid left to right from the left bound; an icon overflows when `x + size * 2 > right` (not last child,
+     * overflow dot enabled) or `x + size > right` (last child). Returns the number of icons drawn before the overflow dot; the dot replaces the
+     * last child, so when [total] icons do not all fit, the dot is drawn after that many icons.
+     */
+    fun visibleIcons(total: Int, widthPx: Float, paddingPx: Float, iconSizePx: Float): Int {
+        var x = paddingPx
+        val right = widthPx - paddingPx
+        for (i in 0 until total) {
+            val last = i == total - 1
+            val overflowing = if (last) x + iconSizePx > right else x + iconSizePx * 2f > right
+            if (overflowing) return i
+            x += iconSizePx
+        }
+        return total
+    }
     const val MAX_KEYGUARD_NOTIFICATIONS = Int.MAX_VALUE // keyguard_max_notification_count = -1 → infiniteIfNegative
 
     /**

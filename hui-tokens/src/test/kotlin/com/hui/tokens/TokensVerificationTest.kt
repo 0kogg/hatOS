@@ -379,6 +379,18 @@ class TokensVerificationTest {
     }
 
     @Test
+    fun notificationShelfIconLayoutFollowsIconContainer() {
+        val k = com.hui.tokens.keyguard.NotificationStackFit
+        // 100px wide, 10px padding, 20px icons: usable 80px. Icons 0..2 start at x=10,30,50 and need x+40<=90 -> 10,30,50 fit, 70 does not.
+        assertEquals(3, k.visibleIcons(total = 6, widthPx = 100f, paddingPx = 10f, iconSizePx = 20f))
+        // The last child only needs one icon width: 4 icons end exactly at 90.
+        assertEquals(4, k.visibleIcons(total = 4, widthPx = 100f, paddingPx = 10f, iconSizePx = 20f))
+        assertEquals(0, k.visibleIcons(total = 0, widthPx = 100f, paddingPx = 10f, iconSizePx = 20f))
+        assertEquals(22f, k.SHELF_ICON_SLOT_SP); assertEquals(15f, k.SHELF_ICON_DRAWING_DP)
+        assertEquals(2f, k.OVERFLOW_DOT_RADIUS_SP); assertEquals(3f, k.OVERFLOW_DOT_PADDING_SP)
+    }
+
+    @Test
     fun notificationStackGapsMatchStackScrollAlgorithm() {
         val k = com.hui.tokens.keyguard.NotificationStackFit
         assertEquals(2f, k.gapDp(0, beginsSection = true))   // first row: divider only

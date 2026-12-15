@@ -834,7 +834,7 @@ private fun AlwaysOnDisplay(state: SystemUiState) {
 
 /**
  * Lockscreen notification stack: shows the first N cards that fit the available height per NotificationStackSizeCalculator
- * (`NotificationStackFit`); cards are measured at their natural height. The overflow shelf is not drawn (see FIDELITY.md).
+ * (`NotificationStackFit`); cards are measured at their natural height. Hidden notifications are summarised by the shelf (NotificationShelfRow).
  */
 @Composable
 private fun NotificationStackFitLayout(items: List<PhoneNotification>, modifier: Modifier = Modifier, card: @Composable (PhoneNotification) -> Unit) {
@@ -849,9 +849,38 @@ private fun NotificationStackFitLayout(items: List<PhoneNotification>, modifier:
         val count = NotificationStackFit.maxCount(heights, gaps = gaps, notifSpace = constraints.maxHeight.toFloat(), shelfSpace = 0f,
             shelfHeight = with(density) { NotificationStackFit.SHELF_HEIGHT_DP.dp.toPx() })
         val placeables = (0 until count).flatMap { i -> subcompose("p$i") { card(items[i]) }.map { it.measure(loose) } }
+        val hidden = items.drop(count)
+        val shelf = if (hidden.isEmpty()) null else subcompose("shelf") { NotificationShelfRow(hidden) }
+            .map { it.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, with(density) { NotificationStackFit.SHELF_HEIGHT_DP.dp.roundToPx() })) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             var y = 0
             placeables.forEachIndexed { i, p -> y += gaps[i].toInt(); p.placeRelative(0, y); y += p.height }
+            shelf?.forEach { it.placeRelative(0, y + with(density) { NotificationStackFit.DIVIDER_HEIGHT_DP.dp.roundToPx() }) }
+        }
+    }
+}
+
+/**
+ * NotificationShelf: full-width 48dp row whose NotificationShelfIconContainer has 13dp start/end padding and centres the icons vertically. Icons
+ * fill 22sp slots (`status_bar_icon_size_sp`), drawn at 15dp, tinted with textColorPrimary (setOverrideIconColor(true)); when they do not all fit, the last
+ * visible slot becomes the overflow dot (2sp radius). The shelf background fill (NotificationBackgroundView) is not drawn (see FIDELITY.md).
+ */
+@Composable
+private fun NotificationShelfRow(hidden: List<PhoneNotification>) {
+    val density = LocalDensity.current
+    val tint = MaterialTheme.colorScheme.onSurface
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = NotificationStackFit.SHELF_ICON_CONTAINER_PADDING_DP.dp), contentAlignment = Alignment.CenterStart) {
+        val slot = with(density) { NotificationStackFit.SHELF_ICON_SLOT_SP.sp.toDp() }
+        val shown = NotificationStackFit.visibleIcons(hidden.size, constraints.maxWidth.toFloat(), 0f, with(density) { slot.toPx() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            hidden.take(shown).forEach { n ->
+                Box(Modifier.size(slot), contentAlignment = Alignment.Center) { HuiSymbol(n.symbol, tint = tint, size = NotificationStackFit.SHELF_ICON_DRAWING_DP.dp) }
+            }
+            if (shown < hidden.size) {
+                val r = with(density) { NotificationStackFit.OVERFLOW_DOT_RADIUS_SP.sp.toDp() }
+                Spacer(Modifier.width(with(density) { NotificationStackFit.OVERFLOW_DOT_PADDING_SP.sp.toDp() }))
+                Box(Modifier.size(r * 2).background(tint, androidx.compose.foundation.shape.CircleShape))
+            }
         }
     }
 }
