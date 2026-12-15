@@ -41,6 +41,8 @@ object BouncerContentTokens {
     const val PIN_FIELD_WIDTH_DP = 292f             // keyguard_pin_field_width
     const val PIN_FIELD_HEIGHT_DP = 56f             // keyguard_pin_field_height
     const val HALF_FOLD_HEIGHT_RATIO = 0.55f        // res-keyguard dimens motion_layout_half_fold_bouncer_height_ratio (weights aboveFold for the password bouncer)
+    /** `LockPatternUtils.MIN_LOCK_PATTERN_SIZE` (core @ 008444ab), `AuthenticationRepository.minPatternLength`: shorter patterns are SKIPPED, not FAILED. */
+    const val MIN_PATTERN_LENGTH = 4
     const val UNLOCK_HELP_SHORTLINK = "g.co/android/unlock" // example value of {shortlink} in strings.xml; real value not resolved
 
     fun outputSpacerDp(isPattern: Boolean, windowHeightDp: Float): Float = when {

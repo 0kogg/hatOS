@@ -197,6 +197,12 @@ class SystemUiState(
         if (nowMillis < lockoutUntil) { showLockout((lockoutUntil - nowMillis) / 1000 + 1); return false }
         val expected = when (securityMode) { SecurityMode.PIN -> "1234"; SecurityMode.PATTERN -> "1-2-3-6-9"; SecurityMode.PASSWORD -> "android"; SecurityMode.SWIPE -> "" }
         if (credentialInput == expected) { unlock(); return true }
+        if (securityMode == SecurityMode.PATTERN && credentialInput.split('-').size < BouncerContentTokens.MIN_PATTERN_LENGTH) {
+            // AuthenticationInteractor.shouldSkipAuthenticationAttempt: a too-short pattern is SKIPPED (no failed attempt, no lockout) but
+            // BouncerInteractor still emits onIncorrectBouncerInput, so the incorrect-pattern message shows.
+            credentialInput = ""; credentialError = BouncerContentTokens.incorrectInputMessage(bouncerMethod()); credentialErrorSecondary = null
+            return false
+        }
         failedAttempts++
         credentialInput = ""
         if (failedAttempts % 5 == 0) { lockoutUntil = nowMillis + 30_000; showLockout(30) }

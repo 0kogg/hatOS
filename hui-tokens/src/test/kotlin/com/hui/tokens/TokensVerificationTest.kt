@@ -379,6 +379,11 @@ class TokensVerificationTest {
     }
 
     @Test
+    fun patternMinimumLengthMatchesLockPatternUtils() {
+        assertEquals(4, com.hui.tokens.keyguard.BouncerContentTokens.MIN_PATTERN_LENGTH)
+    }
+
+    @Test
     fun keyguardSettingsPopupMatchesPinnedResources() {
         val k = com.hui.tokens.keyguard.KeyguardLayoutTokens
         assertEquals(48f, k.SETTINGS_MENU_MIN_HEIGHT_DP); assertEquals(24f, k.SETTINGS_MENU_RADIUS_DP)

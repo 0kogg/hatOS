@@ -198,6 +198,14 @@ fun verifyPhoneScreens(outDir: File) {
     capture("C03b_pin_entered", phone(true).apply { system.securityMode = SecurityMode.PIN; system.requestUnlock(); system.credentialInput = "12345" })
     capture("C02b_lock_customize_menu", phone(true).apply { system.showLockMenu() })
     capture("C04_always_on", phone(true).apply { system.alwaysOn = true; system.lock(sleep = true) })
+    run {
+        // AuthenticationInteractor.shouldSkipAuthenticationAttempt: a pattern under 4 dots is SKIPPED, so it never counts toward lockout.
+        val system = phone(true).system.apply { securityMode = SecurityMode.PATTERN; requestUnlock() }
+        repeat(6) { listOf(1, 2, 3).forEach(system::addPatternPoint); check(!system.submitCredential(nowMillis = it * 1_000L)) }
+        check(system.failedAttempts == 0 && system.credentialError != null) { "Short pattern counted as a failed attempt or showed no message" }
+        listOf(1, 2, 3, 6, 9).forEach(system::addPatternPoint)
+        check(system.submitCredential(nowMillis = 10_000L) && !system.locked) { "Full pattern did not unlock after short attempts" }
+    }
     capture("C05_pattern_bouncer", phone(true).apply { system.securityMode = SecurityMode.PATTERN; system.requestUnlock() })
     capture("C05b_password_bouncer", phone(true).apply { system.securityMode = SecurityMode.PASSWORD; system.requestUnlock(); system.credentialInput = "android" })
     capture("D00_status_icons", phone().apply { system.dnd = true; system.screenRecording = true })
