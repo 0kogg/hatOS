@@ -77,4 +77,29 @@ object MotionPauseTokens {
             if (paused != isPaused) { paused = isPaused; if (isPaused) hasEverBeenPaused = true }
         }
     }
+
+    enum class SwipeUpEndTarget { HOME, RECENTS, LAST_TASK }
+
+    /** `quickstep_fling_threshold_speed` (quickstep/res/values/dimens.xml), dp/ms. */
+    const val FLING_THRESHOLD_SPEED_DP_MS = 0.5f
+    /** Platform `ViewConfiguration` touch slop (dp) that a vertical swipe must pass before the gesture is recognised. */
+    const val TOUCH_SLOP_DP = 8f
+
+    /**
+     * End target of a (vertical) swipe-up from an app, from `AbsSwipeUpHandler.onGestureEnded` / `calculateEndTarget`
+     * (`calculateEndTargetForFlingY`, `calculateEndTargetForNonFling`; quick-switch and angle cases excluded).
+     * [endVelocityYPxPerMs] is positive downward; `mCanSlowSwipeGoHome` defaults to true.
+     */
+    fun swipeUpEndTarget(endVelocityYPxPerMs: Float, motionPaused: Boolean, density: Float): SwipeUpEndTarget {
+        val isFling = !motionPaused && abs(endVelocityYPxPerMs) > FLING_THRESHOLD_SPEED_DP_MS * density
+        return if (isFling) {
+            if (endVelocityYPxPerMs < 0) SwipeUpEndTarget.HOME else SwipeUpEndTarget.LAST_TASK
+        } else if (motionPaused) {
+            SwipeUpEndTarget.RECENTS
+        } else if (endVelocityYPxPerMs < 0) {
+            SwipeUpEndTarget.HOME
+        } else {
+            SwipeUpEndTarget.LAST_TASK
+        }
+    }
 }

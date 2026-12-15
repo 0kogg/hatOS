@@ -647,12 +647,16 @@ private fun BoxScope.NavigationBar(state: LauncherState, gestures: Boolean, onBa
                         detector.addVelocity(tracker.calculateVelocity().y / 1000f, change.uptimeMillis)
                         lastEventMs = System.nanoTime() / 1_000_000L
                     },
-                    onDragEnd = { if (drag < -24.dp.toPx()) {
+                    onDragEnd = { if (drag < -MotionPauseTokens.TOUCH_SLOP_DP.dp.toPx()) {
                         // FORCE_PAUSE_TIMEOUT: holding still for 300ms before lifting forces a pause (no motion events arrive while held).
                         val paused = detector.paused || System.nanoTime() / 1_000_000L - lastEventMs >= detector.forcePauseTimeoutMs
+                        val target = MotionPauseTokens.swipeUpEndTarget(tracker.calculateVelocity().y / 1000f, paused, density)
                         if (state.surface == LauncherSurface.HOME) state.show(LauncherSurface.ALL_APPS)
-                        else if (paused) state.show(LauncherSurface.OVERVIEW)
-                        else state.home()
+                        else when (target) {
+                            MotionPauseTokens.SwipeUpEndTarget.RECENTS -> state.show(LauncherSurface.OVERVIEW)
+                            MotionPauseTokens.SwipeUpEndTarget.HOME -> state.home()
+                            MotionPauseTokens.SwipeUpEndTarget.LAST_TASK -> Unit
+                        }
                     } })
             }.pointerInput(state, rtl) {
                 var drag = 0f

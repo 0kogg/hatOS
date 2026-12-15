@@ -470,4 +470,16 @@ class TokensVerificationTest {
         det().apply { forcePause(); assertEquals(true, paused); addVelocity(-1f, 0); addVelocity(-1f, 16); assertEquals(true, paused); addVelocity(-4f, 32); addVelocity(-4f, 48); assertEquals(false, paused) }
         assertEquals(300L, det().forcePauseTimeoutMs)
     }
+
+    @Test
+    fun swipeUpEndTargetMatchesAbsSwipeUpHandler() {
+        val m = com.hui.tokens.navigation.MotionPauseTokens
+        val d = 2.625f
+        assertEquals(com.hui.tokens.navigation.MotionPauseTokens.SwipeUpEndTarget.HOME, m.swipeUpEndTarget(-2f, false, d))      // fling up
+        assertEquals(com.hui.tokens.navigation.MotionPauseTokens.SwipeUpEndTarget.LAST_TASK, m.swipeUpEndTarget(2f, false, d))  // fling down
+        assertEquals(com.hui.tokens.navigation.MotionPauseTokens.SwipeUpEndTarget.RECENTS, m.swipeUpEndTarget(-0.2f, true, d))  // paused
+        assertEquals(com.hui.tokens.navigation.MotionPauseTokens.SwipeUpEndTarget.RECENTS, m.swipeUpEndTarget(-3f, true, d))    // paused is never a fling
+        assertEquals(com.hui.tokens.navigation.MotionPauseTokens.SwipeUpEndTarget.HOME, m.swipeUpEndTarget(-0.2f, false, d))    // slow upward, not paused: mCanSlowSwipeGoHome
+        assertEquals(com.hui.tokens.navigation.MotionPauseTokens.SwipeUpEndTarget.LAST_TASK, m.swipeUpEndTarget(0.2f, false, d)) // slow downward
+    }
 }
