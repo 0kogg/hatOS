@@ -40,6 +40,7 @@ import com.hui.tokens.dimen.UiConfiguration
 import com.hui.tokens.effects.HuiShapes
 import com.hui.tokens.effects.aospSurfaceBlur
 import com.hui.tokens.motion.AospInterpolators
+import com.hui.tokens.motion.PredictiveBackTokens
 import com.hui.tokens.type.HuiSymbol
 import com.hui.tokens.type.AndroidDensity
 import com.hui.tokens.motion.HuiMotionTokens
@@ -167,9 +168,10 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                     val rawAmount = abs(backVisual)
                     if (rawAmount > 0f) {
                         val eased = AospInterpolators.PredictiveBack.transform(rawAmount)
-                        scaleX = 1f - eased * .12f
+                        // CrossActivityBackAnimation pre-commit closing window: scale to 0.85, slide right (left-edge swipe) to an 8dp margin.
+                        scaleX = PredictiveBackTokens.scale(eased)
                         scaleY = scaleX
-                        translationX = 36.dp.toPx() * if (backVisual >= 0f) eased else -eased
+                        translationX = PredictiveBackTokens.translationX(eased, size.width, PredictiveBackTokens.DISPLAY_BOUNDS_MARGIN_DP.dp.toPx(), fromLeftEdge = backVisual >= 0f)
                         shape = RoundedCornerShape(HuiShapes.ExtraLargeValue * eased)
                         clip = true
                     }

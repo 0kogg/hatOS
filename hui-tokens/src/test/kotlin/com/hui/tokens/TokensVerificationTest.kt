@@ -424,4 +424,13 @@ class TokensVerificationTest {
         assertEquals(listOf(0, 1, 2, 2, 3), (0..4).map { w.drawnLevel(it) })
         assertEquals(1f to 1f, w.arcAlphas(3)); assertEquals(0.45f to 0.45f, w.arcAlphas(1))
     }
+
+    @Test
+    fun predictiveBackMatchesCrossActivityBackAnimation() {
+        val b = com.hui.tokens.motion.PredictiveBackTokens
+        assertEquals(1f, b.scale(0f)); assertEquals(0.85f, b.scale(1f), 1e-6f)
+        // 1080px wide, 8dp = 21px margin at 2.625: (1080 * 0.15 / 2) - 21 = 60
+        assertEquals(60f, b.translationX(1f, 1080f, 21f, true), 1e-4f); assertEquals(0f, b.translationX(1f, 1080f, 21f, false))
+        assertEquals(30f, b.translationX(.5f, 1080f, 21f, true), 1e-4f)
+    }
 }
