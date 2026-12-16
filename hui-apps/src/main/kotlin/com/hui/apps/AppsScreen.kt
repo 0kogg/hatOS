@@ -30,6 +30,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.hui.tokens.clock.ClockAlarmTokens
+import com.hui.tokens.clock.ClockTimerTokens
 import com.hui.tokens.type.HuiSymbol
 import java.util.Locale
 import kotlin.math.abs
@@ -1805,7 +1806,7 @@ private fun TimerSetupPad(state: AppsState) {
         Modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(ClockTimerTokens.PAD_TOP_SPACER_DP.dp))
         // Reference shows "00h 00m 00s" with dimmed leading zeros and unit suffixes.
         Row(verticalAlignment = Alignment.Bottom) {
             TimerUnitText(hours, "h", digits.length > 4)
@@ -1814,23 +1815,26 @@ private fun TimerSetupPad(state: AppsState) {
             Spacer(Modifier.width(16.dp))
             TimerUnitText(seconds, "s", digits.isNotEmpty())
         }
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(ClockTimerTokens.DISPLAY_TO_PAD_SPACER_DP.dp))
         val rows = listOf(
             listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("00", "0", "del"),
         )
         rows.forEach { row ->
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+                Modifier.fillMaxWidth().padding(vertical = ClockTimerTokens.KEY_ROW_PADDING_DP.dp),
+                horizontalArrangement = Arrangement.spacedBy(ClockTimerTokens.KEY_GAP_DP.dp, Alignment.CenterHorizontally),
             ) {
                 row.forEach { key ->
                     val isAction = key == "del"
                     val showPlay = isAction && digits.isNotEmpty()
                     Box(
-                        Modifier.size(80.dp).clip(CircleShape)
+                        Modifier.size(ClockTimerTokens.KEY_SIZE_DP.dp).clip(CircleShape)
                             .background(
-                                if (showPlay) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                when {
+                                    showPlay -> MaterialTheme.colorScheme.primaryContainer
+                                    isAction -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                    else -> MaterialTheme.colorScheme.surfaceContainer
+                                },
                             )
                             .clickable {
                                 when {
@@ -1856,7 +1860,7 @@ private fun TimerSetupPad(state: AppsState) {
                         if (isAction) {
                             HuiSymbol(if (showPlay) "play_arrow" else "backspace", size = 24.dp)
                         } else {
-                            Text(key, fontSize = 26.sp)
+                            Text(key, fontSize = ClockTimerTokens.KEY_FONT_SP.sp)
                         }
                     }
                 }

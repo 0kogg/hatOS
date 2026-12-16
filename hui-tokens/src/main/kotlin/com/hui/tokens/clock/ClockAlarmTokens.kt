@@ -78,3 +78,36 @@ object ClockAlarmTokens {
      */
     const val LIST_TOP_PADDING_DP = 18f
 }
+
+/**
+ * Google Clock timer setup-pad metrics, measured on the API 36 reference
+ * capture at 420dpi: key chord 265px = 101dp diameter (centers at
+ * 264/540/815px, pitch 275px = 105dp, gaps ~10px = 4dp), digit glyphs
+ * 63px cap height vs 49px for the previous 26sp render (scaled to 34sp).
+ * Supersedes the batch-59 scan (80dp) whose chord was taken off-center.
+ */
+object ClockTimerTokens {
+    /** Circular digit-key diameter. */
+    const val KEY_SIZE_DP = 101f
+
+    /** Gap between keys (105dp pitch - 101dp diameter). */
+    const val KEY_GAP_DP = 4f
+
+    /** Digit-key label font size. */
+    const val KEY_FONT_SP = 34f
+
+    /** Vertical padding applied above and below each key row (gap/2 each side). */
+    const val KEY_ROW_PADDING_DP = 2f
+
+    /**
+     * Spacer above the h/m/s display. Measured: reference display glyphs sit
+     * 33px (12.6dp) lower than the previous 48dp spacer produced at 420dpi.
+     */
+    const val PAD_TOP_SPACER_DP = 60f
+
+    /**
+     * Spacer between the display and the first key row. Measured: reference
+     * display-bottom to first-row-center is 292px vs 249px previously (+16dp).
+     */
+    const val DISPLAY_TO_PAD_SPACER_DP = 48f
+}

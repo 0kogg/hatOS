@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.hui.tokens.clock.ClockAlarmTokens
+import com.hui.tokens.clock.ClockTimerTokens
 import com.hui.tokens.color.HuiDynamicColorEngine
 import com.hui.tokens.color.HuiThemeStyle
 import com.hui.tokens.dimen.CommonTileDimens
@@ -65,6 +66,10 @@ class TokensVerificationTest {
         assertEquals(48f, ClockAlarmTokens.TIME_FONT_SP)
         assertEquals(96f, ClockAlarmTokens.FAB_SIZE_DP)
         assertTrue(ClockAlarmTokens.AMPM_FONT_SP < ClockAlarmTokens.TIME_FONT_SP)
+        // Timer pad measured at 420dpi: 265px keys (101dp) at 105dp pitch, 34sp digits.
+        assertEquals(101f, ClockTimerTokens.KEY_SIZE_DP)
+        assertEquals(4f, ClockTimerTokens.KEY_GAP_DP)
+        assertEquals(34f, ClockTimerTokens.KEY_FONT_SP)
     }
 
     @Test
