@@ -15,7 +15,7 @@ data class Message(val text: String, val fromMe: Boolean, val time: String = "9:
 data class Conversation(
     val id: String, val name: String, val number: String, val messages: List<Message>,
     val archived: Boolean = false, val muted: Boolean = false, val blocked: Boolean = false,
-    val unread: Boolean = false, val lastActivityMillis: Long = 0L,
+    val unread: Boolean = false, val lastActivityMillis: Long = 0L, val unreadCount: Int = 0,
 )
 data class CallEntry(
     val number: String, val label: String, val outcome: String = "Outgoing",
@@ -74,7 +74,7 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
         Contact("taylor", "Taylor Chen", "+1 555 0103", phoneType = "Work", email = "taylor.chen@example.com", address = "22 Pine Street, Seattle", notes = "Prefers morning calls"),
     )
     val conversations = mutableStateListOf(
-        Conversation("alex", "Alex Morgan", "+1 555 0101", listOf(Message("Hey! How's your day going?", false), Message("Good! See you this evening.", true), Message("Are we still meeting at 6?", false)), unread = true, lastActivityMillis = 3_000L),
+        Conversation("alex", "Alex Morgan", "+1 555 0101", listOf(Message("Hey! How's your day going?", false), Message("Good! See you this evening.", true), Message("Are we still meeting at 6?", false)), unread = true, lastActivityMillis = 3_000L, unreadCount = 1),
         Conversation("sam", "Sam Rivera", "+1 555 0102", listOf(Message("I sent over the photos.", false)), lastActivityMillis = 2_000L),
     )
     var conversationId by mutableStateOf<String?>(null)
@@ -264,6 +264,11 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
         val stamped = thread.copy(
             lastActivityMillis = nowStamp(),
             unread = unread ?: thread.unread,
+            unreadCount = when (unread) {
+                false -> 0
+                true -> thread.unreadCount + 1
+                null -> thread.unreadCount
+            },
         )
         conversations.removeAt(index)
         conversations.add(0, stamped)
@@ -273,7 +278,7 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
         require(conversations.any { it.id == id })
         val index = conversations.indexOfFirst { it.id == id }
         if (index >= 0 && conversations[index].unread) {
-            conversations[index] = conversations[index].copy(unread = false)
+            conversations[index] = conversations[index].copy(unread = false, unreadCount = 0)
         }
         conversationId = id
         composing = false
@@ -391,7 +396,10 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
 
     fun markConversationUnread(id: String) {
         val index = conversations.indexOfFirst { it.id == id }; if (index < 0) return
-        conversations[index] = conversations[index].copy(unread = true)
+        conversations[index] = conversations[index].copy(
+            unread = true,
+            unreadCount = if (conversations[index].unreadCount > 0) conversations[index].unreadCount else 1,
+        )
         if (conversationId == id) conversationId = null
     }
 

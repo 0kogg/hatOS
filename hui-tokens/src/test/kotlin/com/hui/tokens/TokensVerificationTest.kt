@@ -9,6 +9,7 @@ import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.hui.tokens.apps.MessagesTokens
 import com.hui.tokens.clock.ClockAlarmTokens
 import com.hui.tokens.clock.ClockStopwatchTokens
 import com.hui.tokens.clock.ClockTimerTokens
@@ -75,6 +76,10 @@ class TokensVerificationTest {
         assertEquals(10f, ClockStopwatchTokens.RING_STROKE_DP)
         assertEquals(47f, ClockStopwatchTokens.SECONDS_FONT_SP)
         assertEquals(318f, ClockStopwatchTokens.RING_SIZE_DP)
+        // Messages list measured at 420dpi: 40dp avatars, 16dp unread badge.
+        assertEquals(40f, MessagesTokens.AVATAR_SIZE_DP)
+        assertEquals(16f, MessagesTokens.BADGE_SIZE_DP)
+        assertEquals(0xFFFA903E.toInt(), MessagesTokens.UNKNOWN_AVATAR_COLOR.toArgb())
     }
 
     @Test

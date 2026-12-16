@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import com.hui.tokens.apps.MessagesTokens
 import com.hui.tokens.clock.ClockAlarmTokens
 import com.hui.tokens.clock.ClockStopwatchTokens
 import com.hui.tokens.clock.ClockTimerTokens
@@ -777,6 +778,12 @@ private fun MessagesScreen(state: AppsState, onOpenApp: (String) -> Unit) {
     }
 }
 
+/** True when the display name is a raw phone number (no contact match). */
+private fun isRawNumberName(name: String): Boolean {
+    val t = name.trim()
+    return t.matches(Regex("^\\+?[\\d(][\\d\\s().\\-]*$")) && t.count { it.isDigit() } >= 7
+}
+
 private fun conversationTimeLabel(state: AppsState, thread: Conversation): String {
     val millis = thread.lastActivityMillis
     if (millis < 86_400_000L) return thread.messages.lastOrNull()?.time ?: ""
@@ -795,9 +802,11 @@ private fun ConversationListScreen(state: AppsState, onOpenApp: (String) -> Unit
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (!state.showingArchived) {
-                // Google Messages list header (reference): title left, search + account actions right.
+                // Google Messages list header (reference): title left, search + account
+                // actions right, on a surfaceContainer band distinct from the body.
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Messages", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
@@ -813,7 +822,8 @@ private fun ConversationListScreen(state: AppsState, onOpenApp: (String) -> Unit
             }
             if (state.showingArchived) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
@@ -881,7 +891,8 @@ private fun ConversationListScreen(state: AppsState, onOpenApp: (String) -> Unit
             // Reference "Start chat" extended FAB (Google Messages).
             ExtendedFloatingActionButton(
                 onClick = { state.beginCompose() },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .padding(end = MessagesTokens.FAB_END_PADDING_DP.dp, bottom = 16.dp)
                     .semantics { contentDescription = "Start new conversation" },
                 icon = { HuiSymbol("chat_bubble_outline", size = 24.dp) },
                 text = { Text("Start chat") },
@@ -910,8 +921,19 @@ private fun ConversationListRow(state: AppsState, conversation: Conversation) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            // conversation_list_contact_icon_size = 56dp.
-            AvatarInitials(conversation.name, 56.dp)
+            // Pixel list avatar is 40dp (MessagesTokens); raw-number threads with
+            // no contact name show the orange generic-person avatar.
+            if (isRawNumberName(conversation.name)) {
+                Box(
+                    Modifier.size(MessagesTokens.AVATAR_SIZE_DP.dp).clip(CircleShape)
+                        .background(MessagesTokens.UNKNOWN_AVATAR_COLOR),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    HuiSymbol("person", size = 24.dp, tint = Color.White)
+                }
+            } else {
+                AvatarInitials(conversation.name, MessagesTokens.AVATAR_SIZE_DP.dp)
+            }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -943,7 +965,20 @@ private fun ConversationListRow(state: AppsState, conversation: Conversation) {
                         fontWeight = if (conversation.unread) FontWeight.Bold else FontWeight.Normal,
                         color = if (conversation.unread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (conversation.unread) {
+                    if (conversation.unreadCount > 0) {
+                        Box(
+                            Modifier.size(MessagesTokens.BADGE_SIZE_DP.dp).clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .semantics { contentDescription = "Unread message" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                if (conversation.unreadCount > 99) "99+" else conversation.unreadCount.toString(),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontSize = 10.sp, lineHeight = 10.sp,
+                            )
+                        }
+                    } else if (conversation.unread) {
                         Box(
                             Modifier.size(10.dp).clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary)

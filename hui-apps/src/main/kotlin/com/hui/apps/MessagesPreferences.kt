@@ -38,6 +38,7 @@ object MessagesPreferences {
             setProperty(p + "muted", thread.muted.toString())
             setProperty(p + "blocked", thread.blocked.toString())
             setProperty(p + "unread", thread.unread.toString())
+            setProperty(p + "unreadCount", thread.unreadCount.toString())
             setProperty(p + "lastActivity", thread.lastActivityMillis.toString())
             setProperty(p + "messages.count", thread.messages.size.toString())
             thread.messages.forEachIndexed { j, message ->
@@ -81,6 +82,8 @@ object MessagesPreferences {
                 muted = p.getProperty(prefix + "muted")?.toBooleanStrictOrNull() ?: false,
                 blocked = p.getProperty(prefix + "blocked")?.toBooleanStrictOrNull() ?: false,
                 unread = p.getProperty(prefix + "unread")?.toBooleanStrictOrNull() ?: false,
+                unreadCount = p.getProperty(prefix + "unreadCount")?.toIntOrNull()
+                    ?: if (p.getProperty(prefix + "unread")?.toBooleanStrictOrNull() == true) 1 else 0,
                 lastActivityMillis = p.getProperty(prefix + "lastActivity")?.toLongOrNull() ?: 0L,
             )
         }
