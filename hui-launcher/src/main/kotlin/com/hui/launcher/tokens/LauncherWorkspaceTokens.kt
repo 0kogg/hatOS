@@ -98,7 +98,41 @@ object AppIconTokens {
 
     val workspaceTextLight = Color(0xFFFFFFFF)
     val workspaceTextDark = Color(0xFF000000)
+
+    /**
+     * BUG-077 intermediate step: per-app adaptive-icon plate colors for apps whose
+     * reference icons are colored-background (modal hues sampled from the API 36
+     * ref36_allapps_light capture, 2026-12-16 — preview approximations, not pinned
+     * constants; adaptive backgrounds are per-APK resources). Apps absent here keep
+     * the light plate with a colored glyph, matching their white-background icons.
+     * Classification of all 13 catalog apps completed batch 51: colored plates =
+     * clock/camera/files/settings; white plates = calculator (absent from the
+     * google_apis reference), calendar, contacts, mail, maps, messages, phone,
+     * photos, browser. Multicolor foregrounds remain BUG-077 step 2 artwork.
+     */
+    val plateColors = mapOf(
+        "clock" to Color(0xFF4285F4),
+        "camera" to Color(0xFF4285F4),
+        "files" to Color(0xFF4285F4),
+        "settings" to Color(0xFF4285F4),
+    )
+
+    // BUG-077 step 2 (batch 52): original multicolor foreground hues for the
+    // white-plate apps' vector artwork (hue families sampled from the API 36
+    // reference captures; geometry is original, not traced from proprietary icons).
+    val artRed = Color(0xFFEA4335)
+    val artYellow = Color(0xFFFBBC04)
+    val artGreen = Color(0xFF34A853)
+    val artBlue = Color(0xFF4285F4)
+    val artIds = setOf("mail", "maps", "browser", "photos", "calendar")
+    val lightPlate = Color(0xFFF1F5FA)
 }
+
+/**
+ * Procedural wallpaper style tokens live in `:hui-tokens` (shared with the keyguard,
+ * batch 50); this alias keeps launcher call sites unchanged.
+ */
+typealias WallpaperTokens = com.hui.tokens.color.WallpaperTokens
 
 /**
  * QSB search pill tokens.
@@ -299,6 +333,12 @@ object AllAppsTokens {
     const val CLOSE_DURATION_MS = 300
     const val BOTTOM_SHEET_OPEN_DURATION_MS = 267
     const val BOTTOM_SHEET_CLOSE_DURATION_MS = 267
+
+    // Resting sheet top inset: pinned has no static top-margin dimen (rest position is
+    // animation/manager-driven via the container translation; the only fixed top metric
+    // is the 36dp handle area) — preview approximation, batch 56.
+    val sheetTopInset = 44.dp
+    val sheetTopInsetDock = 32.dp
 
     val searchBarFieldHeight = 48.dp
     val searchBarBottomPadding = 16.dp

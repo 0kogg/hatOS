@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import com.hui.launcher.*
+import com.hui.launcher.tokens.AppIconTokens
 import com.hui.launcher.tokens.BubbleTokens
 import com.hui.launcher.tokens.OverviewTokens
 import com.hui.tokens.type.AndroidDensity
@@ -294,7 +295,11 @@ fun BubbleBarOverlay(
                         contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else Color(app.color),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            HuiSymbol(app.symbol, size = 20.dp, filled = true)
+                            if (app.id in AppIconTokens.artIds) {
+                                AppForegroundArt(app.id, Modifier.size(20.dp))
+                            } else {
+                                HuiSymbol(app.symbol, size = 20.dp, filled = true)
+                            }
                         }
                     }
                 }

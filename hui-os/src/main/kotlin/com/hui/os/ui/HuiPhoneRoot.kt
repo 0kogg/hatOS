@@ -71,16 +71,21 @@ class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked:
     }
     init { updateClock() }
     fun updateClock() {
-        val time = clock()
-        system.hourText = time.format(DateTimeFormatter.ofPattern("HH", Locale.US))
+        val time = system.effectiveNow(clock())
+        system.hourText = time.format(DateTimeFormatter.ofPattern("h", Locale.US))
         system.minuteText = time.format(DateTimeFormatter.ofPattern("mm", Locale.US))
-        system.timeText = time.format(DateTimeFormatter.ofPattern("H:mm", Locale.US))
+        system.timeText = time.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))
         system.dateText = time.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US))
         system.shortDateText = time.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
         launcher.homeDate = time.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US))
         launcher.timeLabel = system.timeText
         apps.clockTime = "${system.hourText}:${system.minuteText}"; apps.clockDate = system.dateText
+        apps.clockNow = time
         apps.checkAlarms(time)
+        // QS Alarm tile subtitle sync (touchpoint): next enabled alarm label or null.
+        system.nextAlarmText = apps.alarms.filter { it.enabled }
+            .minByOrNull { apps.nextOccurrence(it, time) }
+            ?.let { java.time.LocalTime.of(it.hour, it.minute).format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)) }
     }
     fun back() {
         if (system.back()) return
@@ -135,7 +140,11 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
     val density = AndroidDensity(hostDensity.density * system.displayScale, hostDensity.fontScale * system.fontScale)
     val effectiveConfig = config.copy(isNightMode = system.darkTheme || config.isNightMode, gestureNav = system.gestureNavigation,
         isRtl = system.rtl || config.isRtl)
-    val seed = if (state.launcher.wallpaper == 0) Color(0xFF627DAB) else Color(0xFF697D5B)
+    val seed = when (state.launcher.wallpaper) {
+        0 -> Color(0xFF627DAB)
+        2 -> com.hui.tokens.color.WallpaperTokens.darkSeed
+        else -> Color(0xFF697D5B)
+    }
     val themeStyle = listOf(
         HuiThemeStyle.TONAL_SPOT,
         HuiThemeStyle.EXPRESSIVE,
@@ -229,6 +238,11 @@ fun HuiPhoneRoot(config: UiConfiguration = UiConfiguration.Pixel10Primary, state
                         system.requestUnlock()
                         if (!system.locked) state.openApp("phone")
                     }
+                }
+                // Clock alarm firing overlay (DeskClock alarm activity) over any surface
+                // except the Clock app itself, which renders it in-place.
+                if (state.apps.firingAlarmId != null && state.launcher.activeApp?.id != "clock") {
+                    AlarmFiringOverlay(state.apps)
                 }
                 if (system.brightness < .5f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (.5f - system.brightness) * .5f)))
                 if (system.gestureNavigation) {

@@ -104,7 +104,8 @@ fun verifyPhoneScreens(outDir: File) {
         for (offset in listOf(40f, 110f, 200f, 300f)) { host.sendTouchMove(divider.x, divider.y + offset); frame() }
         host.sendTouchUp(divider.x, divider.y + 300f); frame()
         check(tasks.launcher.splitFraction > .6f) { "Dragging the divider did not resize both panes" }
-        tapLabel("Calculator AC")
+        // Expression is "7+8": AOSP shows del (not clr) for non-empty input; clear it char by char.
+        repeat(3) { runCatching { tapLabel("Calculator del") } }
         check(tasks.apps.calculator.expression.isEmpty() && tasks.launcher.focusedPane == "calculator") {
             "Calculator did not receive input or pane focus"
         }
@@ -160,16 +161,16 @@ fun verifyPhoneScreens(outDir: File) {
         frame()
         tap("Edit layout")
         check(editing.launcher.editingWorkspace)
-        drag(host.centerOfLabel("Open Settings"), host.centerOfLabel("Open Mail"))
-        check(editing.launcher.pinnedApps.first() == "settings") { "Workspace dragging did not reorder the pin" }
-        drag(host.centerOfLabel("Open Settings"), host.centerOfLabel("Open Google folder"))
-        check("settings" in editing.launcher.folderApps && "settings" !in editing.launcher.pinnedApps)
+        drag(host.centerOfLabel("Open Photos"), host.centerOfLabel("Open Mail"))
+        check(editing.launcher.pinnedApps.first() == "photos") { "Workspace dragging did not reorder the pin" }
+        drag(host.centerOfLabel("Open Photos"), host.centerOfLabel("Open Google folder"))
+        check("photos" in editing.launcher.folderApps && "photos" !in editing.launcher.pinnedApps)
         tap("Open Google folder")
-        tap("Move Settings to Home")
-        check("settings" in editing.launcher.pinnedApps && "settings" !in editing.launcher.folderApps)
+        tap("Move Photos to Home")
+        check("photos" in editing.launcher.pinnedApps && "photos" !in editing.launcher.folderApps)
         tap("Done")
-        drag(host.centerOfLabel("Open Settings"), host.centerOfLabel("Drop to remove"))
-        check("settings" !in editing.launcher.pinnedApps)
+        drag(host.centerOfLabel("Open Photos"), host.centerOfLabel("Drop to remove"))
+        check("photos" !in editing.launcher.pinnedApps)
         tap("Done editing")
         tap("Home screen page 2 of 2")
         check(editing.launcher.page == 1) { "Page indicator dot 2 did not switch workspace page" }
@@ -207,11 +208,16 @@ fun verifyPhoneScreens(outDir: File) {
         check(system.submitCredential(nowMillis = 10_000L) && !system.locked) { "Full pattern did not unlock after short attempts" }
     }
     capture("C05_pattern_bouncer", phone(true).apply { system.securityMode = SecurityMode.PATTERN; system.requestUnlock() })
-    capture("C05b_password_bouncer", phone(true).apply { system.securityMode = SecurityMode.PASSWORD; system.requestUnlock(); system.credentialInput = "android" })
-    capture("D00_status_icons", phone().apply { system.dnd = true; system.screenRecording = true })
-    capture("D00b_status_airplane", phone().apply { system.airplane = true })
+    capture("C06_lock_pin_notifications", phone(true).apply { system.securityMode = SecurityMode.PIN })
     capture("D01_quick_settings", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS) })
+    capture("D01_quick_settings_dark", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.QUICK_SETTINGS) })
     capture("D02_notifications", phone().apply { system.openShade(ShadePanel.NOTIFICATIONS) })
+    capture("D02_notifications_dark", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS) })
+    // Motion evidence: shade mid-open frame (progress driven by the same state the drag gesture mutates).
+    capture("D06_shade_mid_open", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS); system.dragShade(-0.5f) })
+    capture("D07_shade_quarter_open", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS); system.dragShade(-0.75f) })
+    capture("D08_shade_three_quarter_open", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS); system.dragShade(-0.25f) })
+    capture("D09_lock_shade_compact", phone(true).apply { system.securityMode = SecurityMode.PIN; system.openShade(ShadePanel.NOTIFICATIONS) })
     capture("D03_edit_tiles", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.editingTiles = true })
     capture("D04_internet_detail", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.detailTile = "internet" })
     capture("D05_volume", phone().apply { system.volumePanel = true })
@@ -296,7 +302,9 @@ fun verifyPhoneScreens(outDir: File) {
         check(state.system.shadeProgress == 0f) { "Shade close action failed" }
         state.openApp("settings"); state.settings.open("display"); frame()
         // Display: brightness, adaptive brightness, dark-theme rows.
-        tap(945f, 849f)
+        swipe(540f, 1800f, 900f)
+        host.centerOfLabel("Dark theme").let { tap(it.x, it.y) }; frame()
+        host.centerOfLabel("Dark theme").let { tap(it.x, it.y) }
         check(state.system.darkTheme && state.launcher.darkTheme) { "Settings theme toggle did not update shared launcher theme" }
         check(state.launcher.addWidget(WidgetKind.CLOCK, 5, 5)); frame()
         val widget = state.launcher.widgets.first()

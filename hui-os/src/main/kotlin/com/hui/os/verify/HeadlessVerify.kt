@@ -100,6 +100,9 @@ fun main(args: Array<String>) {
     captureLauncher("B16_all_apps_private", UiConfiguration.Pixel10Primary, LauncherState(LauncherSurface.ALL_APPS).apply {
         selectAppProfile(AppProfile.PRIVATE); togglePrivateSpace()
     })
+    // Matched reference state: personal-only device (no work profile -> pinned hides the tab strip).
+    captureLauncher("B20_all_apps_light", UiConfiguration.Pixel10Primary, LauncherState(LauncherSurface.ALL_APPS).apply { hasWorkProfile = false })
+    captureLauncher("B21_home_dark", UiConfiguration.Pixel10Primary.copy(isNightMode = true), LauncherState().apply { wallpaper = 2 })
 
     val touchState = LauncherState()
     val config = UiConfiguration.Pixel10Primary

@@ -42,7 +42,7 @@ object LauncherPreferencesStore {
         LauncherPreferences(
             bool("themedIcons", false), bool("darkTheme", false),
             properties.getProperty("gridName")?.takeIf { it in setOf("4_by_4", "5_by_5") },
-            properties.getProperty("wallpaper")?.toIntOrNull()?.takeIf { it in 0..1 } ?: 0,
+            properties.getProperty("wallpaper")?.toIntOrNull()?.takeIf { it in 0..2 } ?: 0,
             bool("notificationDots", true), bool("suggestions", true),
             properties.getProperty("folderName", "Google").take(40),
             properties.getProperty("pinnedApps")?.split(',')?.filter { id -> LauncherApps.all.any { it.id == id } }?.distinct()
@@ -74,7 +74,7 @@ object LauncherPreferencesStore {
             setProperty("widgets", preferences.widgets.joinToString(";") { "${it.id}:${it.kind}:${it.column}:${it.row}:${it.spanX}:${it.spanY}" })
         }
         val temp = File(file.absolutePath + ".tmp")
-        temp.outputStream().use { properties.store(it, "hatOS launcher preferences") }
+        temp.outputStream().use { properties.store(it, "Aurora launcher preferences") }
         try {
             Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } catch (_: AtomicMoveNotSupportedException) {

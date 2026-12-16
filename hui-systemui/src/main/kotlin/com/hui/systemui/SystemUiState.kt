@@ -24,6 +24,8 @@ object QuickTiles {
         QuickTile("dark", "Dark theme", "dark_mode"), QuickTile("rotate", "Auto-rotate", "screen_rotation"),
         QuickTile("hotspot", "Hotspot", "wifi_tethering"), QuickTile("location", "Location", "location_on"),
         QuickTile("record", "Screen record", "screen_record"), QuickTile("volume", "Sound", "volume_up"),
+        QuickTile("alarm", "Alarm", "alarm"), QuickTile("device", "Device controls", "home"),
+        QuickTile("wallet", "Wallet", "wallet"),
     )
     fun get(id: String) = all.first { it.id == id }
 }
@@ -83,8 +85,12 @@ class SystemUiState(
     var screenRecording by mutableStateOf(false)
     var mediaVolume by mutableStateOf(.6f)
     var ringVolume by mutableStateOf(.75f)
+    var notificationVolume by mutableStateOf(.75f)
+    var callVolume by mutableStateOf(.7f)
+    var assistantVolume by mutableStateOf(.6f)
     var alarmVolume by mutableStateOf(.8f)
     var ringerMode by mutableStateOf("Ring")
+    var showBatteryPercentage by mutableStateOf(false)
     var mediaPlaying by mutableStateOf(false)
     var batteryPercent by mutableStateOf(94)
     var charging by mutableStateOf(false)
@@ -93,24 +99,39 @@ class SystemUiState(
     var fontScale by mutableStateOf(1f)
     var displayScale by mutableStateOf(1f)
     var animationScale by mutableStateOf(1f)
+    var windowAnimationScale by mutableStateOf(1f)
+    var transitionAnimationScale by mutableStateOf(1f)
+    var deviceName by mutableStateOf("Pixel 10")
+    var notificationHistoryEnabled by mutableStateOf(true)
     var removeAnimations by mutableStateOf(false)
     var highContrast by mutableStateOf(false)
     var rtl by mutableStateOf(false)
     var layoutBounds by mutableStateOf(false)
     var pointerLocation by mutableStateOf(false)
+    /** Recorded developer-option toggles keyed by development_settings.xml preference keys. */
+    val devToggles = mutableStateMapOf<String, Boolean>()
+    val devLists = mutableStateMapOf<String, String>()
     var usbDebugging by mutableStateOf(false)
+    var oemUnlocking by mutableStateOf(false)
+    var keepScreenOn by mutableStateOf(false)
+    var wirelessDebugging by mutableStateOf(false)
+    var showTaps by mutableStateOf(false)
     var developerOptions by mutableStateOf(false)
     var buildTaps by mutableStateOf(0)
     var usbMode by mutableStateOf("No data transfer")
     var clockStyle by mutableStateOf(0)
     var timeText by mutableStateOf("9:41")
-    var hourText by mutableStateOf("09")
+    var hourText by mutableStateOf("9")
+    var carrierName by mutableStateOf("T-Mobile")
     var minuteText by mutableStateOf("41")
     var dateText by mutableStateOf("Monday, December 14")
     var shortDateText by mutableStateOf("Mon, Dec 14")
     var alwaysOn by mutableStateOf(false)
     var toast by mutableStateOf<String?>(null)
-    val tiles = mutableStateListOf("internet", "bluetooth", "flashlight", "dnd", "airplane", "battery", "dark", "rotate")
+    // Reference default tiles (API 36 QS capture): Internet/Bluetooth/Flashlight/Modes/Alarm/Airplane/Device controls/Wallet.
+    val tiles = mutableStateListOf("internet", "bluetooth", "flashlight", "dnd", "alarm", "airplane", "device", "wallet")
+    /** Next alarm label synced from the Clock app state (HuiPhoneRoot.updateClock); null = none set. */
+    var nextAlarmText by mutableStateOf<String?>(null)
     val compactTiles = mutableStateListOf<String>()
     val notifications = mutableStateListOf(
         PhoneNotification("message-1", "messages", "Messages", "chat_bubble", "Alex", "Are we still meeting at 6?", NotificationKind.MESSAGE),
@@ -232,6 +253,7 @@ class SystemUiState(
             "dark" -> darkTheme = !darkTheme; "rotate" -> autoRotate = !autoRotate; "hotspot" -> hotspot = !hotspot
             "location" -> location = !location; "record" -> { if (screenRecording) screenRecording = false else detailTile = id }
             "volume" -> volumePanel = true
+            "alarm", "device", "wallet" -> detailTile = id
         }
     }
     fun moveTile(id: String, delta: Int) {
@@ -274,5 +296,36 @@ class SystemUiState(
         notifications.removeAll { !it.ongoing }
         headsUp = null
     }
-    fun tapBuild() { buildTaps++; if (buildTaps >= 7) { developerOptions = true; toast = "Developer options enabled" } }
+    /**
+     * AOSP BuildNumberPreferenceController tap sequence (packages/apps/Settings,
+     * strings `show_dev_countdown` / `show_dev_on` / `show_dev_already`).
+     * Seven taps enable developer options; every tap shows a toast.
+     */
+    /**
+     * Manual-clock override for Settings > Date & time. When set, the shared
+     * preview clock ticks forward from [manualClockBase] instead of the host
+     * clock, so status bar, lockscreen, widgets and apps all follow it.
+     */
+    var manualClockBase by mutableStateOf<java.time.LocalDateTime?>(null)
+        private set
+    private var manualClockSetAtNanos = 0L
+    val manualClockActive: Boolean get() = manualClockBase != null
+    fun effectiveNow(fallback: java.time.LocalDateTime): java.time.LocalDateTime =
+        manualClockBase?.let { it.plusNanos(System.nanoTime() - manualClockSetAtNanos) } ?: fallback
+    fun setManualClock(time: java.time.LocalDateTime) {
+        manualClockBase = time
+        manualClockSetAtNanos = System.nanoTime()
+    }
+    fun clearManualClock() { manualClockBase = null }
+
+    fun tapBuild() {
+        if (developerOptions) { toast = "No need, you are already a developer."; return }
+        buildTaps++
+        val remaining = 7 - buildTaps
+        when {
+            remaining <= 0 -> { developerOptions = true; toast = "You are now a developer!" }
+            remaining == 1 -> toast = "You are now 1 step away from being a developer."
+            else -> toast = "You are now $remaining steps away from being a developer."
+        }
+    }
 }

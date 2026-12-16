@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.hui.launcher.*
 import com.hui.launcher.profile.LauncherProfile
 import com.hui.launcher.tokens.AllAppsTokens
+import com.hui.launcher.tokens.WidgetPickerTokens
 import com.hui.tokens.type.HuiSymbol
 import kotlinx.coroutines.launch
 
@@ -45,7 +46,7 @@ private val searchSettingsShortcuts = listOf(
     SettingsSearchHit("Wallpaper & style", "Colors, themed icons, app grid", "palette"),
     SettingsSearchHit("Sound & vibration", "Volume, haptics, do not disturb", "volume_up"),
     SettingsSearchHit("Battery", "Battery saver, usage details", "battery_full"),
-    SettingsSearchHit("About phone", "Android 17 QPR2 · Pixel 10", "info"),
+    SettingsSearchHit("About phone", "Aurora 17 QPR2 · Pixel 10", "info"),
 )
 
 /**
@@ -72,6 +73,13 @@ internal fun AllAppsDrawer(state: LauncherState, profile: LauncherProfile) {
     var sheetDragY by remember { mutableStateOf(0f) }
 
     val suggestions = !searching && state.appProfile == AppProfile.PERSONAL && state.suggestions
+    // Predicted row content: pinned Launcher3 fills this from the system AppPredictor;
+    // the preview equivalent is launch recency (`recentApps`, recorded by `launch()`),
+    // falling back to the authored cold-start seed until anything has been launched.
+    val predictedIds = (state.recentApps.toList() + listOf("phone", "messages", "photos", "settings"))
+        .filter { id -> LauncherApps.all.any { it.id == id } }
+        .distinct()
+        .take(4)
     val indexed = !searching && groups.size > 1 && state.appProfile == AppProfile.PERSONAL
 
     val sectionPositions = remember(groups, suggestions) {
@@ -97,9 +105,9 @@ internal fun AllAppsDrawer(state: LauncherState, profile: LauncherProfile) {
         Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = if (profile.isVerticalDock) 32.dp else 44.dp)
+                .padding(top = if (profile.isVerticalDock) AllAppsTokens.sheetTopInsetDock else AllAppsTokens.sheetTopInset)
                 .graphicsLayer { translationY = sheetDragY.coerceAtLeast(0f) },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = RoundedCornerShape(topStart = WidgetPickerTokens.sheetCornerRadius, topEnd = WidgetPickerTokens.sheetCornerRadius),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
@@ -126,12 +134,17 @@ internal fun AllAppsDrawer(state: LauncherState, profile: LauncherProfile) {
                         }
                         .padding(horizontal = 16.dp),
                 ) {
-                    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+                    // Pinned bottom_sheet_handle_* metrics (36dp area: 16dp margins + 4dp handle).
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .padding(top = WidgetPickerTokens.sheetHandleMargin, bottom = WidgetPickerTokens.sheetHandleMargin),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Box(
                             Modifier
-                                .width(32.dp)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
+                                .width(WidgetPickerTokens.sheetHandleWidth)
+                                .height(WidgetPickerTokens.sheetHandleHeight)
+                                .clip(RoundedCornerShape(WidgetPickerTokens.sheetHandleCornerRadius))
                                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
                         )
                     }
@@ -147,7 +160,10 @@ internal fun AllAppsDrawer(state: LauncherState, profile: LauncherProfile) {
 
                 Spacer(Modifier.height(AllAppsTokens.tabsMarginTop))
 
-                // PersonalWorkSlidingTabStrip + Private profile quick toggle
+                // PersonalWorkSlidingTabStrip + Private profile quick toggle.
+                // Pinned shouldShowTabs() == mHasWorkApps: hidden entirely on
+                // personal-only devices (single-adapter layout, pinned all_apps_rv_layout).
+                if (state.hasWorkProfile) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -187,6 +203,7 @@ internal fun AllAppsDrawer(state: LauncherState, profile: LauncherProfile) {
                 }
 
                 Spacer(Modifier.height(6.dp))
+                }
 
                 if (state.appProfile == AppProfile.WORK) {
                     Surface(
@@ -294,7 +311,7 @@ internal fun AllAppsDrawer(state: LauncherState, profile: LauncherProfile) {
                                             .padding(vertical = AllAppsTokens.predictedIconVerticalPadding),
                                         horizontalArrangement = Arrangement.SpaceEvenly,
                                     ) {
-                                        listOf("phone", "messages", "photos", "settings").forEach { id ->
+                                        predictedIds.forEach { id ->
                                             AppCell(
                                                 app = LauncherApps.get(id),
                                                 state = state,

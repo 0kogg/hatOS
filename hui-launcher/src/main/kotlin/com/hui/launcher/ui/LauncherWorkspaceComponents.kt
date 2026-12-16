@@ -28,7 +28,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -90,24 +92,33 @@ internal fun ParallaxWallpaper(
                 ),
         ) {
             val blue = style == 0
+            val dark = style == 2
             drawRect(
                 Brush.verticalGradient(
-                    if (blue) listOf(Color(0xFF142F4B), Color(0xFF6B8DAB), Color(0xFFC0CDD3))
-                    else listOf(Color(0xFF263E35), Color(0xFF799888), Color(0xFFD2D7B7)),
+                    when {
+                        dark -> WallpaperTokens.darkGradient
+                        blue -> listOf(Color(0xFF142F4B), Color(0xFF6B8DAB), Color(0xFFC0CDD3))
+                        else -> listOf(Color(0xFF263E35), Color(0xFF799888), Color(0xFFD2D7B7))
+                    },
                 ),
             )
             val shift = (parallax - 0.5f) * size.width * 0.22f
             drawCircle(
-                color = if (blue) Color(0xFF9AAFC7) else Color(0xFFBAC6A3),
+                color = when {
+                    dark -> WallpaperTokens.darkGlowTop
+                    blue -> Color(0xFF9AAFC7)
+                    else -> Color(0xFFBAC6A3)
+                },
                 radius = size.width * 0.92f,
                 center = Offset(size.width * 1.02f - shift, size.height * 0.4f),
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        if (blue) Color(0xFFC3D3E0) else Color(0xFFD8DFBE),
-                        if (blue) Color(0xFF728FAE) else Color(0xFF7B9881),
-                    ),
+                    colors = when {
+                        dark -> listOf(WallpaperTokens.darkGlowBottom, WallpaperTokens.darkGlowDeep)
+                        blue -> listOf(Color(0xFFC3D3E0), Color(0xFF728FAE))
+                        else -> listOf(Color(0xFFD8DFBE), Color(0xFF7B9881))
+                    },
                     center = Offset(size.width * 0.5f, size.height * 0.7f),
                     radius = size.height * 0.6f,
                 ),
@@ -115,7 +126,10 @@ internal fun ParallaxWallpaper(
                 center = Offset(size.width * 0.02f - shift, size.height * 0.88f),
             )
             drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xFF384F68), Color(0xFF162B40))),
+                brush = Brush.radialGradient(
+                    if (dark) listOf(WallpaperTokens.darkGlowDeep, Color(0xFF05070D))
+                    else listOf(Color(0xFF384F68), Color(0xFF162B40)),
+                ),
                 radius = size.width * 0.84f,
                 center = Offset(size.width * 1.1f - shift, size.height * 1.02f),
             )
@@ -389,18 +403,29 @@ internal fun AppCell(
                 )
             }
 
+            val plateColor = AppIconTokens.plateColors[app.id]
             Surface(
                 modifier = Modifier.size(iconSize * plateFraction),
                 shape = CircleShape,
-                color = if (state.themedIcons) MaterialTheme.colorScheme.primaryContainer else Color(0xFFF1F5FA),
+                color = if (state.themedIcons) MaterialTheme.colorScheme.primaryContainer else plateColor ?: AppIconTokens.lightPlate,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    HuiSymbol(
-                        name = app.symbol,
-                        size = iconSize * 0.54f,
-                        filled = true,
-                        tint = if (state.themedIcons) MaterialTheme.colorScheme.onPrimaryContainer else Color(app.color),
-                    )
+                    if (!state.themedIcons && app.id in AppIconTokens.artIds) {
+                        AppForegroundArt(app.id, Modifier.size(iconSize * 0.62f))
+                    } else {
+                        HuiSymbol(
+                            name = app.symbol,
+                            size = iconSize * 0.54f,
+                            filled = true,
+                            tint = if (state.themedIcons) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else if (plateColor != null) {
+                                Color.White
+                            } else {
+                                Color(app.color)
+                            },
+                        )
+                    }
                 }
             }
 
@@ -446,6 +471,89 @@ internal fun AppCell(
 }
 
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+
+/**
+ * BUG-077 step 2: original multicolor foreground artwork for the white-plate apps
+ * (batch 52). Geometry is authored here from primitives — not traced from the
+ * proprietary reference icons; hues are the tokenized sampled families.
+ */
+@Composable
+internal fun AppForegroundArt(id: String, modifier: Modifier = Modifier) {
+    val red = AppIconTokens.artRed
+    val yellow = AppIconTokens.artYellow
+    val green = AppIconTokens.artGreen
+    val blue = AppIconTokens.artBlue
+    Canvas(modifier) {
+        val u = size.minDimension
+        fun p(x: Float, y: Float) = Offset(size.width * x, size.height * y)
+        when (id) {
+            "photos" -> {
+                val c = Offset(size.width / 2f, size.height / 2f)
+                val petals = listOf(red, yellow, green, blue)
+                petals.forEachIndexed { index, color ->
+                    withTransform({ rotate(index * 90f, c) }) {
+                        val path = Path().apply {
+                            moveTo(c.x, c.y)
+                            quadraticBezierTo(c.x + u * 0.44f, c.y - u * 0.12f, c.x + u * 0.30f, c.y + u * 0.36f)
+                            quadraticBezierTo(c.x + u * 0.08f, c.y + u * 0.24f, c.x, c.y)
+                            close()
+                        }
+                        drawPath(path, color)
+                    }
+                }
+            }
+            "maps" -> {
+                val tip = Path().apply {
+                    moveTo(u * 0.30f, size.height * 0.52f)
+                    lineTo(u * 0.70f, size.height * 0.52f)
+                    lineTo(size.width * 0.5f, size.height * 0.92f)
+                    close()
+                }
+                drawPath(tip, blue)
+                val topLeft = Offset(size.width * 0.5f - u * 0.30f, size.height * 0.38f - u * 0.30f)
+                val box = Size(u * 0.60f, u * 0.60f)
+                drawArc(red, -90f, 95f, true, topLeft, box)
+                drawArc(yellow, 5f, 85f, true, topLeft, box)
+                drawArc(green, 90f, 95f, true, topLeft, box)
+                drawArc(blue, 185f, 85f, true, topLeft, box)
+                drawCircle(Color.White, u * 0.13f, p(0.5f, 0.38f))
+            }
+            "browser" -> {
+                val topLeft = Offset(size.width * 0.5f - u * 0.36f, size.height * 0.5f - u * 0.36f)
+                val box = Size(u * 0.72f, u * 0.72f)
+                val stroke = Stroke(width = u * 0.15f, cap = StrokeCap.Round)
+                drawArc(red, -95f, 120f, false, topLeft, box, style = stroke)
+                drawArc(yellow, 25f, 115f, false, topLeft, box, style = stroke)
+                drawArc(green, 145f, 120f, false, topLeft, box, style = stroke)
+                drawCircle(blue, u * 0.17f, p(0.5f, 0.5f))
+                drawCircle(Color.White, u * 0.17f, p(0.5f, 0.5f), style = Stroke(width = u * 0.035f))
+            }
+            "mail" -> {
+                val w = u * 0.07f
+                fun seg(a: Offset, b: Offset, color: Color) =
+                    drawLine(color, a, b, strokeWidth = w, cap = StrokeCap.Round)
+                seg(p(0.14f, 0.30f), p(0.14f, 0.70f), blue)
+                seg(p(0.14f, 0.30f), p(0.50f, 0.56f), red)
+                seg(p(0.86f, 0.30f), p(0.50f, 0.56f), yellow)
+                seg(p(0.86f, 0.30f), p(0.86f, 0.70f), green)
+                seg(p(0.14f, 0.70f), p(0.86f, 0.70f), red)
+            }
+            "calendar" -> {
+                val body = Rect(p(0.16f, 0.24f), p(0.84f, 0.86f))
+                drawRoundRect(blue, body.topLeft, body.size, CornerRadius(u * 0.08f), style = Stroke(width = u * 0.06f))
+                drawRoundRect(blue, body.topLeft, Size(body.width, body.height * 0.30f), CornerRadius(u * 0.08f))
+                drawLine(red, p(0.32f, 0.14f), p(0.32f, 0.30f), strokeWidth = u * 0.07f, cap = StrokeCap.Round)
+                drawLine(green, p(0.68f, 0.14f), p(0.68f, 0.30f), strokeWidth = u * 0.07f, cap = StrokeCap.Round)
+                val dots = listOf(red, green, blue, yellow, red, green)
+                dots.forEachIndexed { index, color ->
+                    val col = index % 3
+                    val row = index / 3
+                    drawCircle(color, u * 0.045f, p(0.30f + col * 0.20f, 0.56f + row * 0.17f))
+                }
+            }
+        }
+    }
+}
 
 /**
  * Folder miniature preview on the workspace cell using AOSP ClippedFolderIconLayoutRule positions.
@@ -501,12 +609,16 @@ internal fun FolderIconPreview(
                             color = if (state.themedIcons) MaterialTheme.colorScheme.primaryContainer else Color(0xFFF1F5FA),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                HuiSymbol(
-                                    name = app.symbol,
-                                    size = childSizeDp * 0.60f,
-                                    filled = true,
-                                    tint = if (state.themedIcons) MaterialTheme.colorScheme.onPrimaryContainer else Color(app.color),
-                                )
+                                if (!state.themedIcons && app.id in AppIconTokens.artIds) {
+                                    AppForegroundArt(app.id, Modifier.size(childSizeDp * 0.72f))
+                                } else {
+                                    HuiSymbol(
+                                        name = app.symbol,
+                                        size = childSizeDp * 0.60f,
+                                        filled = true,
+                                        tint = if (state.themedIcons) MaterialTheme.colorScheme.onPrimaryContainer else Color(app.color),
+                                    )
+                                }
                             }
                         }
                     }

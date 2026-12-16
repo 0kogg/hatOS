@@ -97,7 +97,11 @@ fun LauncherScreen(
     val hostDensity = LocalDensity.current
     val keyboardFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { keyboardFocus.requestFocus() }
-    val seed = if (state.wallpaper == 0) Color(0xFF627DAB) else Color(0xFF697D5B)
+    val seed = when (state.wallpaper) {
+        0 -> Color(0xFF627DAB)
+        2 -> com.hui.launcher.tokens.WallpaperTokens.darkSeed
+        else -> Color(0xFF697D5B)
+    }
     val themeStyle = listOf(
         HuiThemeStyle.TONAL_SPOT,
         HuiThemeStyle.EXPRESSIVE,
@@ -938,10 +942,10 @@ private fun HomeSettings(state: LauncherState) = SettingsPage("Home settings", s
 private fun WallpaperSettings(state: LauncherState) = SettingsPage("Wallpaper & style", state) {
     var previewTab by remember { mutableStateOf(0) }
     val paletteSeeds = remember(state.wallpaper) {
-        if (state.wallpaper == 0) {
-            listOf(Color(0xFF4C5E8B), Color(0xFF6B8DAB), Color(0xFF384F68), Color(0xFFD5E3FF))
-        } else {
-            listOf(Color(0xFF4B6656), Color(0xFF799888), Color(0xFF263E35), Color(0xFFD2E8D8))
+        when (state.wallpaper) {
+            0 -> listOf(Color(0xFF4C5E8B), Color(0xFF6B8DAB), Color(0xFF384F68), Color(0xFFD5E3FF))
+            2 -> com.hui.launcher.tokens.WallpaperTokens.darkPaletteSeeds
+            else -> listOf(Color(0xFF4B6656), Color(0xFF799888), Color(0xFF263E35), Color(0xFFD2E8D8))
         }
     }
 
@@ -959,7 +963,7 @@ private fun WallpaperSettings(state: LauncherState) = SettingsPage("Wallpaper & 
         }
     }
     Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        repeat(2) { style ->
+        repeat(3) { style ->
             val selected = state.wallpaper == style
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(

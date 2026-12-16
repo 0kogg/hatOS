@@ -13,18 +13,19 @@ object LauncherApps {
         LauncherApp("calendar", "Calendar", "calendar_month", 0xFF4268B0),
         LauncherApp("camera", "Camera", "photo_camera", 0xFF5A6170),
         LauncherApp("clock", "Clock", "schedule", 0xFF4268B0),
-        LauncherApp("contacts", "Contacts", "person", 0xFF4268B0),
+        LauncherApp("contacts", "Contacts", "person", 0xFF1A73E8),
         LauncherApp("files", "Files", "folder", 0xFF4268B0),
         LauncherApp("mail", "Mail", "mail", 0xFFB94B46),
         LauncherApp("maps", "Maps", "map", 0xFF46876C),
-        LauncherApp("messages", "Messages", "chat_bubble", 0xFF4268B0),
-        LauncherApp("phone", "Phone", "call", 0xFF4268B0),
+        LauncherApp("messages", "Messages", "chat_bubble", 0xFF1A73E8),
+        LauncherApp("phone", "Phone", "call", 0xFF1A73E8),
         LauncherApp("photos", "Photos", "photo_library", 0xFFB97A26),
         LauncherApp("browser", "Browser", "language", 0xFF4268B0),
         LauncherApp("settings", "Settings", "settings", 0xFF697483),
     ).sortedBy { it.label }
     fun get(id: String) = all.first { it.id == id }
-    val dock = listOf("phone", "messages", "maps", "browser", "camera")
+    // Reference default hotseat (API 36 capture): Phone, Messages, Chrome, Gmail (+ Camera).
+    val dock = listOf("phone", "messages", "browser", "mail", "camera")
 }
 
 enum class LauncherSurface { HOME, ALL_APPS, OVERVIEW, APP, SPLIT, HOME_SETTINGS, WALLPAPER, WIDGETS }
@@ -59,7 +60,10 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     var splitFraction by mutableStateOf(.5f)
         private set
     private var quickSwitchOrder: List<String>? = null
-    val pinnedApps = mutableStateListOf("mail", "photos", "settings")
+    // Pinned default_workspace_5x5 bottom row: Email (x0), Gallery (x1); the x4 Market
+    // slot has no catalog analog. Pixel default-workspace composition is logged as a
+    // delta in FIDELITY batch 42 (reference page shows only a Google folder + YouTube).
+    val pinnedApps = mutableStateListOf("mail", "photos")
     val pageTwoApps = mutableStateListOf(
         "browser", "calculator", "calendar", "camera", "clock",
         "contacts", "files", "maps", "messages", "phone",
@@ -78,6 +82,11 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     var wallpaper by mutableStateOf(0)
     var notificationDots by mutableStateOf(true)
     var suggestions by mutableStateOf(true)
+    // Pinned `ActivityAllAppsContainerView.shouldShowTabs()` returns `mHasWorkApps`:
+    // the Personal/Work tab strip (and private-space toggle in it) exists only when a
+    // work profile with apps is present. The preview models one by default; set false
+    // for a personal-only device (also the reference-emulator state).
+    var hasWorkProfile by mutableStateOf(true)
     var homeDate by mutableStateOf("Monday, Dec 14")
     var timeLabel by mutableStateOf("9:41")
     var autoRotateHome by mutableStateOf(false)

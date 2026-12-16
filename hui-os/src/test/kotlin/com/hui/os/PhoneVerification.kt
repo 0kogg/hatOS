@@ -49,7 +49,9 @@ fun main() {
     phone.apps.receiveMessage("alex", "A new local message")
     check(system.notifications.any { it.id == "message-alex" && it.body == "A new local message" })
     check(phone.apps.replyToNotification("message-alex", "On my way"))
-    check(phone.apps.conversations.first { it.id == "alex" }.messages.last() == Message("On my way", true))
+    // Messages port stamps time/timestamp on replies; compare the stable fields.
+    val alexReply = phone.apps.conversations.first { it.id == "alex" }.messages.last()
+    check(alexReply.text == "On my way" && alexReply.fromMe)
     val alert = PhoneNotification("snooze", "clock", "Clock", "schedule", "Reminder", "Original")
     system.postNotification(alert, 100)
     check(system.headsUp == alert)
@@ -103,15 +105,17 @@ fun main() {
     check(apps.matchingConversations.single().messages.last().reaction == "👍")
     apps.reactToMessage(matching.id, messageIndex, "👍")
     check(apps.matchingConversations.single().messages.last().reaction == null)
-    apps.alarmHour = "25"; check(!apps.addAlarm()); apps.alarmHour = "8"; apps.alarmMinute = "45"; check(apps.addAlarm())
+    apps.openAlarmEditor(null); apps.alarmHour = "25"; check(!apps.saveAlarmFromEditor()); apps.alarmHour = "8"; apps.alarmMinute = "45"; check(apps.saveAlarmFromEditor())
     apps.toggleStopwatch(1000); apps.tick(2500); check(apps.stopwatchMillis == 1500L)
     apps.toggleStopwatch(2600); check(apps.stopwatchMillis == 1600L)
     apps.tick(4000); check(apps.stopwatchMillis == 1600L)
     apps.toggleStopwatch(5000); apps.tick(5500); check(apps.stopwatchMillis == 2100L)
     apps.resetStopwatch(); check(apps.stopwatchMillis == 0L && !apps.stopwatchRunning)
-    apps.timerInput = "2"; check(apps.startTimer(10_000)); apps.tick(11_000); check(apps.timerRemaining == 1000L)
-    apps.tick(12_001); apps.tick(15_000); check(notices.count { it.id == "timer" } == 1 && !apps.timerRunning)
-    apps.timerInput = "0"; check(!apps.startTimer())
+    val timerEntry = apps.addTimer(2000); apps.startTimerEntry(timerEntry); check(timerEntry.running)
+    timerEntry.endAtEpochMillis = System.currentTimeMillis() + 1000; apps.tick(); check(timerEntry.remainingMillis in 1..1000)
+    timerEntry.endAtEpochMillis = System.currentTimeMillis() - 1; apps.tick(); apps.tick()
+    check(notices.count { it.id == "timer-${timerEntry.id}" } == 1 && !timerEntry.running)
+    check(apps.addTimer(0).durationMillis == 1000L)
     val alarmTime = LocalDateTime.of(2026, 12, 14, 7, 0)
     apps.checkAlarms(alarmTime); apps.checkAlarms(alarmTime.plusSeconds(30))
     check(notices.count { it.id == "alarm-1" } == 1)
@@ -140,9 +144,9 @@ fun main() {
     val goldens = mapOf("2+3*4" to 14.0, "(2+3)*4" to 20.0, "2^3^2" to 512.0, "-2^2" to -4.0,
         "2^-2" to .25, "5!" to 120.0, "0!" to 1.0, "50%*8" to 4.0, "sin(π/2)" to 1.0,
         "cos(0)" to 1.0, "sqrt(81)+log(100)" to 11.0, "ln(e)" to 1.0, "1E-3+2" to 2.001,
-        "12÷4×3−1" to 8.0, "abs(-7)" to 7.0)
+        "12÷4×3−1" to 8.0, "abs(-7)" to 7.0, "2(3)" to 6.0, "200+10%" to 220.0)
     goldens.forEach { (expression, expected) -> check(abs(Calculator.evaluate(expression) - expected) < 1e-8) { "Calculator: $expression" } }
-    listOf("1/0", "sqrt(-1)", "5+", "2(3)", "unknown(2)", "171!", "", "1..2", "((2)", "2^99999").forEach {
+    listOf("1/0", "sqrt(-1)", "5+", "unknown(2)", "171!", "", "1..2", "((2)", "2^99999").forEach {
         check(runCatching { Calculator.evaluate(it) }.isFailure) { "Invalid expression accepted: $it" }
     }
     val calculator = CalculatorState()

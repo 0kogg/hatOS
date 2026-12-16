@@ -1,12 +1,14 @@
-# AGENTS.md — hatOS Engineering & Fidelity Rules
+# AGENTS.md — Aurora Engineering & Fidelity Rules
 
-This file captures durable repository rules for contributing to **hatOS**. Read this at the start of every session.
+This file captures durable repository rules for contributing to **Aurora**. Read this at the start of every session.
+
+> **Rebrand (2026-12-16, owner-directed):** public name is now **Aurora** (formerly hatOS). Docs, window titles, package/installer names and user-visible branding text use Aurora. Internal Kotlin/Gradle identifiers (`:hui-tokens`, `:hui-systemui`, `:hui-launcher`, `:hui-settings`, `:hui-apps`, `:hui-os`, `com.hui.*`, `HuiPhoneRoot`, `rootProject.name`, copyright attribution lines) stay unchanged — renaming them would break the build for no user benefit. This overrides the previous hatOS public-name rule below.
 
 ## 1. Project Identity & Scope Boundaries
-- **Public name**: **hatOS** (exact capitalization). Repo target: `https://github.com/0kogg/hatOS/` (Apache License 2.0).
-- **Distinct from `bUI`**: Do not rebrand hatOS docs, window titles, package names, or UI text to `bUI` or `breezeUI`. Internal Kotlin/Gradle identifiers (`:hui-tokens`, `:hui-systemui`, `:hui-launcher`, `:hui-settings`, `:hui-apps`, `:hui-os`, `com.hui.*`, `HuiPhoneRoot`) stay intact.
-- **No invented branding on emulated Android surfaces**: Emulated OS surfaces (Lock Screen, Shade, Launcher, Settings, Apps) must reflect stock **Pixel Android 17 QPR2** (`android17-qpr2-release`).
-- **Host independence**: hatOS is a standalone Kotlin + Jetpack Compose / Compose Multiplatform (Skiko) JVM library and desktop/headless preview (`HuiHeadlessHost`). Never require an Android runtime, emulator, or Android SDK at runtime. Reference Android tooling is strictly for development research and verification.
+- **Public name**: **Aurora** (exact capitalization; formerly hatOS, rebranded 2026-12-16). Repo target: `https://github.com/0kogg/hatOS/` (Apache License 2.0; remote URL unchanged by the rebrand).
+- **Distinct from `bUI`**: Do not rebrand Aurora docs, window titles, package names, or UI text to `bUI` or `breezeUI`. Internal Kotlin/Gradle identifiers (`:hui-tokens`, `:hui-systemui`, `:hui-launcher`, `:hui-settings`, `:hui-apps`, `:hui-os`, `com.hui.*`, `HuiPhoneRoot`) stay intact.
+- **Emulated surfaces**: Emulated OS surfaces (Lock Screen, Shade, Launcher, Settings, Apps) must reflect stock **Pixel Android 17 QPR2** (`android17-qpr2-release`) layout/content/values; product branding text on those surfaces reads **Aurora** (owner-directed rebrand, 2026-12-16).
+- **Host independence**: Aurora is a standalone Kotlin + Jetpack Compose / Compose Multiplatform (Skiko) JVM library and desktop/headless preview (`HuiHeadlessHost`). Never require an Android runtime, emulator, or Android SDK at runtime. Reference Android tooling is strictly for development research and verification.
 - **Module separation**: Preserve clean boundaries matching AOSP across `:hui-tokens`, `:hui-systemui`, `:hui-launcher`, `:hui-settings`, `:hui-apps`, and `:hui-os`. Never import `legacy/` or read dimensions/colors/behavior from `legacy/`.
 
 ## 2. Source Priority & Provenance Rules
