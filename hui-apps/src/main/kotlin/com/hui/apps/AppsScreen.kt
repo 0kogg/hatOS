@@ -30,6 +30,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.hui.tokens.apps.ContactsTokens
+import com.hui.tokens.apps.FilesTokens
 import com.hui.tokens.apps.MessagesTokens
 import com.hui.tokens.clock.ClockAlarmTokens
 import com.hui.tokens.clock.ClockStopwatchTokens
@@ -43,9 +44,9 @@ import kotlinx.coroutines.launch
 fun AppsScreen(id: String, state: AppsState, onBack: () -> Unit, onOpenApp: (String) -> Unit, embedded: Boolean = false) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.padding(top = if (embedded) 0.dp else 40.dp, bottom = if (embedded) 0.dp else 36.dp)) {
-            // Top-level Dialer/Messages/Contacts have no generic app header in the reference
-            // (Dialer keypad, Messages list and Contacts list are full-screen with their own bars).
-            if (id != "phone" && id != "messages" && id != "contacts" && id != "photos" && id != "clock") Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Top-level Dialer/Messages/Contacts/Files have no generic app header in the reference
+            // (Dialer keypad, Messages list, Contacts list and Files are full-screen with their own bars).
+            if (id != "phone" && id != "messages" && id != "contacts" && id != "photos" && id != "clock" && id != "files") Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (!state.back(id)) onBack() }) { HuiSymbol("arrow_back") }
                 Text(id.replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 if (id == "calculator") IconButton(onClick = { state.calculator.showHistory = !state.calculator.showHistory }) { HuiSymbol("history") }
@@ -3443,23 +3444,119 @@ private fun FileBrowseScreen(state: AppsState) {
     var showSort by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
     var overflowOpen by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            state.fileSearch, { state.fileSearch = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                .semantics { contentDescription = "Search" },
-            placeholder = { Text("Search") },
-            singleLine = true,
-            leadingIcon = { HuiSymbol("search") },
-            trailingIcon = {
-                if (state.fileSearch.isNotEmpty()) {
-                    IconButton(
-                        onClick = { state.fileSearch = "" },
-                        modifier = Modifier.semantics { contentDescription = "Clear text" },
-                    ) { HuiSymbol("close") }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    var showSearchField by remember { mutableStateOf(false) }
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Spacer(Modifier.height(12.dp))
+                state.fileRoots.forEach { root ->
+                    NavigationDrawerItem(
+                        label = { Text(root.label, maxLines = 1) },
+                        icon = { HuiSymbol(root.icon) },
+                        selected = state.currentFileFolderId == root.id && state.fileSearch.isBlank(),
+                        onClick = {
+                            state.openFileFolder(root.id)
+                            scope.launch { drawerState.close() }
+                        },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                            .semantics { contentDescription = root.label },
+                    )
                 }
-            },
-        )
+            }
+        },
+    ) {
+    Column(Modifier.fillMaxSize()) {
+        // Google Files / DocumentsUI app bar: drawer, title, search, overflow.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = { scope.launch { drawerState.open() } },
+                modifier = Modifier.semantics { contentDescription = "Open navigation drawer" },
+            ) { HuiSymbol("menu") }
+            Text(
+                when {
+                    state.fileSearch.isNotBlank() -> "Search results"
+                    state.currentFileFolderId == "recent" -> "Files"
+                    else -> state.fileRootById(state.currentFileFolderId)?.label
+                        ?: state.fileById(state.currentFileFolderId)?.name ?: "Files"
+                },
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            IconButton(
+                onClick = {
+                    showSearchField = !showSearchField
+                    if (!showSearchField) state.fileSearch = ""
+                },
+                modifier = Modifier.semantics { contentDescription = "Search" },
+            ) { HuiSymbol("search") }
+            Box {
+                IconButton(
+                    onClick = { overflowOpen = true },
+                    modifier = Modifier.semantics { contentDescription = "More options" },
+                ) { HuiSymbol("more_vert") }
+                DropdownMenu(overflowOpen, { overflowOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("New folder") },
+                        leadingIcon = { HuiSymbol("create_new_folder") },
+                        onClick = { overflowOpen = false; showNewFolder = true },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Sort by...") },
+                        leadingIcon = { HuiSymbol("sort") },
+                        onClick = { overflowOpen = false; showSort = true },
+                        modifier = Modifier.semantics { contentDescription = "Sort by" },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Select all") },
+                        leadingIcon = { HuiSymbol("check") },
+                        onClick = { state.selectAllInCurrentFolder(); overflowOpen = false },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (state.showHiddenFiles) "Don't show hidden files" else "Show hidden files") },
+                        leadingIcon = { HuiSymbol("visibility") },
+                        onClick = { state.showHiddenFiles = !state.showHiddenFiles; overflowOpen = false },
+                    )
+                }
+            }
+        }
+        if (showSearchField || state.fileSearch.isNotEmpty()) {
+            OutlinedTextField(
+                state.fileSearch, { state.fileSearch = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                    .semantics { contentDescription = "Search" },
+                placeholder = { Text("Search") },
+                singleLine = true,
+                leadingIcon = { HuiSymbol("search") },
+                trailingIcon = {
+                    if (state.fileSearch.isNotEmpty()) {
+                        IconButton(
+                            onClick = { state.fileSearch = "" },
+                            modifier = Modifier.semantics { contentDescription = "Clear text" },
+                        ) { HuiSymbol("close") }
+                    }
+                },
+            )
+        }
+        // Folder breadcrumb (primary), as in the reference Downloads view.
+        if (state.currentFileFolderId != "recent" && state.fileSearch.isBlank()) {
+            state.fileRootById(state.currentFileFolderId)?.let { root ->
+                Text(
+                    root.label,
+                    Modifier.padding(start = 16.dp, top = 2.dp, bottom = 4.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                )
+            }
+        }
         // Roots row (sidebar roots rendered as a chip row in this port).
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
@@ -3472,7 +3569,12 @@ private fun FileBrowseScreen(state: AppsState) {
                     {
                         state.openFileFolder(root.id)
                     },
-                    leadingIcon = { HuiSymbol(root.icon, size = 18.dp) },
+                    leadingIcon = {
+                        HuiSymbol(
+                            root.icon, size = 18.dp,
+                            tint = FilesTokens.chipIconColor(root.id) ?: Color.Unspecified,
+                        )
+                    },
                     label = { Text(root.label) },
                     modifier = Modifier.semantics { contentDescription = root.label },
                 )
@@ -3481,6 +3583,7 @@ private fun FileBrowseScreen(state: AppsState) {
         if (state.selectedFileIds.isNotEmpty()) {
             FileSelectionBar(state)
         } else {
+            // Section label + view toggle (sort lives in the header overflow).
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -3488,7 +3591,8 @@ private fun FileBrowseScreen(state: AppsState) {
                 Text(
                     if (state.fileSearch.isNotBlank()) "Search results" else state.currentFileTitle(),
                     Modifier.weight(1f).padding(start = 8.dp),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -3498,38 +3602,6 @@ private fun FileBrowseScreen(state: AppsState) {
                         contentDescription = if (state.fileGridView) "List view" else "Grid view"
                     },
                 ) { HuiSymbol(if (state.fileGridView) "view_list" else "grid_view") }
-                IconButton(
-                    onClick = { showSort = true },
-                    modifier = Modifier.semantics { contentDescription = "Sort by" },
-                ) { HuiSymbol("sort") }
-                Box {
-                    IconButton(
-                        onClick = { overflowOpen = true },
-                        modifier = Modifier.semantics { contentDescription = "More options" },
-                    ) { HuiSymbol("more_vert") }
-                    DropdownMenu(overflowOpen, { overflowOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text("New folder") },
-                            leadingIcon = { HuiSymbol("create_new_folder") },
-                            onClick = { overflowOpen = false; showNewFolder = true },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Sort by...") },
-                            leadingIcon = { HuiSymbol("sort") },
-                            onClick = { overflowOpen = false; showSort = true },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Select all") },
-                            leadingIcon = { HuiSymbol("check") },
-                            onClick = { state.selectAllInCurrentFolder(); overflowOpen = false },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (state.showHiddenFiles) "Don't show hidden files" else "Show hidden files") },
-                            leadingIcon = { HuiSymbol("visibility") },
-                            onClick = { state.showHiddenFiles = !state.showHiddenFiles; overflowOpen = false },
-                        )
-                    }
-                }
             }
         }
         if (state.currentFileFolderId == "trash" && state.fileSearch.isBlank()) {
@@ -3569,6 +3641,7 @@ private fun FileBrowseScreen(state: AppsState) {
                 }
             }
         }
+    }
     }
     if (showSort) {
         AlertDialog(

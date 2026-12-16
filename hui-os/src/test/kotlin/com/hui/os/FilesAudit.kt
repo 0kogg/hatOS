@@ -37,6 +37,7 @@ fun main() {
     println("== Files Step 0 audit ==")
 
     capture(dir, "A_browse", phone().apply { openApp("files") })
+    capture(dir, "A_downloads", phone().apply { openApp("files"); apps.openFileFolder("downloads") })
     capture(dir, "A_detail", phone().apply { openApp("files"); apps.selectedFile = apps.files.first { it.name == "Notes.txt" }.id })
     capture(dir, "A_dark", phone().apply { system.darkTheme = true; openApp("files") })
     capture(dir, "A_font20", phone().apply { system.fontScale = 2f; openApp("files") }, config)
