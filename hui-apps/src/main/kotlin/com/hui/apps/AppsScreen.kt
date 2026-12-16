@@ -30,6 +30,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.hui.tokens.clock.ClockAlarmTokens
+import com.hui.tokens.clock.ClockStopwatchTokens
 import com.hui.tokens.clock.ClockTimerTokens
 import com.hui.tokens.type.HuiSymbol
 import java.util.Locale
@@ -1977,12 +1978,12 @@ private fun StopwatchTab(state: AppsState) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(160.dp))
-        Box(Modifier.size(318.dp), contentAlignment = Alignment.Center) {
+        Spacer(Modifier.height(ClockStopwatchTokens.TOP_SPACER_DP.dp))
+        Box(Modifier.size(ClockStopwatchTokens.RING_SIZE_DP.dp), contentAlignment = Alignment.Center) {
             val ringColor = MaterialTheme.colorScheme.outlineVariant
             val handColor = MaterialTheme.colorScheme.primary
             Canvas(Modifier.fillMaxSize()) {
-                val strokeWidth = 6.dp.toPx()
+                val strokeWidth = ClockStopwatchTokens.RING_STROKE_DP.dp.toPx()
                 val radius = (size.minDimension - strokeWidth) / 2f
                 val center = Offset(size.width / 2f, size.height / 2f)
                 drawCircle(ringColor, radius, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth))
@@ -1999,16 +2000,26 @@ private fun StopwatchTab(state: AppsState) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     "%02d".format(minutes),
-                    fontSize = 72.sp, lineHeight = 76.sp, fontWeight = FontWeight.Light,
+                    fontSize = 72.sp, lineHeight = 70.sp, fontWeight = FontWeight.Light,
                 )
+                // Seconds share the minutes ink color in the reference; centiseconds
+                // render as a smaller span when running.
                 Text(
-                    "%02d".format(seconds) + if (millis > 0L) ".%02d".format(centis) else "",
-                    fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Light,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontSize = ClockStopwatchTokens.SECONDS_FONT_SP.sp, fontWeight = FontWeight.Light)) {
+                            append("%02d".format(seconds))
+                        }
+                        if (millis > 0L) {
+                            withStyle(SpanStyle(fontSize = ClockStopwatchTokens.CENTIS_FONT_SP.sp, fontWeight = FontWeight.Light)) {
+                                append(".%02d".format(centis))
+                            }
+                        }
+                    },
+                    lineHeight = 52.sp,
                 )
             }
         }
-        Spacer(Modifier.height(103.dp))
+        Spacer(Modifier.height(ClockStopwatchTokens.FAB_GAP_DP.dp))
         val showSideButtons = state.stopwatchRunning || millis > 0L || state.laps.isNotEmpty()
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -2030,7 +2041,7 @@ private fun StopwatchTab(state: AppsState) {
                     contentDescription = if (state.stopwatchRunning) "Stop stopwatch" else "Start stopwatch"
                 },
             ) {
-                HuiSymbol(if (state.stopwatchRunning) "pause" else "play_arrow", size = 40.dp)
+                HuiSymbol(if (state.stopwatchRunning) "pause" else "play_arrow", size = ClockStopwatchTokens.FAB_ICON_DP.dp)
             }
             if (showSideButtons) {
                 FilledTonalIconButton(

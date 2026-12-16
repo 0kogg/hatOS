@@ -111,3 +111,34 @@ object ClockTimerTokens {
      */
     const val DISPLAY_TO_PAD_SPACER_DP = 48f
 }
+
+/**
+ * Google Clock stopwatch metrics, measured on the API 36 reference capture
+ * at 420dpi: ring stroke 25px = 10dp (left edge span), ring top 637px
+ * (previous 160dp spacer placed it 30px low), FAB top-to-ring-bottom gap
+ * 383px = 146dp (previous 103dp spacer), seconds glyphs 89px cap height vs
+ * 76px at 40sp (scaled to 47sp, same ink color as minutes #E2E2E9), play
+ * glyph ink 27x34px (previous 40dp symbol rendered 44x54px ink).
+ */
+object ClockStopwatchTokens {
+    /** Ring diameter (837px at 420dpi = 319dp; batch-59 measurement 318dp). */
+    const val RING_SIZE_DP = 318f
+
+    /** Ring stroke width. */
+    const val RING_STROKE_DP = 10f
+
+    /** Spacer above the ring. */
+    const val TOP_SPACER_DP = 149f
+
+    /** Spacer between ring bottom and the FAB row. */
+    const val FAB_GAP_DP = 146f
+
+    /** Seconds font size. */
+    const val SECONDS_FONT_SP = 47f
+
+    /** Centiseconds span size when running. */
+    const val CENTIS_FONT_SP = 28f
+
+    /** Play/pause FAB icon size. */
+    const val FAB_ICON_DP = 28f
+}

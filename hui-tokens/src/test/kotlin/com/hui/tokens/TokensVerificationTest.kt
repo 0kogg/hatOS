@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.hui.tokens.clock.ClockAlarmTokens
+import com.hui.tokens.clock.ClockStopwatchTokens
 import com.hui.tokens.clock.ClockTimerTokens
 import com.hui.tokens.color.HuiDynamicColorEngine
 import com.hui.tokens.color.HuiThemeStyle
@@ -70,6 +71,10 @@ class TokensVerificationTest {
         assertEquals(101f, ClockTimerTokens.KEY_SIZE_DP)
         assertEquals(4f, ClockTimerTokens.KEY_GAP_DP)
         assertEquals(34f, ClockTimerTokens.KEY_FONT_SP)
+        // Stopwatch measured at 420dpi: 10dp ring stroke, 47sp seconds.
+        assertEquals(10f, ClockStopwatchTokens.RING_STROKE_DP)
+        assertEquals(47f, ClockStopwatchTokens.SECONDS_FONT_SP)
+        assertEquals(318f, ClockStopwatchTokens.RING_SIZE_DP)
     }
 
     @Test
