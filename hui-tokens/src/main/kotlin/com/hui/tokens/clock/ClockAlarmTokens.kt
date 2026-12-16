@@ -1,0 +1,80 @@
+/*
+ * Copyright (C) 2024-2026 The Android Open Source Project
+ * Modified for HUI OS (`:hui-tokens`) standalone JVM/Compose Multiplatform target.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.hui.tokens.clock
+
+/**
+ * Google Clock (Pixel) alarm-list card metrics.
+ *
+ * Sources (factual values only):
+ * - `alarm_fragment_recycler_view_padding_horizontal` 16dp and
+ *   `gm3_sys_shape_corner_value_extra_large` 28dp from Google Clock 9.3
+ *   (1003616371, 480-640dpi) `resources.arsc` (APKMirror, research-only;
+ *   no resources copied into this repository).
+ * - Reference capture measurements at 420dpi (2.625 density): card corner
+ *   radius ~28dp, inter-card gap 8dp, time glyphs 35.4dp cap height (48sp
+ *   scaled against the 36sp DeskClock render), AM/PM glyphs ~40% of digit
+ *   cap height (20sp), days glyphs 11.4dp cap height (16sp), FAB diameter
+ *   250px = 95.2dp (96dp, also the stopwatch FAB size verified in batch 59).
+ */
+object ClockAlarmTokens {
+    /** Card corner radius (extra-large shape). */
+    const val CARD_CORNER_DP = 28f
+
+    /** Alarm list horizontal padding around the cards. */
+    const val LIST_HORIZONTAL_PADDING_DP = 16f
+
+    /** Vertical gap between stacked alarm cards. */
+    const val CARD_GAP_DP = 8f
+
+    /** Card content horizontal padding (measured text inset ~19-21dp). */
+    const val CONTENT_HORIZONTAL_PADDING_DP = 20f
+
+    /** Card content top padding (above the time row). */
+    const val CONTENT_TOP_PADDING_DP = 20f
+
+    /** Card content bottom padding (below the days/switch row). */
+    const val CONTENT_BOTTOM_PADDING_DP = 16f
+
+    /** Alarm time font size. */
+    const val TIME_FONT_SP = 48f
+
+    /** AM/PM suffix font size (baseline-aligned, smaller span). */
+    const val AMPM_FONT_SP = 20f
+
+    /** Days/label line font size. */
+    const val DAYS_FONT_SP = 16f
+
+    /** Expand chevron container size in the card corner. */
+    const val CHEVRON_CONTAINER_DP = 36f
+
+    /** Alarm-tab FAB diameter (circular). */
+    const val FAB_SIZE_DP = 96f
+
+    /**
+     * FAB bottom padding from the Clock content-box bottom. The previous 56dp
+     * FAB used 104dp and its center matched the reference (1982px at 420dpi);
+     * -20dp (radius delta to the 96dp FAB) preserves that center.
+     */
+    const val FAB_BOTTOM_PADDING_DP = 84f
+
+    /**
+     * Alarm list top padding: measured title-to-card gap 32.8dp at 420dpi
+     * (title bottom padding 8dp + this 18dp + ~7dp glyph leading).
+     */
+    const val LIST_TOP_PADDING_DP = 18f
+}

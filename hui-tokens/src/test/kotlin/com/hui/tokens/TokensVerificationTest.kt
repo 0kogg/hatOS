@@ -9,6 +9,7 @@ import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.hui.tokens.clock.ClockAlarmTokens
 import com.hui.tokens.color.HuiDynamicColorEngine
 import com.hui.tokens.color.HuiThemeStyle
 import com.hui.tokens.dimen.CommonTileDimens
@@ -52,6 +53,18 @@ class TokensVerificationTest {
 
         val wallpaper = IntArray(64) { idx -> if (idx % 3 == 0) 0xFF00796B.toInt() else 0xFF004D40.toInt() }
         assertEquals(0xFF00796B.toInt(), HuiDynamicColorEngine.extractSeedFromPixels(wallpaper))
+    }
+
+    @Test
+    fun clockAlarmTokensMatchGoogleClockResources() {
+        // Google Clock 9.3 resources.arsc: list padding 16dp, extra-large corner 28dp.
+        assertEquals(16f, ClockAlarmTokens.LIST_HORIZONTAL_PADDING_DP)
+        assertEquals(28f, ClockAlarmTokens.CARD_CORNER_DP)
+        // Reference-measured at 420dpi: 8dp card gap, 48sp time, 96dp FAB.
+        assertEquals(8f, ClockAlarmTokens.CARD_GAP_DP)
+        assertEquals(48f, ClockAlarmTokens.TIME_FONT_SP)
+        assertEquals(96f, ClockAlarmTokens.FAB_SIZE_DP)
+        assertTrue(ClockAlarmTokens.AMPM_FONT_SP < ClockAlarmTokens.TIME_FONT_SP)
     }
 
     @Test

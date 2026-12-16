@@ -26,6 +26,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.hui.tokens.clock.ClockAlarmTokens
 import com.hui.tokens.type.HuiSymbol
 import java.util.Locale
 import kotlin.math.abs
@@ -1409,19 +1413,33 @@ private fun ClockScreen(state: AppsState) {
                 }
             }
         }
-        // Centered FAB per DeskClock (fab_alarm_size 56dp, fab_height 96dp bottom clearance).
+        // Centered FAB. Alarm tab: 96dp circular FAB (ClockAlarmTokens.FAB_SIZE_DP,
+        // measured 95.2dp); bottom padding keeps the measured FAB center when the
+        // diameter grows from the previous 56dp FAB. Timer setup pad has no FAB in
+        // the reference (digit-entry state), so the Timer FAB only shows with timers.
         val fabAction: Pair<String, () -> Unit>? = when (state.clockTab) {
             "Alarm" -> "Create new alarm" to { state.openAlarmEditor(null) }
-            "Timer" -> "Add timer" to { state.addTimer(5 * 60_000L) }
+            "Timer" -> if (state.timers.isNotEmpty()) "Add timer" to { state.addTimer(5 * 60_000L) } else null
             "Clock" -> "Add city" to { state.setCityPicker(true) }
             else -> null
         }
         if (fabAction != null) {
-            FloatingActionButton(
-                onClick = fabAction.second,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp)
-                    .semantics { contentDescription = fabAction.first },
-            ) { HuiSymbol("add") }
+            if (state.clockTab == "Alarm") {
+                FloatingActionButton(
+                    onClick = fabAction.second,
+                    shape = CircleShape,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .padding(bottom = ClockAlarmTokens.FAB_BOTTOM_PADDING_DP.dp)
+                        .size(ClockAlarmTokens.FAB_SIZE_DP.dp)
+                        .semantics { contentDescription = fabAction.first },
+                ) { HuiSymbol("add") }
+            } else {
+                FloatingActionButton(
+                    onClick = fabAction.second,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp)
+                        .semantics { contentDescription = fabAction.first },
+                ) { HuiSymbol("add") }
+            }
         }
     }
     editingTimer?.let { entry ->
@@ -1437,36 +1455,106 @@ private fun AlarmTab(state: AppsState) {
         }
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+    // Google Clock alarm cards (Pixel): 28dp-corner surfaceContainer cards with
+    // 16dp list padding (ClockAlarmTokens); time top-left with small AM/PM span,
+    // expand chevron top-right, label/days bottom-left, switch bottom-right.
+    // Disabled alarms render time and label in onSurfaceVariant.
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = ClockAlarmTokens.LIST_HORIZONTAL_PADDING_DP.dp,
+            end = ClockAlarmTokens.LIST_HORIZONTAL_PADDING_DP.dp,
+            top = ClockAlarmTokens.LIST_TOP_PADDING_DP.dp,
+            bottom = ClockAlarmTokens.CARD_GAP_DP.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(ClockAlarmTokens.CARD_GAP_DP.dp),
+    ) {
         items(state.alarms.toList(), key = { "alarm_${it.id}" }) { alarm ->
-            Row(
-                Modifier.fillMaxWidth().clickable { state.openAlarmEditor(alarm.id) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            val contentColor = if (alarm.enabled) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            Card(
+                onClick = { state.openAlarmEditor(alarm.id) },
+                shape = RoundedCornerShape(ClockAlarmTokens.CARD_CORNER_DP.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("%02d:%02d".format(alarm.hour, alarm.minute), style = MaterialTheme.typography.displaySmall)
-                    Text(alarm.label, style = MaterialTheme.typography.bodyMedium)
-                    Text(alarmDaysLabel(alarm.days), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    Modifier.padding(
+                        start = ClockAlarmTokens.CONTENT_HORIZONTAL_PADDING_DP.dp,
+                        end = ClockAlarmTokens.CONTENT_HORIZONTAL_PADDING_DP.dp,
+                        top = ClockAlarmTokens.CONTENT_TOP_PADDING_DP.dp,
+                        bottom = ClockAlarmTokens.CONTENT_BOTTOM_PADDING_DP.dp,
+                    ),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            alarmTimeLabel(alarm.hour, alarm.minute),
+                            Modifier.weight(1f),
+                            fontSize = ClockAlarmTokens.TIME_FONT_SP.sp,
+                            lineHeight = ClockAlarmTokens.TIME_FONT_SP.sp,
+                            color = contentColor,
+                        )
+                        Box(
+                            Modifier.size(ClockAlarmTokens.CHEVRON_CONTAINER_DP.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .clickable { state.openAlarmEditor(alarm.id) }
+                                .semantics { contentDescription = "Edit alarm" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            HuiSymbol("keyboard_arrow_down", size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            if (alarm.label.isNotBlank()) {
+                                Text(
+                                    alarm.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = contentColor,
+                                )
+                            }
+                            Text(
+                                alarmDaysLabel(alarm.days),
+                                fontSize = ClockAlarmTokens.DAYS_FONT_SP.sp,
+                                lineHeight = ClockAlarmTokens.DAYS_FONT_SP.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(alarm.enabled, { checked ->
+                            val index = state.alarms.indexOfFirst { it.id == alarm.id }
+                            if (index >= 0) state.alarms[index] = alarm.copy(enabled = checked)
+                        }, modifier = Modifier.semantics { contentDescription = "${alarm.label} alarm" })
+                    }
                 }
-                Switch(alarm.enabled, { checked ->
-                    val index = state.alarms.indexOfFirst { it.id == alarm.id }
-                    if (index >= 0) state.alarms[index] = alarm.copy(enabled = checked)
-                }, modifier = Modifier.semantics { contentDescription = "${alarm.label} alarm" })
-                IconButton(onClick = { state.deleteAlarm(alarm.id) },
-                    modifier = Modifier.semantics { contentDescription = "Delete alarm" }) { HuiSymbol("delete", size = 20.dp) }
             }
+        }
+        item { Spacer(Modifier.height(96.dp)) }
+    }
+}
+
+/** 12-hour alarm time with a smaller AM/PM span (Google Clock en-US format). */
+private fun alarmTimeLabel(hour: Int, minute: Int): androidx.compose.ui.text.AnnotatedString {
+    val hour12 = (hour + 11) % 12 + 1
+    val ampm = if (hour < 12) "AM" else "PM"
+    return buildAnnotatedString {
+        withStyle(SpanStyle(fontSize = ClockAlarmTokens.TIME_FONT_SP.sp)) {
+            append("%d:%02d".format(hour12, minute))
+        }
+        append(" ")
+        withStyle(SpanStyle(fontSize = ClockAlarmTokens.AMPM_FONT_SP.sp)) {
+            append(ampm)
         }
     }
 }
 
-private fun alarmDaysLabel(days: Set<Int>): String = when {
-    days.isEmpty() -> "One-time"
-    days == setOf(1, 2, 3, 4, 5) -> "Mon–Fri"
-    days == setOf(6, 7) -> "Weekends"
-    days.size == 7 -> "Every day"
-    else -> days.sorted().joinToString(" ") { listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[it - 1] }
+/** Google Clock repeat summary: full day list, week starting Sunday ("Sun, Sat"). */
+private fun alarmDaysLabel(days: Set<Int>): String {
+    if (days.isEmpty()) return "One-time"
+    val week = listOf(7 to "Sun", 1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat")
+    return week.filter { it.first in days }.joinToString(", ") { it.second }
 }
 
 @Composable
