@@ -1153,7 +1153,10 @@ fun SettingsScreen(state: SettingsState, system: SystemUiState, onBack: () -> Un
         else if (state.network.connectedSsid == null && state.network.wifiAutoConnect) state.network.connectFirstSaved()
     }
 
-    Surface(Modifier.fillMaxSize()) {
+    // Page ground is surfaceContainer with surfaceBright group cards on top
+    // (reference Settings pages: lavender-grey ground, near-white cards; with
+    // the default surface ground the cards are invisible in light theme).
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
             Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.navigationBars)
