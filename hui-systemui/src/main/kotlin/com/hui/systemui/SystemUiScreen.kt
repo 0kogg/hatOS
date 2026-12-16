@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
+import com.hui.tokens.color.WallpaperTokens
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -753,7 +754,10 @@ private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bounce
     LaunchedEffect(state.lockMenuVisible, state.lockMenuTimerGeneration, state.lockMenuHeld) {
         if (state.lockMenuVisible && !state.lockMenuHeld) { kotlinx.coroutines.delay(KeyguardLayoutTokens.SETTINGS_MENU_AUTO_HIDE_MS); state.hideLockMenu() }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF152E49), Color(0xFF7891AA), Color(0xFF263D56))))
+    // Shared dark wallpaper gradient (WallpaperTokens, batch 50): matches the
+    // reference lockscreen photo luminance profile; the pre-mega-commit
+    // hardcoded light-mid gradient was lost with KeyguardAndBouncer.kt.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(WallpaperTokens.darkGradient))
         .pointerInput(state) { detectTapGestures(onLongPress = { state.showLockMenu() }) }
         .pointerInput(state, menuBounds) {
             // LockscreenTouchHandling: a touch outside the popup hides it (observed without consuming).
