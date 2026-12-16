@@ -9,6 +9,7 @@ import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.hui.tokens.apps.ContactsTokens
 import com.hui.tokens.apps.MessagesTokens
 import com.hui.tokens.clock.ClockAlarmTokens
 import com.hui.tokens.clock.ClockStopwatchTokens
@@ -80,6 +81,10 @@ class TokensVerificationTest {
         assertEquals(40f, MessagesTokens.AVATAR_SIZE_DP)
         assertEquals(16f, MessagesTokens.BADGE_SIZE_DP)
         assertEquals(0xFFFA903E.toInt(), MessagesTokens.UNKNOWN_AVATAR_COLOR.toArgb())
+        // Contacts seeded reference: teal #4ECDE6 avatars, 32dp section headers.
+        assertEquals(0xFF4ECDE6.toInt(), ContactsTokens.AVATAR_COLOR.toArgb())
+        assertEquals(32f, ContactsTokens.SECTION_HEADER_HEIGHT_DP)
+        assertEquals(28f, ContactsTokens.AVATAR_INITIAL_FONT_SP)
     }
 
     @Test

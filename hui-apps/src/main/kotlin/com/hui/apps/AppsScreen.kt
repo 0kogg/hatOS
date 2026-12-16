@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import com.hui.tokens.apps.ContactsTokens
 import com.hui.tokens.apps.MessagesTokens
 import com.hui.tokens.clock.ClockAlarmTokens
 import com.hui.tokens.clock.ClockStopwatchTokens
@@ -2881,7 +2882,7 @@ private fun ContactsScreen(state: AppsState, onOpenApp: (String) -> Unit) {
                 onClick = { state.openContactEditor(null) },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(56.dp)
                     .semantics { contentDescription = "Create new contact" },
-            ) { HuiSymbol("person_add", size = 24.dp) }
+            ) { HuiSymbol("add", size = 24.dp) }
         }
         state.contactMessage?.let { message ->
             Surface(
@@ -3008,9 +3009,9 @@ private fun ContactListScreen(state: AppsState) {
                 } else {
                     Box(
                         Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                            .background(MaterialTheme.colorScheme.surface),
                         contentAlignment = Alignment.Center,
-                    ) { HuiSymbol("person", size = 22.dp, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+                    ) { HuiSymbol("person", size = 22.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             },
         )
@@ -3044,7 +3045,7 @@ private fun ContactListScreen(state: AppsState) {
             IconButton(
                 onClick = { state.contactSortDesc = !state.contactSortDesc },
                 modifier = Modifier.semantics { contentDescription = "Sort by" },
-            ) { HuiSymbol("swap_vert") }
+            ) { HuiSymbol("tune") }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
@@ -3080,13 +3081,18 @@ private fun ContactListScreen(state: AppsState) {
                 }
                 sections.forEach { (letter, contacts) ->
                     item(key = "header_$letter") {
-                        // contact_browser_list_header_height = 48dp.
-                        Box(Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp), contentAlignment = Alignment.CenterStart) {
+                        // Pixel section header: 32dp row, 12sp letter in onSurface
+                        // (ContactsTokens; AOSP 48dp header superseded on this surface).
+                        Box(
+                            Modifier.fillMaxWidth().height(ContactsTokens.SECTION_HEADER_HEIGHT_DP.dp)
+                                .padding(start = 16.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
                             Text(
                                 letter.toString(),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = ContactsTokens.SECTION_LETTER_FONT_SP.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -3130,7 +3136,18 @@ private fun ContactRow(contact: Contact, click: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AvatarInitials(contact.name, 40.dp)
+        // Reference avatars: teal fill, large white initial (ContactsTokens).
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(ContactsTokens.AVATAR_COLOR),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                contact.name.trim().take(1).uppercase(),
+                color = Color.White,
+                fontSize = ContactsTokens.AVATAR_INITIAL_FONT_SP.sp,
+                lineHeight = ContactsTokens.AVATAR_INITIAL_FONT_SP.sp,
+            )
+        }
         Spacer(Modifier.width(15.dp))
         // Reference list rows are name-only (no number subtitle, no favorite star).
         Text(contact.name, Modifier.weight(1f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
