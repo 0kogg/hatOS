@@ -232,37 +232,28 @@ internal fun SmartspaceHeader(
     onOpenCalendar: () -> Unit,
 ) {
     val textShadow = remember { Shadow(Color(0x77000000), Offset(0f, 1.5f), 4f) }
+    // Date only: this host has no weather/smartspace data source, and the
+    // reference home frame shows the date element without weather. The
+    // previously fabricated sun+28° row was invented preview content.
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onOpenCalendar)
             .padding(vertical = if (isLandscape) 2.dp else 4.dp)
-            .semantics { contentDescription = "At a Glance: $dateLabel, 28 degrees" },
+            .semantics { contentDescription = "At a Glance: $dateLabel" },
     ) {
         Text(
             text = dateLabel,
             color = AppIconTokens.workspaceTextLight,
             style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = if (isLandscape) 18.sp else 20.sp,
+                fontSize = SmartspaceTokens.TITLE_TEXT_SP.sp,
+                letterSpacing = (SmartspaceTokens.TITLE_TEXT_SP * SmartspaceTokens.LETTER_SPACING_FRACTION).sp,
                 fontWeight = FontWeight.Normal,
                 shadow = textShadow,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(if (isLandscape) 4.dp else 6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            HuiSymbol("sunny", size = if (isLandscape) 18.dp else 20.dp, filled = true, tint = Color(0xFFFFDCA0))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = "28°",
-                color = AppIconTokens.workspaceTextLight,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Medium,
-                    shadow = textShadow,
-                ),
-            )
-        }
     }
 }
 

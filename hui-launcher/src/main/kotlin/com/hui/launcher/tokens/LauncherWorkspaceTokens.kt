@@ -377,6 +377,23 @@ object AllAppsTokens {
 }
 
 /**
+ * Pixel At a Glance / enhanced Smartspace (home screen) tokens.
+ * Sources: Pixel Launcher 17 (APKMirror com.google.android.apps.nexuslauncher,
+ * research-only bundle deleted after recording — see PORTING.md):
+ * `enhanced_smartspace_text_size_title` 18sp, `enhanced_smartspace_text_size_small`
+ * 14sp, `enhanced_smartspace_height` 104dp, `smartspaceLetterSpacing` 0.01.
+ * Top offset is reference-measured at 420dpi (date glyph top y340px vs 203px
+ * at the previous 68dp offset; +52dp absorbed by the portrait top token).
+ */
+object SmartspaceTokens {
+    const val TITLE_TEXT_SP = 18f
+    const val SMALL_TEXT_SP = 14f
+    const val HEIGHT_DP = 104f
+    const val LETTER_SPACING_FRACTION = 0.01f
+    val topPortrait = 120.dp
+}
+
+/**
  * Recents / Overview, Split Screen, Task Menu, and Bubble Bar tokens.
  * Sources (android17-qpr2-release):
  * - packages/apps/Launcher3/quickstep/res/values/dimens.xml

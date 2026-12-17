@@ -355,7 +355,7 @@ private fun Workspace(
                 }
                 if (page == 0) {
                     val smartspaceStart = dp(profile.workspacePadding.left + profile.cellLayoutPadding.left + profile.insets.left)
-                    val smartspaceTop = if (profile.isVerticalDock) dp(profile.insets.top + profile.cellLayoutPadding.top) + 4.dp else 68.dp
+                    val smartspaceTop = if (profile.isVerticalDock) dp(profile.insets.top + profile.cellLayoutPadding.top) + 4.dp else SmartspaceTokens.topPortrait
                     SmartspaceHeader(
                         dateLabel = state.homeDate,
                         isLandscape = profile.isVerticalDock,

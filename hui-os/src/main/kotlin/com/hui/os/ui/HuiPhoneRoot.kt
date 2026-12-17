@@ -77,7 +77,7 @@ class PhoneState(val launcher: LauncherState = LauncherState(), initiallyLocked:
         system.timeText = time.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))
         system.dateText = time.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US))
         system.shortDateText = time.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
-        launcher.homeDate = time.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US))
+        launcher.homeDate = time.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
         launcher.timeLabel = system.timeText
         apps.clockTime = "${system.hourText}:${system.minuteText}"; apps.clockDate = system.dateText
         apps.clockNow = time

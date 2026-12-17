@@ -87,7 +87,7 @@ class LauncherState(initialSurface: LauncherSurface = LauncherSurface.HOME) {
     // work profile with apps is present. The preview models one by default; set false
     // for a personal-only device (also the reference-emulator state).
     var hasWorkProfile by mutableStateOf(true)
-    var homeDate by mutableStateOf("Monday, Dec 14")
+    var homeDate by mutableStateOf("Mon, Dec 14")
     var timeLabel by mutableStateOf("9:41")
     var autoRotateHome by mutableStateOf(false)
     var colorPaletteVariant by mutableStateOf(0)
