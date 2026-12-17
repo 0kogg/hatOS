@@ -37,7 +37,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
@@ -378,7 +381,7 @@ class NetworkState {
     var preferredNetworkType by mutableStateOf("5G/4G/3G/2G (Auto)")
     var simName by mutableStateOf("Preview Mobile")
     val apns = mutableStateListOf<ApnEntryState>().apply { addAll(defaultApns()) }
-    var privateDnsMode by mutableStateOf("Off")
+    var privateDnsMode by mutableStateOf("Automatic")
     var privateDnsHost by mutableStateOf("")
     val vpns = mutableStateListOf<VpnEntryState>()
     val bluetoothDevices = mutableStateListOf(
@@ -446,7 +449,7 @@ class NetworkState {
         resetMobile()
         dataSaver = false
         dataSaverAllowlist.clear()
-        privateDnsMode = "Off"
+        privateDnsMode = "Automatic"
         privateDnsHost = ""
         vpns.clear()
     }
@@ -2175,7 +2178,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.networkContent(state:
                 PrefRow(shape, "Mobile data", "${state.network.simName} · ${if (system.mobileData && !system.airplane) "On" else "Off"}",
                     "signal_cellular_alt", SettingsPalette.Bucket.Network, highlighted = state.highlightKey == "mobile") { state.open("mobile") }
             },
-            { shape: Shape -> SwitchRow(shape, "Airplane mode", system.airplane, highlighted = state.highlightKey == "airplane") { system.airplane = it } },
+            { shape: Shape ->
+                PrefRow(shape, "Airplane mode", null, "airplanemode_active", SettingsPalette.Bucket.Network,
+                    highlighted = state.highlightKey == "airplane",
+                    onClick = { system.airplane = !system.airplane },
+                    trailing = { Switch(system.airplane, { system.airplane = it }, modifier = Modifier.semantics { contentDescription = "Airplane mode" }) })
+            },
             { shape: Shape ->
                 PrefRow(shape, "Hotspot", if (system.hotspot) "On" else "Off", "wifi_tethering", SettingsPalette.Bucket.Network, highlighted = state.highlightKey == "hotspot") { state.open("hotspot") }
             },
@@ -3786,9 +3794,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.batteryContent(
     item(key = "batteryHeader") {
         // Reference header: large light percent, thick level bar, status below.
         Column(Modifier.fillMaxWidth().padding(horizontal = SettingsDimens.groupCardMarginHorizontal)) {
+            // Percent sign is a smaller baseline-aligned span in the reference
+            // header (glyph ~86px tall vs 121px digits at 420dpi).
             Text(
-                "${system.batteryPercent}%",
-                fontSize = 64.sp, lineHeight = 68.sp, fontWeight = FontWeight.Light,
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontSize = 64.sp, fontWeight = FontWeight.Light)) {
+                        append(system.batteryPercent.toString())
+                    }
+                    withStyle(SpanStyle(fontSize = 40.sp, fontWeight = FontWeight.Light)) {
+                        append("%")
+                    }
+                },
+                lineHeight = 68.sp,
             )
             Box(
                 Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(50))
@@ -3829,7 +3846,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.batteryContent(
             },
         ))
     }
-    item(key = "batteryFooter") { FooterText("Remaining battery life is approximate and can change based on usage") }
+    item(key = "batteryFooter") {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = SettingsDimens.groupCardMarginHorizontal, vertical = 8.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            HuiSymbol("info", size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "Remaining battery life is approximate and can change based on usage",
+                Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.batteryUsageContent(state: SettingsState, system: SystemUiState) {
