@@ -188,6 +188,7 @@ class TokensVerificationTest {
         assertEquals(86f * 0.98f, k.fontSizeDp(large = false), 1e-4f)
         assertEquals(120f, k.forSmallClock(k.lockscreenAxes.copy(width = 150f)).width)
         assertEquals(100f, k.forSmallClock(k.lockscreenAxes).width)
+        assertEquals(300f, k.SMALL_CLOCK_WEIGHT)
         // CHARGE/FIDGET PathInterpolator(0.26873, 0, 0.45042, 1): endpoints and independently solved y(x=0.5)
         assertEquals(0f, k.chargeEasing.transform(0f), 1e-4f)
         assertEquals(1f, k.chargeEasing.transform(1f), 1e-4f)

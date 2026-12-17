@@ -36,6 +36,13 @@ object KeyguardClockTokens {
     // FlexClockFaceController.SMALL_CLOCK_MAX_WIDTH: wdth is clamped to this for the small clock.
     const val SMALL_CLOCK_MAX_WIDTH = 120f
 
+    // Small-clock stroke weight measured on the API 36 reference keyguard
+    // captures (thin glyphs at the same 62dp cap height as the 86dp pinned
+    // size; the preset weight 500 renders roughly twice the stroke width).
+    // Applied at the LockScreen call site, not in forSmallClock (whose pinned
+    // behavior is width-only). Restores the batch-29 measurement.
+    const val SMALL_CLOCK_WEIGHT = 300f
+
     // clocks/common/res/values/dimens.xml
     const val LARGE_CLOCK_TEXT_SIZE_DP = 150f          // large_clock_text_size
     const val SMALL_CLOCK_TEXT_SIZE_DP = 86f           // small_clock_text_size

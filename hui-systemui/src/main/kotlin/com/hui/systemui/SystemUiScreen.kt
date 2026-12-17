@@ -741,7 +741,7 @@ private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bounce
     val targetAxes = remember(hasNotifications, state.clockStyle) {
         val base = if (state.clockStyle == 1) KeyguardClockTokens.basePresets[2] else KeyguardClockTokens.lockscreenAxes
         val axes = base.copy(round = KeyguardClockTokens.lockscreenAxes.round, slant = KeyguardClockTokens.lockscreenAxes.slant)
-        if (hasNotifications) KeyguardClockTokens.forSmallClock(axes) else axes
+        if (hasNotifications) KeyguardClockTokens.forSmallClock(axes).copy(weight = KeyguardClockTokens.SMALL_CLOCK_WEIGHT) else axes
     }
     // FlexClockViewGroup AOD -> lockscreen font-axis transition: 800ms, Interpolators.EMPHASIZED.
     val animScale = LocalAnimScale.current
@@ -836,25 +836,41 @@ private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bounce
         }
 
         // LockIcon: bounds from LockIconElementProvider (non-UDFPS fallback).
+        // Bare glyph, no circle fill: open lock in SWIPE mode, closed lock for
+        // credential modes (reference frames; the fingerprint glyph is only for
+        // biometric/AOD states, see AlwaysOnDisplay). Ink measures ~21x23dp at
+        // 420dpi, i.e. a 28dp symbol.
         IconButton(onClick = { state.requestUnlock() }, modifier = Modifier
             .offset { IntOffset(lockIcon.left, lockIcon.top) }.graphicsLayer { alpha = 1f - toBouncer() }
-            .size(with(d) { lockIcon.width.toDp() }, with(d) { lockIcon.height.toDp() })
-            .background(Color.White.copy(alpha = .12f), CircleShape)) {
-            HuiSymbol("fingerprint", size = 40.dp, tint = Color.White)
+            .size(with(d) { lockIcon.width.toDp() }, with(d) { lockIcon.height.toDp() })) {
+            HuiSymbol(
+                if (state.securityMode == SecurityMode.SWIPE) "lock_open" else "lock",
+                size = 28.dp, tint = Color.White,
+            )
         }
 
         // Region.Lower: Row(start/end = keyguard_affordance_horizontal_offset, bottom = keyguard_affordance_vertical_offset) { Shortcut.Start, IndicationArea(weight 1), Shortcut.End }
         Row(Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = 1f - toBouncer() }.fillMaxWidth().padding(
             start = KeyguardLayoutTokens.AFFORDANCE_HORIZONTAL_OFFSET_DP.dp, end = KeyguardLayoutTokens.AFFORDANCE_HORIZONTAL_OFFSET_DP.dp,
             bottom = KeyguardLayoutTokens.AFFORDANCE_VERTICAL_OFFSET_DP.dp), verticalAlignment = Alignment.CenterVertically) {
-            LockAffordance(onClick = { state.flashlight = !state.flashlight }) { HuiSymbol("flashlight_on", tint = Color.White) }
+            // Shortcut affordances show only in SWIPE mode (credential keyguard
+            // hides them, per the reference PIN frame); indication always shows.
+            if (state.securityMode == SecurityMode.SWIPE) {
+                LockAffordance(onClick = { state.flashlight = !state.flashlight }) { HuiSymbol("flashlight_on", tint = Color.White) }
+            } else {
+                Spacer(Modifier.size(KeyguardLayoutTokens.AFFORDANCE_SIZE_DP.dp))
+            }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Indication area: only the charging line (keyguard_plugged_in); the "Swipe up to open" hint is transient in the source and not shown while idle.
                 KeyguardIndicationTokens.chargingText(state.charging, state.batteryPercent)?.let {
                     Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            LockAffordance(onClick = { state.requestUnlock() }) { HuiSymbol("photo_camera", tint = Color.White) }
+            if (state.securityMode == SecurityMode.SWIPE) {
+                LockAffordance(onClick = { state.requestUnlock() }) { HuiSymbol("photo_camera", tint = Color.White) }
+            } else {
+                Spacer(Modifier.size(KeyguardLayoutTokens.AFFORDANCE_SIZE_DP.dp))
+            }
         }
         // SettingsMenu element: bottom-centred in the lockscreen root (LockscreenContent layout).
         if (state.lockMenuVisible) {
@@ -882,18 +898,17 @@ private fun LockScreen(state: SystemUiState, onOpenApp: (String) -> Unit, bounce
 }
 
 /**
- * Date + weather row (Smartspace.DWA.*). Structure from Google SystemUI 17 `date_plus_extras.xml` / `weather.xml`: a center-vertical row of at
- * least `date_weather_view_height` (48dp) with the ICU `EEEMMMd` date and the weather text, 16sp (`DateWeatherText`), each followed by an 8dp margin.
- * The weather text is preview content.
+ * Date row (Smartspace.DWA.*). Structure from Google SystemUI 17 `date_plus_extras.xml` / `weather.xml`: a center-vertical row of at
+ * least `date_weather_view_height` (48dp) with the ICU `EEEMMMd` date, 16sp (`DateWeatherText`), followed by an 8dp margin.
+ * The weather element is omitted: this host has no weather data source, and
+ * both reference keyguard frames show the date row without weather (the
+ * previously fabricated "☀ 28°" text was invented preview content).
  */
 @Composable
 private fun LockDateWeather(state: SystemUiState) {
     val size = KeyguardClockTokens.SMARTSPACE_DATE_WEATHER_TEXT_SIZE_SP.sp
-    val gap = KeyguardClockTokens.SMARTSPACE_ELEMENT_END_MARGIN_DP.dp
     Row(Modifier.fillMaxWidth().heightIn(min = KeyguardClockTokens.DATE_WEATHER_VIEW_HEIGHT_DP.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(state.shortDateText, color = Color.White, style = MaterialTheme.typography.titleMedium, fontSize = size)
-        Spacer(Modifier.width(gap))
-        Text("☀ 28°", color = Color.White, style = MaterialTheme.typography.titleMedium, fontSize = size)
     }
 }
 
