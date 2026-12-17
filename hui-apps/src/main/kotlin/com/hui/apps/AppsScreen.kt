@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import com.hui.tokens.apps.CameraTokens
 import com.hui.tokens.apps.ContactsTokens
 import com.hui.tokens.apps.DialerTokens
 import com.hui.tokens.apps.FilesTokens
@@ -45,9 +46,9 @@ import kotlinx.coroutines.launch
 fun AppsScreen(id: String, state: AppsState, onBack: () -> Unit, onOpenApp: (String) -> Unit, embedded: Boolean = false) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.padding(top = if (embedded) 0.dp else 40.dp, bottom = if (embedded) 0.dp else 36.dp)) {
-            // Top-level Dialer/Messages/Contacts/Files have no generic app header in the reference
-            // (Dialer keypad, Messages list, Contacts list and Files are full-screen with their own bars).
-            if (id != "phone" && id != "messages" && id != "contacts" && id != "photos" && id != "clock" && id != "files") Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Top-level Dialer/Messages/Contacts/Files/Camera have no generic app header in the reference
+            // (Dialer keypad, Messages list, Contacts list, Files and Camera are full-screen with their own bars).
+            if (id != "phone" && id != "messages" && id != "contacts" && id != "photos" && id != "clock" && id != "files" && id != "camera") Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (!state.back(id)) onBack() }) { HuiSymbol("arrow_back") }
                 Text(id.replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 if (id == "calculator") IconButton(onClick = { state.calculator.showHistory = !state.calculator.showHistory }) { HuiSymbol("history") }
@@ -2164,8 +2165,15 @@ private fun CameraScreen(state: AppsState, onOpenApp: (String) -> Unit) {
         CameraSettingsScreen(state)
         return
     }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+    // Google Camera layout: full-bleed viewfinder with overlaid top controls
+    // and a bottom bar over a gradient scrim (Pixel Camera 9.8 resources).
+    Box(Modifier.fillMaxSize()) {
+        PreviewScene(state.photos.size % 3, Modifier.matchParentSize(), state.cameraZoom, state.cameraFront, state.cameraGrid)
+        Row(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(
                 onClick = { state.cycleFlashMode() },
                 modifier = Modifier.semantics { contentDescription = "Flash" },
@@ -2176,21 +2184,21 @@ private fun CameraScreen(state: AppsState, onOpenApp: (String) -> Unit) {
                         "Auto" -> "flash_auto"
                         else -> "flash_off"
                     },
+                    tint = Color.White,
                 )
             }
-            IconButton(
-                onClick = { state.cameraHdr = !state.cameraHdr },
-                enabled = !state.cameraIsVideoMode(),
-                modifier = Modifier.semantics { contentDescription = "HDR" },
-            ) { HuiSymbol(if (state.cameraHdr) "hdr_on" else "hdr_off") }
-            IconButton(
-                onClick = { state.showCameraSettings = true },
-                modifier = Modifier.semantics { contentDescription = "Camera options" },
-            ) { HuiSymbol("tune") }
+            Row {
+                IconButton(
+                    onClick = { state.cameraHdr = !state.cameraHdr },
+                    enabled = !state.cameraIsVideoMode(),
+                    modifier = Modifier.semantics { contentDescription = "HDR" },
+                ) { HuiSymbol(if (state.cameraHdr) "hdr_on" else "hdr_off", tint = Color.White) }
+                IconButton(
+                    onClick = { state.showCameraSettings = true },
+                    modifier = Modifier.semantics { contentDescription = "Camera options" },
+                ) { HuiSymbol("tune", tint = Color.White) }
+            }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(state.cameraAspectRatio).clip(RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
-                PreviewScene(state.photos.size % 3, Modifier.matchParentSize(), state.cameraZoom, state.cameraFront, state.cameraGrid)
                 if (state.cameraCountdown > 0) {
                     Text(
                         "${state.cameraCountdown}",
@@ -2214,7 +2222,7 @@ private fun CameraScreen(state: AppsState, onOpenApp: (String) -> Unit) {
                 if (state.cameraHdr && !state.cameraIsVideoMode()) {
                     Text(
                         "HDR",
-                        Modifier.align(Alignment.TopStart).padding(12.dp)
+                        Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 56.dp)
                             .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         color = Color.White,
@@ -2224,15 +2232,23 @@ private fun CameraScreen(state: AppsState, onOpenApp: (String) -> Unit) {
                 if (state.cameraMode == "Night Sight") {
                     Text(
                         "Night Sight",
-                        Modifier.align(Alignment.TopEnd).padding(12.dp)
+                        Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 56.dp)
                             .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         color = Color.White,
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
-            }
-        }
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            Box(
+                Modifier.fillMaxWidth().height(CameraTokens.BOTTOM_BAR_HEIGHT_DP.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))),
+            ) {
+                Column(
+                    Modifier.fillMaxSize().padding(bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(.5f, 1f, 2f, 5f).forEach { zoom ->
                 FilterChip(
@@ -2242,45 +2258,6 @@ private fun CameraScreen(state: AppsState, onOpenApp: (String) -> Unit) {
                     modifier = Modifier.semantics { contentDescription = "${zoom}×" },
                 )
             }
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp),
-        ) {
-            val latest = state.photos.firstOrNull { !it.trashed }
-            Box(
-                Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
-                    .clickable { onOpenApp("photos") }
-                    .semantics { contentDescription = "Gallery" },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (latest != null) {
-                    PreviewScene(latest.palette, Modifier.fillMaxSize(), latest.zoom, latest.mirrored)
-                } else {
-                    HuiSymbol("photo_library", size = 32.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Button(
-                onClick = { state.pressShutter() },
-                modifier = Modifier.size(80.dp).semantics {
-                    contentDescription = if (state.cameraCountdown > 0) "Cancel countdown" else "Shutter"
-                },
-                contentPadding = PaddingValues(0.dp),
-                shape = CircleShape,
-            ) {
-                val symbol = when {
-                    state.cameraCountdown > 0 -> "close"
-                    state.recording -> "stop"
-                    state.cameraIsVideoMode() -> "videocam"
-                    else -> "photo_camera"
-                }
-                HuiSymbol(symbol, size = 36.dp)
-            }
-            IconButton(
-                onClick = { state.cameraFront = !state.cameraFront },
-                modifier = Modifier.semantics { contentDescription = "Switch camera" },
-            ) { HuiSymbol("cameraswitch", size = 32.dp) }
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -2296,7 +2273,62 @@ private fun CameraScreen(state: AppsState, onOpenApp: (String) -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            val latest = state.photos.firstOrNull { !it.trashed }
+            Box(
+                Modifier.size(CameraTokens.CAPTURE_PREVIEW_DP.dp).clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpenApp("photos") }
+                    .semantics { contentDescription = "Gallery" },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (latest != null) {
+                    PreviewScene(latest.palette, Modifier.fillMaxSize(), latest.zoom, latest.mirrored)
+                } else {
+                    HuiSymbol("photo_library", size = 32.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            // Ring shutter (Google Camera): white ring, filled inner disc;
+            // video modes fill red, recording shows a red square.
+            Box(
+                Modifier.size(CameraTokens.SHUTTER_SIZE_DP.dp).clip(CircleShape)
+                    .border(CameraTokens.SHUTTER_RING_STROKE_DP.dp, Color.White, CircleShape)
+                    .clickable { state.pressShutter() }
+                    .semantics {
+                        contentDescription = if (state.cameraCountdown > 0) "Cancel countdown" else "Shutter"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    state.cameraCountdown > 0 -> Box(
+                        Modifier.size(CameraTokens.SHUTTER_INNER_DP.dp).clip(CircleShape).background(Color.White),
+                        contentAlignment = Alignment.Center,
+                    ) { HuiSymbol("close", size = 28.dp, tint = Color.Black) }
+                    state.recording -> Box(
+                        Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFE5484D)),
+                    )
+                    state.cameraIsVideoMode() -> Box(
+                        Modifier.size(CameraTokens.SHUTTER_INNER_DP.dp).clip(CircleShape).background(Color(0xFFE5484D)),
+                    )
+                    else -> Box(
+                        Modifier.size(CameraTokens.SHUTTER_INNER_DP.dp).clip(CircleShape).background(Color.White),
+                    )
+                }
+            }
+            Box(
+                Modifier.size(CameraTokens.SIDE_BUTTON_DP.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.4f))
+                    .clickable { state.cameraFront = !state.cameraFront }
+                    .semantics { contentDescription = "Switch camera" },
+                contentAlignment = Alignment.Center,
+            ) { HuiSymbol("cameraswitch", size = 24.dp, tint = Color.White) }
+        }
+                }
+            }
+        }
     }
 }
 
