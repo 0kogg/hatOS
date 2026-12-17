@@ -210,9 +210,11 @@ fun verifyPhoneScreens(outDir: File) {
     capture("C05_pattern_bouncer", phone(true).apply { system.securityMode = SecurityMode.PATTERN; system.requestUnlock() })
     capture("C06_lock_pin_notifications", phone(true).apply { system.securityMode = SecurityMode.PIN })
     capture("D01_quick_settings", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS) })
-    capture("D01_quick_settings_dark", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.QUICK_SETTINGS) })
+    // Dark shade captures sit over the dark wallpaper variant (style 2), like
+    // the reference captures over the dark stock photo (batch 77 state alignment).
+    capture("D01_quick_settings_dark", phone().apply { system.darkTheme = true; launcher.wallpaper = 2; system.openShade(ShadePanel.QUICK_SETTINGS) })
     capture("D02_notifications", phone().apply { system.openShade(ShadePanel.NOTIFICATIONS) })
-    capture("D02_notifications_dark", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS) })
+    capture("D02_notifications_dark", phone().apply { system.darkTheme = true; launcher.wallpaper = 2; system.openShade(ShadePanel.NOTIFICATIONS) })
     // Motion evidence: shade mid-open frame (progress driven by the same state the drag gesture mutates).
     capture("D06_shade_mid_open", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS); system.dragShade(-0.5f) })
     capture("D07_shade_quarter_open", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS); system.dragShade(-0.75f) })
