@@ -2461,7 +2461,9 @@ private fun CameraStringChoiceDialog(title: String, options: List<String>, selec
 
 @Composable
 private fun PreviewScene(palette: Int, modifier: Modifier = Modifier, zoom: Float = 1f, mirrored: Boolean = false, grid: Boolean = false) {
-    Canvas(modifier) {
+    // Clip to the scene bounds: the hill ovals intentionally extend past the
+    // edges, and unclipped drawing bled across grid-tile neighbors.
+    Canvas(modifier.clip(RoundedCornerShape(0.dp))) {
         val colors = when (palette % 3) {
             0 -> listOf(Color(0xFF9FBCCB), Color(0xFFF3DAC5), Color(0xFF74908B))
             1 -> listOf(Color(0xFF8DAA8C), Color(0xFFE1DDAC), Color(0xFF587E69))
