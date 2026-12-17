@@ -339,12 +339,22 @@ private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings:
                         onVerticalDrag = { change, delta -> change.consume(); tracker.addPosition(change.uptimeMillis, change.position); state.dragShade(delta / height) },
                         onDragEnd = { end() }, onDragCancel = { end() })
                 }.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Shade header (reference, both panels): big clock + date at top-left.
-                    Column(Modifier.weight(1f)) {
-                        // QS header clock glyphs measure 68px cap height at 420dpi
-                        // (36sp displaySmall; headlineLarge 32sp rendered 60px).
-                        Text(state.timeText, style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
-                        Text(state.shortDateText, style = MaterialTheme.typography.titleMedium)
+                    // Shade headers differ per panel (reference captures): expanded
+                    // QS stacks big clock over date; the compact notifications
+                    // panel puts time and date on one baseline-aligned line.
+                    // QS header clock glyphs measure 68px cap height at 420dpi
+                    // (36sp displaySmall; headlineLarge 32sp rendered 60px).
+                    if (state.shadePanel == ShadePanel.NOTIFICATIONS) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
+                            Text(state.timeText, style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
+                            Spacer(Modifier.width(10.dp))
+                            Text(state.shortDateText, Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
+                        }
+                    } else {
+                        Column(Modifier.weight(1f)) {
+                            Text(state.timeText, style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
+                            Text(state.shortDateText, style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                     // Expanded-QS header carrier at top-right (fresh reference, batch 48).
                     if (state.shadePanel == ShadePanel.QUICK_SETTINGS) {
@@ -419,7 +429,7 @@ private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings:
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             state.tiles.take(4).chunked(2).forEach { rowTiles ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    rowTiles.forEach { id -> QuickSettingTile(state, id, Modifier.weight(1f), showSubtitle = false) }
+                                    rowTiles.forEach { id -> QuickSettingTile(state, id, Modifier.weight(1f), showSubtitle = false, compactShade = true) }
                                 }
                             }
                         }
@@ -543,7 +553,7 @@ private fun TileGrid(state: SystemUiState) {
 }
 
 @Composable
-private fun QuickSettingTile(state: SystemUiState, id: String, modifier: Modifier, showSubtitle: Boolean = true) {
+private fun QuickSettingTile(state: SystemUiState, id: String, modifier: Modifier, showSubtitle: Boolean = true, compactShade: Boolean = false) {
     val tile = QuickTiles.get(id)
     val active = state.tileActive(id)
     val compact = id in state.compactTiles
@@ -576,7 +586,7 @@ private fun QuickSettingTile(state: SystemUiState, id: String, modifier: Modifie
 
     Surface(
         modifier = modifier
-            .height(ShadeDimens.CommonTileHeight)
+            .height(if (compactShade) ShadeDimens.CommonTileCompactHeight else ShadeDimens.CommonTileHeight)
             .combinedClickable(onClick = { state.toggleTile(id) }, onLongClick = { state.detailTile = id })
             .semantics { contentDescription = "${tile.title}, ${if (active) "On" else "Off"}" },
         shape = tileShape,
@@ -584,25 +594,31 @@ private fun QuickSettingTile(state: SystemUiState, id: String, modifier: Modifie
     ) {
         Row(
             Modifier.padding(
-                start = ShadeDimens.CommonTileStartPadding,
+                start = if (compactShade) ShadeDimens.CommonTileCompactStartPadding else ShadeDimens.CommonTileStartPadding,
                 end = if (compact) ShadeDimens.CommonTileDualTargetEndPadding else CommonTileDimens.TileEndPadding,
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CommonTileDimens.TileArrangementPadding),
         ) {
-            Box(
-                Modifier
-                    .size(ShadeDimens.CommonTileToggleTargetSize)
-                    .clip(iconShape)
-                    .background(iconBg)
-                    .clickable { state.toggleTile(id) },
-                contentAlignment = Alignment.Center,
-            ) {
-                HuiSymbol(
-                    tile.symbol,
-                    size = if (compact) ShadeDimens.CommonTileIconSize else ShadeDimens.CommonTileLargeIconSize,
-                    tint = iconTint,
-                )
+            if (compactShade) {
+                // Compact shade tiles: bare glyph at the tight measured offset
+                // (the Surface itself is the toggle target).
+                HuiSymbol(tile.symbol, size = ShadeDimens.CommonTileCompactIconSize, tint = iconTint)
+            } else {
+                Box(
+                    Modifier
+                        .size(ShadeDimens.CommonTileToggleTargetSize)
+                        .clip(iconShape)
+                        .background(iconBg)
+                        .clickable { state.toggleTile(id) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    HuiSymbol(
+                        tile.symbol,
+                        size = if (compact) ShadeDimens.CommonTileIconSize else ShadeDimens.CommonTileLargeIconSize,
+                        tint = iconTint,
+                    )
+                }
             }
             if (!compact) Column(Modifier.weight(1f).clickable { state.detailTile = id }) {
                 Text(tile.title, color = labelColor, style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)

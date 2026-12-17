@@ -80,6 +80,14 @@ object ShadeDimens {
     val CommonTileHeight: Dp = 72.dp
     val CommonTileToggleTargetSize: Dp = 56.dp
 
+    // Compact-shade tile row (first four tiles in the notifications panel):
+    // measured on the API 36 reference at 420dpi — 158px (60dp) tile height,
+    // ~20dp icon glyphs, label starting ~46dp from the tile edge. The pinned
+    // compact dimens were not ported; these are reference measurements.
+    val CommonTileCompactHeight: Dp = 60.dp
+    val CommonTileCompactIconSize: Dp = 20.dp
+    val CommonTileCompactStartPadding: Dp = 16.dp
+
     // Brightness slider tokens (shade_dimens.xml lines 49-56 & PlatformSlider)
     val BrightnessIconSize: Dp = 28.dp
     val BrightnessThumbHeight: Dp = 52.dp
