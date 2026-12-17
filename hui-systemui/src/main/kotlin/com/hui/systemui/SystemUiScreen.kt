@@ -341,7 +341,9 @@ private fun Shade(state: SystemUiState, onOpenApp: (String) -> Unit, onSettings:
                 }.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Shade header (reference, both panels): big clock + date at top-left.
                     Column(Modifier.weight(1f)) {
-                        Text(state.timeText, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
+                        // QS header clock glyphs measure 68px cap height at 420dpi
+                        // (36sp displaySmall; headlineLarge 32sp rendered 60px).
+                        Text(state.timeText, style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
                         Text(state.shortDateText, style = MaterialTheme.typography.titleMedium)
                     }
                     // Expanded-QS header carrier at top-right (fresh reference, batch 48).
@@ -488,7 +490,7 @@ fun BrightnessControl(state: SystemUiState) {
     val color = MaterialTheme.colorScheme.primaryContainer
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
     val content = MaterialTheme.colorScheme.onPrimaryContainer
-    Box(Modifier.fillMaxWidth().height(64.dp).semantics {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp).semantics {
         contentDescription = "Brightness"
         progressBarRangeInfo = ProgressBarRangeInfo(state.brightness, 0f..1f)
         setProgress { state.brightness = it.coerceIn(0f, 1f); true }
@@ -507,8 +509,14 @@ fun BrightnessControl(state: SystemUiState) {
             drawCircle(content, radius = 2.dp.toPx(), center = Offset(size.width - 20.dp.toPx(), size.height / 2))
             if (dragging) drawRoundRect(content, Offset((progressWidth - 2.dp.toPx()).coerceAtMost(size.width - ShadeDimens.BrightnessThumbWidth.toPx()), 0f), Size(ShadeDimens.BrightnessThumbWidth.toPx(), size.height), cornerRadius = CornerRadius(2.dp.toPx()))
         }
-        // Reference brightness pill: light fill, sun/gear glyph at the right end.
-        Box(Modifier.align(Alignment.CenterEnd).width(64.dp), contentAlignment = Alignment.Center) {
+        // Reference brightness pill: light fill, sun/gear glyph at the thumb
+        // (end of the filled track), not fixed at the track end.
+        Box(
+            Modifier.align(Alignment.CenterStart)
+                .offset(x = (maxWidth * state.brightness - 32.dp).coerceAtLeast(0.dp))
+                .width(64.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             if (dragging) Text("${(state.brightness * 100).roundToInt()}%", color = content, style = MaterialTheme.typography.labelLargeEmphasized)
             else HuiSymbol("brightness_6", size = ShadeDimens.BrightnessIconSize, tint = content)
         }
