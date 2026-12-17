@@ -135,6 +135,7 @@ private val searchIndex: List<SearchEntry> = buildList {
     e("Bluetooth", "bluetooth pairing devices", "devices", "bluetooth", "bluetooth", SettingsPalette.Bucket.ConnectedDevice)
     e("Dark theme", "dark mode theme night", "display", "dark", "dark_mode", SettingsPalette.Bucket.Display)
     e("Adaptive brightness", "brightness automatic", "display", "adaptive", "brightness_6", SettingsPalette.Bucket.Display)
+    e("Brightness level", "brightness level slider screen brightness", "brightnessLevel", null, "brightness_6", SettingsPalette.Bucket.Display)
     e("Auto-rotate screen", "rotation rotate orientation", "display", "rotate", "screen_rotation", SettingsPalette.Bucket.Display)
     e("Display size and text", "font size display size text", "displaySizeText", null, "format_size", SettingsPalette.Bucket.Display)
     e("Font size", "font text size letters", "displaySizeText", "font", "text_fields", SettingsPalette.Bucket.Display)
@@ -731,6 +732,7 @@ private fun pageTitle(page: String, state: SettingsState): String = when (page) 
     "navigation" -> "Navigation mode"
     "notificationHistory" -> "Notification history"
     "displaySizeText" -> "Display size and text"
+    "brightnessLevel" -> "Brightness level"
     "runningServices" -> "Running services"
     "simStatus" -> "SIM status"
     "regulatory" -> "Regulatory information"
@@ -2021,6 +2023,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.settingsContent(
         }
         "sound" -> soundContent(state, system, onRadioPicker)
         "display" -> displayContent(state, system, onWallpaper, onRadioPicker, onTextEditor)
+        "brightnessLevel" -> brightnessLevelContent(system)
         "displaySizeText" -> {
             item(key = "textPreview") {
                 Column(Modifier.padding(horizontal = SettingsDimens.groupCardMarginHorizontal)) {
@@ -2733,6 +2736,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resetContent(state: S
     item(key = "resetFooter") { FooterText("Reset actions affect this preview's state only; no host data is touched.") }
 }
 
+/** BrightnessLevelFragment page: the level slider (shared with QS state). */
+private fun androidx.compose.foundation.lazy.LazyListScope.brightnessLevelContent(system: SystemUiState) {
+    item(key = "brightnessLevelCard") {
+        GroupCard(listOf(
+            { shape: Shape ->
+                Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceBright)
+                    .padding(start = SettingsDimens.listPreferredItemPadding, end = SettingsDimens.listPreferredItemPadding, top = 8.dp, bottom = 8.dp)) {
+                    Text("Brightness level", style = MaterialTheme.typography.bodyLarge)
+                    BrightnessControl(system)
+                }
+            },
+        ))
+    }
+}
+
 private fun androidx.compose.foundation.lazy.LazyListScope.displayContent(
     state: SettingsState, system: SystemUiState, onWallpaper: () -> Unit,
     onRadioPicker: (RadioPicker) -> Unit, onTextEditor: (TextEditor) -> Unit,
@@ -2741,11 +2759,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.displayContent(
     item(key = "displayCatBrightness") { CategoryHeader("Brightness") }
     item(key = "displayBrightness") {
         GroupCard(listOf(
+            // Pinned display_settings.xml: brightness level is a RestrictedPreference
+            // navigation row (summary = current percent); the slider lives on the
+            // BrightnessLevelFragment page, not inline.
             { shape: Shape ->
-                Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceBright)
-                    .padding(start = SettingsDimens.listPreferredItemPadding, end = SettingsDimens.listPreferredItemPadding, top = 8.dp, bottom = 8.dp)) {
-                    Text("Brightness level", style = MaterialTheme.typography.bodyLarge)
-                    BrightnessControl(system)
+                PrefRow(shape, "Brightness level", "${(system.brightness * 100).roundToInt()}%") {
+                    state.open("brightnessLevel")
                 }
             },
             { shape: Shape -> SwitchRow(shape, "Adaptive brightness", system.adaptiveBrightness, highlighted = state.highlightKey == "adaptive") { system.adaptiveBrightness = it } },
