@@ -2774,7 +2774,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.displayContent(
     item(key = "displayCatLock") { CategoryHeader("Lock display") }
     item(key = "displayLock") {
         GroupCard(listOf(
-            { shape: Shape -> PrefRow(shape, "Lock screen", null, "lock", SettingsPalette.Bucket.Display) { state.open("security") } },
+            { shape: Shape ->
+                PrefRow(
+                    shape, "Lock screen",
+                    if (system.showNotificationContent) "Show all notification content" else "Hide sensitive content",
+                    "lock", SettingsPalette.Bucket.Display,
+                ) { state.open("security") }
+            },
             { shape: Shape ->
                 PrefRow(shape, "Always-on display", "Increased battery usage", "brightness_6", SettingsPalette.Bucket.Display, onClick = { system.alwaysOn = !system.alwaysOn },
                     trailing = { Switch(system.alwaysOn, { system.alwaysOn = it }) })
@@ -2791,7 +2797,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.displayContent(
     item(key = "displayAppearance") {
         GroupCard(listOf(
             { shape: Shape ->
-                PrefRow(shape, "Dark theme", d.darkSchedule, "dark_mode", SettingsPalette.Bucket.Display, highlighted = state.highlightKey == "dark") { state.open("darkTheme") }
+                PrefRow(
+                    shape, "Dark theme",
+                    if (d.darkSchedule == "Never") "Will never turn off automatically" else d.darkSchedule,
+                    "dark_mode", SettingsPalette.Bucket.Display, highlighted = state.highlightKey == "dark",
+                ) { state.open("darkTheme") }
             },
             { shape: Shape -> PrefRow(shape, "Display size & text", "Font size ${system.fontScale}× · Display size ${system.displayScale}×", "format_size", SettingsPalette.Bucket.Display) { state.open("displaySizeText") } },
         ))
@@ -2805,7 +2815,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.displayContent(
                     onRadioPicker(RadioPicker("Colors", listOf("Adaptive", "Natural", "Boosted"), { d.colorMode }) { d.colorMode = it })
                 }
             },
-            { shape: Shape -> PrefRow(shape, "Color contrast", null, "contrast", SettingsPalette.Bucket.Display) { state.open("accessibility") } },
+            { shape: Shape ->
+                // Pinned destination is the accessibility ColorContrastFragment;
+                // the host surface for it is Color & motion (contrast row highlighted).
+                PrefRow(shape, "Color contrast", null, "contrast", SettingsPalette.Bucket.Display) {
+                    state.openSearch("colorMotion", "contrast")
+                }
+            },
         ))
     }
     item(key = "displayCatOther") { CategoryHeader("Other display controls") }
