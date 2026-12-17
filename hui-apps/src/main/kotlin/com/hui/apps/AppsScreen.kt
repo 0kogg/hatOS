@@ -30,6 +30,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.hui.tokens.apps.ContactsTokens
+import com.hui.tokens.apps.DialerTokens
 import com.hui.tokens.apps.FilesTokens
 import com.hui.tokens.apps.MessagesTokens
 import com.hui.tokens.clock.ClockAlarmTokens
@@ -305,8 +306,9 @@ private fun PhoneScreen(state: AppsState, onOpenApp: (String) -> Unit) {
                 else -> PhoneKeypadTab(state)
             }
         }
-        // Dialer tabs live in the bottom navigation bar (AOSP Dialer + reference capture).
-        NavigationBar {
+        // Dialer tabs live in the bottom navigation bar, which the reference
+        // hides while the Keypad surface is showing (Back returns to Recents).
+        if (state.phoneTab != "Keypad") NavigationBar {
             listOf(
                 Triple("Favorites", "star", "Favorites"),
                 Triple("Recents", "history", "Recents"),
@@ -517,20 +519,20 @@ private fun PhoneKeypadTab(state: AppsState) {
         "2" to "ABC", "3" to "DEF", "4" to "GHI", "5" to "JKL", "6" to "MNO",
         "7" to "PQRS", "8" to "TUV", "9" to "WXYZ",
     )
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(24.dp))
         Text(
             state.formatDialedNumber(),
-            Modifier.fillMaxWidth().semantics { contentDescription = "Dialed number" },
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { contentDescription = "Dialed number" },
             fontSize = 32.sp, textAlign = TextAlign.Center,
         )
         if (voicemailHint) {
-            Text("Voicemail is unavailable in this preview", Modifier.fillMaxWidth().padding(top = 4.dp),
+            Text("Voicemail is unavailable in this preview", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val suggestions = state.smartDialSuggestions()
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
             items(suggestions, key = { "suggest_${it.number}" }) { contact ->
                 Row(
                     Modifier.fillMaxWidth().clickable { state.placeCall(contact.number) }.padding(horizontal = 8.dp, vertical = 10.dp),
@@ -545,7 +547,10 @@ private fun PhoneKeypadTab(state: AppsState) {
                 }
             }
         }
-        Box(Modifier.fillMaxWidth()) {
+        // Keypad panel (reference): surfaceContainer ground with surfaceBright pills.
+        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = DialerTokens.BACKSPACE_ROW_TOP_PADDING_DP.dp)) {
             IconButton(
                 onClick = { state.dialedNumber = state.dialedNumber.dropLast(1); voicemailHint = false },
                 enabled = state.dialedNumber.isNotEmpty(),
@@ -558,8 +563,8 @@ private fun PhoneKeypadTab(state: AppsState) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { digit ->
                     Box(
-                        Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surface)
+                        Modifier.weight(1f).height(DialerTokens.KEY_HEIGHT_DP.dp).clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surfaceBright)
                             .combinedClickable(
                                 onClick = {
                                     voicemailHint = false
@@ -576,7 +581,7 @@ private fun PhoneKeypadTab(state: AppsState) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(digit, fontSize = 28.sp)
+                            Text(digit, fontSize = DialerTokens.KEY_FONT_SP.sp)
                             if (digit == "1") {
                                 HuiSymbol("voicemail", size = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else if (digit == "0") {
@@ -590,7 +595,7 @@ private fun PhoneKeypadTab(state: AppsState) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 20.dp),
+            Modifier.fillMaxWidth().padding(top = DialerTokens.CALL_TOP_PADDING_DP.dp, bottom = DialerTokens.CALL_BOTTOM_PADDING_DP.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -599,15 +604,18 @@ private fun PhoneKeypadTab(state: AppsState) {
             // with an empty field; placeCall() itself rejects empty numbers.
             Button(
                 onClick = { state.placeCall() },
-                modifier = Modifier.widthIn(min=168.dp).height(56.dp)
+                modifier = Modifier.width(DialerTokens.CALL_WIDTH_DP.dp).height(DialerTokens.CALL_HEIGHT_DP.dp)
                     .semantics { contentDescription = "Call" },
                 shape = RoundedCornerShape(50),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E8E3E), contentColor = Color.White),
             ) {
-                HuiSymbol("call", size = 24.dp)
-                Spacer(Modifier.width(10.dp))
-                Text("Call", fontSize = 18.sp)
+                HuiSymbol("call", size = 20.dp)
+                Spacer(Modifier.width(6.dp))
+                Text("Call", fontSize = 16.sp)
             }
+        }
+        }
         }
     }
 }

@@ -1277,6 +1277,9 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
         appId == "messages" && messageSearch.isNotEmpty() -> { messageSearch = ""; true }
         appId == "messages" && showingArchived -> { showingArchived = false; true }
         appId == "phone" && call != null -> { endCall(); true }
+        // Keypad is a full-screen surface without the tab bar (reference):
+        // Back returns to the Recents tab.
+        appId == "phone" && phoneTab == "Keypad" -> { phoneTab = "Recents"; true }
         appId == "camera" && showCameraSettings -> { showCameraSettings = false; true }
         appId == "photos" && selectedPhotoIds.isNotEmpty() -> { selectedPhotoIds.clear(); true }
         appId == "photos" && selectedPhoto != null -> { selectedPhoto = null; true }

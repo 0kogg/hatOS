@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.hui.tokens.apps.ContactsTokens
+import com.hui.tokens.apps.DialerTokens
 import com.hui.tokens.apps.FilesTokens
 import com.hui.tokens.apps.MessagesTokens
 import com.hui.tokens.clock.ClockAlarmTokens
@@ -90,6 +91,10 @@ class TokensVerificationTest {
         assertEquals(0xFFEA4335.toInt(), FilesTokens.chipIconColor("images")?.toArgb())
         assertEquals(0xFF34A853.toInt(), FilesTokens.chipIconColor("videos")?.toArgb())
         assertEquals(null, FilesTokens.chipIconColor("recent"))
+        // Dialer keypad measured at 420dpi: 37sp digits, 96dp Call pill.
+        assertEquals(37f, DialerTokens.KEY_FONT_SP)
+        assertEquals(96f, DialerTokens.CALL_WIDTH_DP)
+        assertEquals(64f, DialerTokens.KEY_HEIGHT_DP)
     }
 
     @Test
