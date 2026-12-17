@@ -402,11 +402,11 @@ internal fun AppCell(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (!state.themedIcons && app.id in AppIconTokens.artIds) {
-                        AppForegroundArt(app.id, Modifier.size(iconSize * 0.62f))
+                        AppForegroundArt(app.id, Modifier.size(iconSize * AppIconTokens.ART_FRACTION))
                     } else {
                         HuiSymbol(
                             name = app.symbol,
-                            size = iconSize * 0.54f,
+                            size = iconSize * AppIconTokens.GLYPH_FRACTION,
                             filled = true,
                             tint = if (state.themedIcons) {
                                 MaterialTheme.colorScheme.onPrimaryContainer

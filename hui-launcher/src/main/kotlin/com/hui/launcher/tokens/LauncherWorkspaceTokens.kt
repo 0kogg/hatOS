@@ -89,6 +89,13 @@ object AppIconTokens {
     const val AMBIENT_SHADOW_ALPHA = 25f / 255f
     const val ICON_VISIBLE_AREA_FACTOR = 0.92f
 
+    // Foreground glyph/art size as a fraction of iconSize (plate = 0.92x).
+    // Measured on the API 36 reference: Camera glyph ink is 99px inside a
+    // 158px plate (63%); at the previous 0.54 symbol size our ink rendered
+    // ~44-50% of plate width. Preview proportions, BUG-077 stands for artwork.
+    const val GLYPH_FRACTION = 0.64f
+    const val ART_FRACTION = 0.72f
+
     const val DOT_SIZE_PERCENTAGE = 0.228f
     const val DOT_OUTLINE_WIDTH_PERCENTAGE = 0.15f
     val dotColorLight = Color(0xFF6DD58C)
