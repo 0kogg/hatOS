@@ -2730,25 +2730,27 @@ private fun PhotoGridScreen(state: AppsState) {
                 )
             }
         } else {
+            // Reference grid: 4 columns of ~100dp tiles with 3dp gaps, folder
+            // section labels (measured on the seeded API 36 capture at 420dpi).
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 sections.forEach { (label, photosInSection) ->
                     item(key = "section_$label") {
                         Text(
                             label,
-                            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            style = MaterialTheme.typography.titleMedium,
+                            Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    items(photosInSection.chunked(3), key = { row -> "row_${row.first().id}" }) { row ->
-                        // Reference tiles are edge-to-edge (no gaps).
-                        Row(Modifier.fillMaxWidth()) {
+                    items(photosInSection.chunked(4), key = { row -> "row_${row.first().id}" }) { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             row.forEach { photo ->
                                 PhotoGridCell(state, photo, Modifier.weight(1f))
                             }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }

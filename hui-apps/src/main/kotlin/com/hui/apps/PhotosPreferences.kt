@@ -42,6 +42,7 @@ object PhotosPreferences {
             setProperty(p + "created", photo.createdMillis.toString())
             setProperty(p + "location", photo.location)
             setProperty(p + "size", photo.sizeBytes.toString())
+            setProperty(p + "folder", photo.folder)
         }
     }
 
@@ -63,6 +64,7 @@ object PhotosPreferences {
                 createdMillis = p.getProperty(prefix + "created")?.toLongOrNull() ?: 0L,
                 location = p.getProperty(prefix + "location") ?: "",
                 sizeBytes = p.getProperty(prefix + "size")?.toLongOrNull()?.coerceAtLeast(0L) ?: 2_400_000L,
+                folder = p.getProperty(prefix + "folder") ?: "Pictures",
             )
         }
         apps.photos.clear()

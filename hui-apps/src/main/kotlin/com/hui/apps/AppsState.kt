@@ -65,7 +65,8 @@ data class FileEntry(
 data class PreviewPhoto(val id: Int, val title: String, val palette: Int,
     val zoom: Float = 1f, val mirrored: Boolean = false, val aspectRatio: Float = 3f / 4f,
     val favorite: Boolean = false, val trashed: Boolean = false,
-    val createdMillis: Long = 0L, val location: String = "", val sizeBytes: Long = 2_400_000L)
+    val createdMillis: Long = 0L, val location: String = "", val sizeBytes: Long = 2_400_000L,
+    val folder: String = "Pictures")
 
 class AppsState(private val notify: (AppNotice) -> Unit = {}) {
     val contacts = mutableStateListOf(
@@ -1130,7 +1131,7 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
                 val id = nextId++
                 photos.add(0, PreviewPhoto(id, "VID_%04d.mp4".format(id), photos.size % 3,
                     cameraZoom, cameraFront, cameraAspectRatio,
-                    createdMillis = nowStamp(), location = "Ho Chi Minh City"))
+                    createdMillis = nowStamp(), location = "Ho Chi Minh City", folder = "Camera"))
                 notify(AppNotice("camera", "camera", "Video saved", "Added to local preview gallery"))
             } else {
                 recording = true
@@ -1142,7 +1143,7 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
             val id = nextId++
             photos.add(0, PreviewPhoto(id, "IMG_%04d.jpg".format(id), photos.size % 3,
                 cameraZoom, cameraFront, cameraAspectRatio,
-                createdMillis = nowStamp(), location = "Ho Chi Minh City"))
+                createdMillis = nowStamp(), location = "Ho Chi Minh City", folder = "Camera"))
             notify(AppNotice("camera", "camera", "Photo saved", "Added to local preview gallery"))
         }
     }
@@ -1165,18 +1166,9 @@ class AppsState(private val notify: (AppNotice) -> Unit = {}) {
 
     fun trashedPhotos(): List<PreviewPhoto> = photos.filter { it.trashed }
 
-    /** Month sections ("MMMM yyyy") for the grid, newest first. */
-    fun photoSections(): List<Pair<String, List<PreviewPhoto>>> {
-        val zone = java.time.ZoneId.of("Asia/Ho_Chi_Minh")
-        val formatter = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.US)
-        return visiblePhotos().groupBy { photo ->
-            if (photo.createdMillis > 0L) {
-                java.time.Instant.ofEpochMilli(photo.createdMillis).atZone(zone).format(formatter)
-            } else {
-                "Unknown date"
-            }
-        }.entries.map { it.key to it.value }
-    }
+    /** Folder sections for the grid (reference device-folder grouping), newest folder first. */
+    fun photoSections(): List<Pair<String, List<PreviewPhoto>>> =
+        visiblePhotos().groupBy { it.folder }.entries.map { it.key to it.value }
 
     fun photoById(id: Int?) = photos.firstOrNull { it.id == id }
 
