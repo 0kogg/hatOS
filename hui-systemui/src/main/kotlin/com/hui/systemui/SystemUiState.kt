@@ -74,7 +74,7 @@ class SystemUiState(
     var adaptiveBrightness by mutableStateOf(false)
     var wifi by mutableStateOf(true)
     var mobileData by mutableStateOf(true)
-    var bluetooth by mutableStateOf(false)
+    var bluetooth by mutableStateOf(true)
     var airplane by mutableStateOf(false)
     var flashlight by mutableStateOf(false)
     var dnd by mutableStateOf(false)

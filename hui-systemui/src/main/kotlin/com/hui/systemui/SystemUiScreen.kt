@@ -1291,7 +1291,7 @@ fun PhonePanel(title: String, onDismiss: () -> Unit, showDoneButton: Boolean = t
 
 @Composable
 private fun TileDetail(state: SystemUiState, id: String, onOpenApp: (String) -> Unit = {}) {
-    PhonePanel(QuickTiles.get(id).title, { state.detailTile = null }, showDoneButton = id != "internet", lightDialog = true) {
+    PhonePanel(QuickTiles.get(id).title, { state.detailTile = null }, showDoneButton = id != "internet" && id != "bluetooth", lightDialog = true) {
         when (id) {
             "internet" -> {
                 // Reference Internet panel: centered subtitle + scan progress,
@@ -1375,8 +1375,51 @@ private fun TileDetail(state: SystemUiState, id: String, onOpenApp: (String) -> 
                 }
             }
             "bluetooth" -> {
+                // Reference Bluetooth panel: centered subtitle + scan progress,
+                // Use Bluetooth switch, Pair new device row, filled Done.
+                // Paired-device rows are omitted: the device catalog lives in
+                // SettingsState (hui-settings), which SystemUI cannot read;
+                // the reference emulator state (none paired) shows the same rows.
+                Text(
+                    "Tap to connect or disconnect a device",
+                    Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    Modifier.fillMaxWidth(.6f).align(Alignment.CenterHorizontally).height(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    Box(
+                        Modifier.fillMaxHeight().fillMaxWidth(.1f)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
                 SystemToggle("Use Bluetooth", state.bluetooth) { state.bluetooth = it }
-                if (state.bluetooth) Text("Preview headphones · Available", Modifier.padding(16.dp))
+                if (state.bluetooth) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { state.toast = "Pairing is unavailable in this preview" }
+                            .semantics { contentDescription = "Pair new device" }
+                            .padding(vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HuiSymbol("add")
+                        Spacer(Modifier.width(16.dp))
+                        Text("Pair new device", style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(
+                        onClick = { state.detailTile = null },
+                        shape = RoundedCornerShape(50),
+                    ) { Text("Done") }
+                }
             }
             "record" -> {
                 Text("Preview indicator only. No frames, desktop screen or microphone are recorded.")

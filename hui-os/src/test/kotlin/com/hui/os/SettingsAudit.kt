@@ -284,6 +284,7 @@ fun main() {
         runCatching { tapLabel("Bluetooth") }
         repeat(2) { frame() }
         println("B15 after Bluetooth row tap: page=${state.settings.page}")
+        state.system.bluetooth = false; frame()
         runCatching { tapLabel("Use Bluetooth") }
         repeat(3) { frame() }
         ImageIO.write(host.renderFrame(time + 500_000_000L), "PNG", File(dir, "B15_bluetooth.png"))
