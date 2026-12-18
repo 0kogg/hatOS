@@ -86,6 +86,8 @@ class TokensVerificationTest {
         // Contacts seeded reference: teal #4ECDE6 avatars, 32dp section headers.
         assertEquals(0xFF4ECDE6.toInt(), ContactsTokens.AVATAR_COLOR.toArgb())
         assertEquals(32f, ContactsTokens.SECTION_HEADER_HEIGHT_DP)
+        assertEquals(182f, ContactsTokens.DETAIL_AVATAR_DP)
+        assertEquals(100f, ContactsTokens.DETAIL_INITIAL_FONT_SP)
         assertEquals(28f, ContactsTokens.AVATAR_INITIAL_FONT_SP)
         // Google Files category chip colors sampled from the reference capture.
         assertEquals(0xFFEA4335.toInt(), FilesTokens.chipIconColor("images")?.toArgb())

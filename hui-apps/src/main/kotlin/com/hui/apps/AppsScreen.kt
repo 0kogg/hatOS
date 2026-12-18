@@ -3204,16 +3204,42 @@ private fun ContactDetailScreen(state: AppsState, contact: Contact, onOpenApp: (
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AvatarInitials(contact.name, 120.dp)
+        // Google Contacts detail chrome: back / edit / favorite in the top bar,
+        // huge centered teal avatar, three circular actions, one info card.
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { state.selectedContact = null },
+                modifier = Modifier.semantics { contentDescription = "Back" },
+            ) { HuiSymbol("arrow_back") }
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = { state.openContactEditor(contact.id) },
+                modifier = Modifier.semantics { contentDescription = "Edit" },
+            ) { HuiSymbol("edit") }
+            IconButton(
+                onClick = { state.toggleFavorite(contact.id) },
+                modifier = Modifier.semantics {
+                    contentDescription = if (contact.favorite) "Remove from favorites" else "Add to favorites"
+                },
+            ) { HuiSymbol(if (contact.favorite) "star" else "star_border", tint = MaterialTheme.colorScheme.primary) }
+        }
+        Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.size(ContactsTokens.DETAIL_AVATAR_DP.dp).clip(CircleShape)
+                    .background(ContactsTokens.AVATAR_COLOR),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    contact.name.trim().take(1).uppercase(),
+                    color = Color.White,
+                    fontSize = ContactsTokens.DETAIL_INITIAL_FONT_SP.sp,
+                    lineHeight = ContactsTokens.DETAIL_INITIAL_FONT_SP.sp,
+                )
+            }
             Spacer(Modifier.height(16.dp))
             // quickcontact_maximum_title_size = 32sp.
             Text(contact.name, fontSize = 32.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
-            if (contact.favorite) {
-                Text("Favorite", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
-        // Communication actions (communication card).
         Row(
             Modifier.fillMaxWidth().padding(top = 24.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -3224,79 +3250,83 @@ private fun ContactDetailScreen(state: AppsState, contact: Contact, onOpenApp: (
             ContactAction("message", "Message", "Send message") {
                 if (state.composeTo(contact.number)) onOpenApp("messages")
             }
-            ContactAction("videocam", "Video chat", "Make video call") {
+            // Reference third action is "Set up" (video-call setup); the host
+            // places a voice preview call (no video flag in PreviewCall).
+            ContactAction("videocam", "Set up", "Video chat") {
                 if (state.placeCall(contact.number)) onOpenApp("phone")
             }
-            if (contact.email.isNotBlank()) {
-                ContactAction("mail", "Email", "Email") {
-                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(contact.email))
-                    state.contactMessage = "Email copied"
-                }
-            }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-            IconButton(
-                onClick = { state.toggleFavorite(contact.id) },
-                modifier = Modifier.semantics {
-                    contentDescription = if (contact.favorite) "Remove from favorites" else "Add to favorites"
-                },
-            ) { HuiSymbol(if (contact.favorite) "star" else "star_border", tint = MaterialTheme.colorScheme.primary) }
-            TextButton(onClick = { state.openContactEditor(contact.id) }) {
-                HuiSymbol("edit", size = 18.dp); Spacer(Modifier.width(4.dp)); Text("Edit")
-            }
-            TextButton(onClick = {
-                clipboard.setText(androidx.compose.ui.text.AnnotatedString(state.shareContactText(contact)))
-                state.contactMessage = "Contact details copied"
-            }) {
-                HuiSymbol("share", size = 18.dp); Spacer(Modifier.width(4.dp)); Text("Share")
-            }
-            TextButton(onClick = { showDelete = true }) {
-                HuiSymbol("delete", size = 18.dp); Spacer(Modifier.width(4.dp)); Text("Delete")
-            }
-        }
-        // Phone card (phoneLabelsGroup; item height 72dp).
-        ContactCard("Phone") {
+        ContactCard("Contact info") {
             Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                HuiSymbol("call", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(state.formatDialedNumber(contact.number), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(contact.phoneType, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(
-                    onClick = { if (state.placeCall(contact.number)) onOpenApp("phone") },
-                    modifier = Modifier.semantics { contentDescription = "Call ${contact.phoneType.lowercase()}" },
-                ) { HuiSymbol("call") }
-                IconButton(
                     onClick = { if (state.composeTo(contact.number)) onOpenApp("messages") },
                     modifier = Modifier.semantics { contentDescription = "Send message" },
                 ) { HuiSymbol("message") }
             }
-        }
-        if (contact.email.isNotBlank()) {
-            ContactCard("Email") {
+            if (contact.email.isNotBlank()) {
                 Row(
                     Modifier.fillMaxWidth().height(72.dp).clickable {
                         clipboard.setText(androidx.compose.ui.text.AnnotatedString(contact.email))
                         state.contactMessage = "Email copied"
-                    }.padding(horizontal = 20.dp),
+                    }.semantics { contentDescription = "Email" }.padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    HuiSymbol("mail", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(contact.email, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("Email", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    HuiSymbol("mail", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (contact.address.isNotBlank()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HuiSymbol("location_on", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(16.dp))
+                    Text(contact.address, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            if (contact.notes.isNotBlank()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HuiSymbol("sticky_note_2", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(16.dp))
+                    Text(contact.notes, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
-        if (contact.address.isNotBlank()) {
-            ContactCard("Address") {
-                Text(contact.address, Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
-            }
+        // Contact settings section (reference rows below the info card;
+        // ringtone/home-screen/voicemail rows omitted — no host services).
+        Text("Contact settings", Modifier.padding(start = 8.dp, top = 24.dp), style = MaterialTheme.typography.titleMedium)
+        Row(
+            Modifier.fillMaxWidth().height(56.dp)
+                .clickable {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(state.shareContactText(contact)))
+                    state.contactMessage = "Contact details copied"
+                }
+                .semantics { contentDescription = "Share" }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HuiSymbol("share", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(16.dp))
+            Text("Share contact", style = MaterialTheme.typography.bodyLarge)
         }
-        if (contact.notes.isNotBlank()) {
-            ContactCard("Notes") {
-                Text(contact.notes, Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
-            }
+        Row(
+            Modifier.fillMaxWidth().height(56.dp)
+                .clickable { showDelete = true }
+                .semantics { contentDescription = "Delete" }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HuiSymbol("delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(16.dp))
+            Text("Delete", style = MaterialTheme.typography.bodyLarge)
         }
         Spacer(Modifier.height(32.dp))
     }
@@ -3317,7 +3347,7 @@ private fun ContactAction(icon: String, label: String, description: String, onCl
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+            modifier = Modifier.size(56.dp).semantics { contentDescription = description },
         ) { HuiSymbol(icon) }
         Text(label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
     }

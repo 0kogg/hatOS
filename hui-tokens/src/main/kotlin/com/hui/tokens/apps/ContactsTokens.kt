@@ -39,4 +39,10 @@ object ContactsTokens {
 
     /** Letter section header font size. */
     const val SECTION_LETTER_FONT_SP = 12f
+
+    /** Detail-screen avatar diameter (measured 477px at 420dpi). */
+    const val DETAIL_AVATAR_DP = 182f
+
+    /** Detail-screen avatar initial font size (measured 190px cap height). */
+    const val DETAIL_INITIAL_FONT_SP = 100f
 }
