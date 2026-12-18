@@ -1,5 +1,5 @@
 # Aurora
-
+## Credits to random dude named Justin for the Claude subscription
 Aurora is a standalone Kotlin/Compose phone UI core recreating the stock Pixel Android 17 QPR2 experience (`android17-qpr2-release`). The preserved pre-reconstruction prototype lives in `legacy/` and the `legacy-v1` tag. This repository runs on the Compose Desktop / Skiko JVM without requiring an Android runtime or SDK at runtime; visual and behavioral fidelity remains tracked in `PROGRESS.md` and `FIDELITY.md`.
 
 Run `test-hui.bat` on Windows, or use Java 21 directly:
