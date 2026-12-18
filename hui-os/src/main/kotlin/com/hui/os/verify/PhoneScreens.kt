@@ -221,7 +221,7 @@ fun verifyPhoneScreens(outDir: File) {
     capture("D08_shade_three_quarter_open", phone().apply { system.darkTheme = true; system.openShade(ShadePanel.NOTIFICATIONS); system.dragShade(-0.25f) })
     capture("D09_lock_shade_compact", phone(true).apply { system.securityMode = SecurityMode.PIN; system.openShade(ShadePanel.NOTIFICATIONS) })
     capture("D03_edit_tiles", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.editingTiles = true })
-    capture("D04_internet_detail", phone().apply { system.openShade(ShadePanel.QUICK_SETTINGS); system.detailTile = "internet" })
+    capture("D04_internet_detail", phone().apply { system.darkTheme = true; launcher.wallpaper = 2; system.openShade(ShadePanel.QUICK_SETTINGS); system.detailTile = "internet" })
     capture("D05_volume", phone().apply { system.volumePanel = true })
     capture("D06_power", phone().apply { system.powerMenu = true })
     capture("D07_heads_up", phone().apply {

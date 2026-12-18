@@ -1264,28 +1264,115 @@ private fun PatternGrid(state: SystemUiState) {
 }
 
 @Composable
-fun PhonePanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun PhonePanel(title: String, onDismiss: () -> Unit, showDoneButton: Boolean = true, lightDialog: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
-        Surface(Modifier.widthIn(max = 440.dp).fillMaxWidth(.9f).heightIn(max = 700.dp).pointerInput(Unit) { detectTapGestures {} },
-            shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(Modifier.padding(24.dp).verticalScroll(rememberScrollState())) {
-                Text(title, style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(16.dp)); content()
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Done") }
+        // QS detail dialogs are light cards even over dark QS (reference
+        // Internet panel is white over the dark expanded QS), so TileDetail
+        // forces the light scheme; Volume/Power panels follow the theme.
+        val panelContent: @Composable () -> Unit = {
+            Surface(Modifier.widthIn(max = 440.dp).fillMaxWidth(.82f).heightIn(max = 700.dp).pointerInput(Unit) { detectTapGestures {} },
+                shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.padding(24.dp).verticalScroll(rememberScrollState())) {
+                    // QS detail dialogs center their titles (reference Internet panel).
+                    Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Spacer(Modifier.height(16.dp)); content()
+                    if (showDoneButton) TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Done") }
+                }
             }
+        }
+        if (lightDialog) {
+            val lightScheme = remember { com.hui.tokens.color.HuiDynamicColorEngine.resolve(isDark = false).colorScheme }
+            MaterialTheme(colorScheme = lightScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { panelContent() }
+        } else {
+            panelContent()
         }
     }
 }
 
 @Composable
 private fun TileDetail(state: SystemUiState, id: String, onOpenApp: (String) -> Unit = {}) {
-    PhonePanel(QuickTiles.get(id).title, { state.detailTile = null }) {
+    PhonePanel(QuickTiles.get(id).title, { state.detailTile = null }, showDoneButton = id != "internet", lightDialog = true) {
         when (id) {
             "internet" -> {
-                SystemToggle("Wi-Fi", state.wifi) { state.wifi = it }
-                if (state.wifi) Text("Home Wi-Fi · Connected", Modifier.padding(16.dp))
-                SystemToggle("Mobile data", state.mobileData && !state.airplane, enabled = !state.airplane) { state.mobileData = it }
-                if (state.airplane) Text("Turn off Airplane mode to use mobile data")
+                // Reference Internet panel: centered subtitle + scan progress,
+                // carrier row, Wi-Fi row, connected-network pill, Share/Done footer.
+                Text(
+                    "Tap a network to connect",
+                    Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    Modifier.fillMaxWidth(.6f).align(Alignment.CenterHorizontally).height(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    Box(
+                        Modifier.fillMaxHeight().fillMaxWidth(.35f)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
+                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HuiSymbol("signal_cellular_alt", size = 24.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(state.carrierName, style = MaterialTheme.typography.titleMedium)
+                        Text("5G", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(
+                        state.mobileData && !state.airplane, { state.mobileData = it },
+                        enabled = !state.airplane,
+                        modifier = Modifier.semantics { contentDescription = "Mobile data" },
+                    )
+                }
+                if (state.airplane) {
+                    Text(
+                        "Turn off Airplane mode to use mobile data",
+                        Modifier.padding(vertical = 4.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Wi-Fi", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(state.wifi, { state.wifi = it }, modifier = Modifier.semantics { contentDescription = "Wi-Fi" })
+                }
+                if (state.wifi) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HuiSymbol("wifi", filled = true, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Home Wi-Fi", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text("Connected", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
+                        IconButton(
+                            onClick = { state.detailTile = null; onOpenApp("settings") },
+                            modifier = Modifier.semantics { contentDescription = "Connected network settings" },
+                        ) { HuiSymbol("settings", tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+                    }
+                }
+                // Empty network-list area (reference dialog is tall with the
+                // footer pinned low; only the connected network is listed here).
+                Spacer(Modifier.height(170.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    OutlinedButton(
+                        onClick = { state.toast = "Wi-Fi sharing is unavailable in this preview" },
+                        shape = RoundedCornerShape(50),
+                    ) { Text("Share Wi-Fi") }
+                    Button(
+                        onClick = { state.detailTile = null },
+                        shape = RoundedCornerShape(50),
+                    ) { Text("Done") }
+                }
             }
             "bluetooth" -> {
                 SystemToggle("Use Bluetooth", state.bluetooth) { state.bluetooth = it }
