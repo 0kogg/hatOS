@@ -83,7 +83,7 @@ fun main() {
         }
         state.apps.selectedPhoto = state.apps.photos.firstOrNull()?.id
         frame()
-        for (label in listOf("Share", "Edit", "Delete", "Details", "Favorite", "Previous", "Next")) {
+        for (label in listOf("Share", "Edit", "Lens", "Delete", "Favorite", "More options")) {
             println("B5 viewer affordance '$label' present: ${probe(label)}")
         }
 
@@ -123,13 +123,16 @@ fun main() {
             println("B9 restore: trashed=${state.apps.photos.firstOrNull { it.id == trashId }?.trashed}")
         }
 
-        // B10. Viewer affordances on the ported surface (middle photo: both paging buttons exist).
+        // B10. Viewer affordances on the ported surface (paging is by swipe drag).
         state.openApp("photos")
         state.apps.selectedPhoto = state.apps.visiblePhotos().getOrNull(1)?.id ?: state.apps.photos.firstOrNull()?.id
         frame()
-        for (label in listOf("Share", "Delete", "Details", "Previous photo", "Next photo")) {
+        for (label in listOf("Share", "Edit", "Lens", "Delete", "Favorite", "More options")) {
             println("B10 viewer affordance '$label' present: ${probe(label)}")
         }
+        runCatching { tapLabel("More options") }
+        repeat(3) { frame() }
+        println("B10 viewer affordance 'Details' (menu) present: ${probe("Details")}")
         state.apps.back("photos")
         frame()
         for (label in listOf("Search", "Favorites", "Trash")) {

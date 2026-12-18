@@ -15,7 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -2802,88 +2804,111 @@ private fun PhotoGridCell(state: AppsState, photo: PreviewPhoto, modifier: Modif
     }
 }
 
+/** Labeled viewer bottom-bar action (icon over label, one tap target). */
+@Composable
+private fun ViewerAction(icon: String, label: String, description: String, onClick: () -> Unit) {
+    Column(
+        Modifier.clickable(onClick = onClick).semantics { contentDescription = description }.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HuiSymbol(icon, size = 24.dp, tint = Color.White)
+        Text(label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, color = Color.White)
+    }
+}
+
 @Composable
 private fun PhotoViewerScreen(state: AppsState, photo: PreviewPhoto) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var showDetails by remember(photo.id) { mutableStateOf(false) }
     var showDeleteDialog by remember(photo.id) { mutableStateOf(false) }
+    var moreOpen by remember(photo.id) { mutableStateOf(false) }
+    var dragTotal by remember(photo.id) { mutableStateOf(0f) }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // Reference viewer: letterboxed photo on black, swipe left/right to page.
         PreviewScene(
             photo.palette,
-            Modifier.fillMaxWidth().aspectRatio(photo.aspectRatio).align(Alignment.Center),
+            Modifier.fillMaxWidth().aspectRatio(photo.aspectRatio).align(Alignment.Center)
+                .pointerInput(photo.id) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (dragTotal < -48.dp.toPx()) state.nextPhotoId()?.let { state.selectedPhoto = it }
+                            else if (dragTotal > 48.dp.toPx()) state.previousPhotoId()?.let { state.selectedPhoto = it }
+                            dragTotal = 0f
+                        },
+                        onDragCancel = { dragTotal = 0f },
+                    ) { change, amount -> change.consume(); dragTotal += amount }
+                },
             photo.zoom, photo.mirrored,
         )
-        state.previousPhotoId()?.let { previousId ->
-            IconButton(
-                onClick = { state.selectedPhoto = previousId },
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp)
-                    .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-                    .semantics { contentDescription = "Previous photo" },
-            ) { HuiSymbol("chevron_left", tint = Color.White) }
-        }
-        state.nextPhotoId()?.let { nextId ->
-            IconButton(
-                onClick = { state.selectedPhoto = nextId },
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)
-                    .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-                    .semantics { contentDescription = "Next photo" },
-            ) { HuiSymbol("chevron_right", tint = Color.White) }
-        }
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .background(Color.Black.copy(alpha = 0.55f))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+        // Top bar: back, cast, favorite, more (reference viewer chrome).
+        Row(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(photo.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            val date = state.formatPhotoDate(photo.createdMillis)
-            if (date.isNotEmpty()) {
-                Text(date, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
-            }
-            // photopage_bottom_controls: 10dp padding action bar.
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            IconButton(
+                onClick = { state.selectedPhoto = null },
+                modifier = Modifier.semantics { contentDescription = "Navigate up" },
+            ) { HuiSymbol("arrow_back", tint = Color.White) }
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = { state.photoMessage = "Casting is unavailable in this preview" },
+                modifier = Modifier.semantics { contentDescription = "Cast. Disconnected" },
+            ) { HuiSymbol("cast", tint = Color.White) }
+            IconButton(
+                onClick = { state.togglePhotoFavorite(photo.id) },
+                modifier = Modifier.semantics {
+                    contentDescription = if (photo.favorite) "Remove from favorites" else "Favorite"
+                },
+            ) { HuiSymbol(if (photo.favorite) "star" else "star_border", tint = Color.White) }
+            Box {
                 IconButton(
-                    onClick = {
-                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(photo.title))
-                        state.photoMessage = "Copied ${photo.title}"
-                    },
-                    modifier = Modifier.semantics { contentDescription = "Share" },
-                ) { HuiSymbol("share", tint = Color.White) }
-                if (!photo.trashed) {
-                    IconButton(
-                        onClick = { state.togglePhotoFavorite(photo.id) },
-                        modifier = Modifier.semantics {
-                            contentDescription = if (photo.favorite) "Remove from favorites" else "Add to favorites"
-                        },
-                    ) {
-                        HuiSymbol(
-                            if (photo.favorite) "star" else "star_border",
-                            tint = Color.White,
+                    onClick = { moreOpen = true },
+                    modifier = Modifier.semantics { contentDescription = "More options" },
+                ) { HuiSymbol("more_vert", tint = Color.White) }
+                DropdownMenu(moreOpen, { moreOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Details") },
+                        leadingIcon = { HuiSymbol("info") },
+                        onClick = { moreOpen = false; showDetails = true },
+                    )
+                    if (photo.trashed) {
+                        DropdownMenuItem(
+                            text = { Text("Restore") },
+                            leadingIcon = { HuiSymbol("restore_from_trash") },
+                            onClick = { moreOpen = false; state.restorePhoto(photo.id) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete forever") },
+                            leadingIcon = { HuiSymbol("delete") },
+                            onClick = { moreOpen = false; showDeleteDialog = true },
                         )
                     }
                 }
-                IconButton(
-                    onClick = { showDetails = true },
-                    modifier = Modifier.semantics { contentDescription = "Details" },
-                ) { HuiSymbol("info", tint = Color.White) }
-                if (photo.trashed) {
-                    IconButton(
-                        onClick = { state.restorePhoto(photo.id) },
-                        modifier = Modifier.semantics { contentDescription = "Restore" },
-                    ) { HuiSymbol("restore_from_trash", tint = Color.White) }
-                    IconButton(
-                        onClick = { showDeleteDialog = true },
-                        modifier = Modifier.semantics { contentDescription = "Delete forever" },
-                    ) { HuiSymbol("delete", tint = Color.White) }
-                } else {
-                    IconButton(
-                        onClick = { showDeleteDialog = true },
-                        modifier = Modifier.semantics { contentDescription = "Delete" },
-                    ) { HuiSymbol("delete", tint = Color.White) }
+            }
+        }
+        // Bottom action bar: labeled actions on black (reference viewer).
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(Color.Black)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (photo.trashed) {
+                ViewerAction("restore_from_trash", "Restore", "Restore") { state.restorePhoto(photo.id) }
+                ViewerAction("delete", "Delete forever", "Delete forever") { showDeleteDialog = true }
+            } else {
+                ViewerAction("share", "Share", "Share") {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(photo.title))
+                    state.photoMessage = "Copied ${photo.title}"
                 }
+                ViewerAction("tune", "Edit", "Edit") {
+                    state.photoMessage = "Editing is unavailable in this preview"
+                }
+                ViewerAction("center_focus_strong", "Lens", "Lens") {
+                    state.photoMessage = "Lens is unavailable in this preview"
+                }
+                ViewerAction("delete", "Delete", "Delete") { showDeleteDialog = true }
             }
         }
     }
