@@ -715,7 +715,7 @@ private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp
     val tasks = state.recentApps.toList()
     val pager = rememberPagerState { tasks.size }
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = 52.dp, bottom = 36.dp)) {
-        val gutter = if (maxWidth > 500.dp) (maxWidth - 320.dp) / 2 else 32.dp
+        val gutter = if (maxWidth > 320.dp) (maxWidth - OverviewTokens.taskCardWidth) / 2 else 16.dp
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (tasks.isEmpty()) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -755,27 +755,19 @@ private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp
                     }
                 }
             }
-            Spacer(Modifier.height(OverviewTokens.actionsTopMargin / 3))
+            // Stock recents has no Home button row: Screenshot/Select/Split live
+            // under the focused card (RecentTask); Clear all is a text button at
+            // the row end (visible with multiple tasks), Resume split likewise.
             Row(
-                modifier = Modifier.height(OverviewTokens.actionsHeight),
-                horizontalArrangement = Arrangement.spacedBy(OverviewTokens.actionsButtonSpacing),
+                Modifier.fillMaxWidth().height(OverviewTokens.actionsHeight).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledTonalButton(
-                    onClick = state::home,
-                    shape = RoundedCornerShape(OverviewTokens.actionsButtonRadius),
-                ) { Text("Home") }
-                if (tasks.isNotEmpty()) {
-                    FilledTonalButton(
-                        onClick = state::clearRecents,
-                        shape = RoundedCornerShape(OverviewTokens.actionsButtonRadius),
-                    ) { Text("Clear all") }
-                }
                 if (state.splitPair != null && appContent != null) {
-                    FilledTonalButton(
-                        onClick = { state.show(LauncherSurface.SPLIT) },
-                        shape = RoundedCornerShape(OverviewTokens.actionsButtonRadius),
-                    ) { Text("Resume split") }
+                    TextButton(onClick = { state.show(LauncherSurface.SPLIT) }) { Text("Resume split") }
+                }
+                if (tasks.size > 1) {
+                    TextButton(onClick = state::clearRecents) { Text("Clear all") }
                 }
             }
         }
@@ -785,6 +777,18 @@ private fun Overview(state: LauncherState, appContent: (@Composable (LauncherApp
                 TextButton(onClick = { state.overviewActionsOpen = false }) { Text("Done") }
             }
         }
+    }
+}
+
+/** Recents action under the focused card: icon with label beneath, one tap target. */
+@Composable
+private fun OverviewAction(icon: String, label: String, description: String, onClick: () -> Unit) {
+    Column(
+        Modifier.clickable(onClick = onClick).semantics { contentDescription = description }.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HuiSymbol(icon, size = 24.dp, tint = Color.White)
+        Text(label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, color = Color.White)
     }
 }
 
@@ -807,20 +811,15 @@ private fun RecentTask(
         label = "recentTaskDismiss",
     )
     Column(Modifier.fillMaxSize().padding(vertical = OverviewTokens.taskCardMargin), horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            modifier = Modifier.clickable { if (appContent != null) taskMenu = true else state.launch(app.id) },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+        // Reference task header: the bare app icon above the card (no label pill).
+        Box(
+            Modifier.clickable { if (appContent != null) taskMenu = true else state.launch(app.id) }
+                .semantics { contentDescription = "Task actions for ${app.label}" },
         ) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                HuiSymbol(app.symbol, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text(app.label, style = MaterialTheme.typography.labelLarge)
-            }
+            AppCell(app, state, showLabel = false, iconSize = OverviewTokens.taskHeaderIconSize, interactive = false)
         }
         Spacer(Modifier.height(8.dp))
-        Surface(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
+        Surface(Modifier.width(OverviewTokens.taskCardWidth).aspectRatio(OverviewTokens.TASK_CARD_ASPECT).graphicsLayer {
             translationY = animatedLift
             alpha = (1f + animatedLift / 360.dp.toPx()).coerceIn(0f, 1f)
         }.pointerInput(app.id, state) {
@@ -838,35 +837,51 @@ private fun RecentTask(
                 HuiSymbol(app.symbol, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(onClick = { state.removeRecent(app.id) }) { Text("Close ${app.label}", color = Color.White) }
-            if (appContent != null) TextButton(onClick = { state.beginSplit(app.id) }) {
-                Text("Split screen", color = Color.White)
-            }
-            if (appContent != null) Box {
-                IconButton(onClick = { taskMenu = true },
-                    modifier = Modifier.semantics { contentDescription = "Task actions for ${app.label}" }) {
-                    HuiSymbol("more_vert", tint = Color.White)
+        // Reference actions under the focused card: Screenshot / Select /
+        // Split screen icon+label pairs (dismissal is swipe-up, no Close button).
+        Row(
+            Modifier.padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(36.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            fun captureScreenshot() {
+                scope.launch {
+                    try {
+                        onReview(TaskReview.Image(app.label, layer.toImageBitmap()))
+                    } catch (_: IllegalStateException) {
+                        onReview(TaskReview.Error(app.label, "This task preview could not be captured"))
+                    }
                 }
-                DropdownMenu(taskMenu, { taskMenu = false }) {
-                    DropdownMenuItem(text = { Text("Screenshot") }, onClick = {
-                        taskMenu = false
-                        scope.launch {
-                            try {
-                                onReview(TaskReview.Image(app.label, layer.toImageBitmap()))
-                            } catch (_: IllegalStateException) {
-                                onReview(TaskReview.Error(app.label, "This task preview could not be captured"))
-                            }
-                        }
-                    })
-                    DropdownMenuItem(text = { Text("Select text") }, onClick = {
-                        taskMenu = false
-                        onReview(TaskReview.TextSelection(app.label, taskText(app.id)))
-                    })
-                    DropdownMenuItem(text = { Text("Bubble") }, onClick = {
-                        taskMenu = false
-                        state.toggleBubble(app.id)
-                    })
+            }
+            OverviewAction("screenshot", "Screenshot", "Screenshot") { captureScreenshot() }
+            OverviewAction("select_all", "Select", "Select") {
+                onReview(TaskReview.TextSelection(app.label, taskText(app.id)))
+            }
+            if (appContent != null) {
+                OverviewAction("splitscreen", "Split screen", "Split screen") { state.beginSplit(app.id) }
+                Box {
+                    IconButton(onClick = { taskMenu = true },
+                        modifier = Modifier.semantics { contentDescription = "Task actions for ${app.label}" }) {
+                        HuiSymbol("more_vert", tint = Color.White)
+                    }
+                    DropdownMenu(taskMenu, { taskMenu = false }) {
+                        DropdownMenuItem(text = { Text("Screenshot") }, onClick = {
+                            taskMenu = false
+                            captureScreenshot()
+                        })
+                        DropdownMenuItem(text = { Text("Select text") }, onClick = {
+                            taskMenu = false
+                            onReview(TaskReview.TextSelection(app.label, taskText(app.id)))
+                        })
+                        DropdownMenuItem(text = { Text("Split screen") }, onClick = {
+                            taskMenu = false
+                            state.beginSplit(app.id)
+                        })
+                        DropdownMenuItem(text = { Text("Bubble") }, onClick = {
+                            taskMenu = false
+                            state.toggleBubble(app.id)
+                        })
+                    }
                 }
             }
         }

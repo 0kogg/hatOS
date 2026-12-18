@@ -410,6 +410,14 @@ object OverviewTokens {
     val pageSpacing = 16.dp
     val taskMargin = 16.dp
     val taskCardMargin = 8.dp
+
+    // Task card geometry measured on the API 36 reference recents capture at
+    // 420dpi: card 733px wide (279dp), aspect w/h ~0.51, header app icon
+    // 105px (40dp plate). Pinned quickstep task sizing is profile-driven;
+    // these are the Pixel reference measurements for this profile.
+    val taskCardWidth = 280.dp
+    const val TASK_CARD_ASPECT = 0.51f
+    val taskHeaderIconSize = 44.dp
     const val OVERVIEW_MAX_SCALE = 0.7f
     val actionsTopMargin = 24.dp
     val actionsHeight = 48.dp

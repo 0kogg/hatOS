@@ -89,7 +89,7 @@ fun verifyPhoneScreens(outDir: File) {
         check((600 until 1900 step 4).any { y -> (250 until 850 step 4).any { x -> before.getRGB(x, y) != after.getRGB(x, y) } }) {
             "The visible task card did not update when its app model changed"
         }
-        tap(535f, 1750f)
+        tapLabel("Open Calculator task")
         check(tasks.launcher.surface == LauncherSurface.APP && tasks.apps.calculator.result == "15" &&
             tasks.apps.calculator.expression == "7+8") { "Tapping the live card should open the app without pressing its keypad" }
         tasks.launcher.show(LauncherSurface.OVERVIEW); repeat(3) { frame() }
@@ -122,14 +122,14 @@ fun verifyPhoneScreens(outDir: File) {
         tasks.apps.calculator.press("5")
         tasks.launcher.show(LauncherSurface.OVERVIEW)
         repeat(3) { frame() }
-        tapLabel("Task actions for Calculator")
+        // Screenshot/Select are direct actions under the focused card now
+        // (reference layout); the long-press menu is exercised below for Bubble.
         tapLabel("Screenshot")
         repeat(5) { frame() }
         host.centerOfLabel("Calculator screenshot")
         check(tasks.launcher.overviewActionsOpen)
         tapLabel("Done")
-        tapLabel("Task actions for Calculator")
-        tapLabel("Select text")
+        tapLabel("Select")
         host.centerOfLabel("5")
         tapLabel("Done")
         tapLabel("Task actions for Calculator")
