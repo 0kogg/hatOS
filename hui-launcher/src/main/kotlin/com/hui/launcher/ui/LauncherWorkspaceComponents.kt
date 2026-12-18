@@ -529,6 +529,38 @@ internal fun AppForegroundArt(id: String, modifier: Modifier = Modifier) {
                 seg(p(0.86f, 0.30f), p(0.86f, 0.70f), green)
                 seg(p(0.14f, 0.70f), p(0.86f, 0.70f), red)
             }
+            "phone" -> {
+                // Original handset from primitives: earpiece/mouthpiece blocks
+                // joined by a thick arc band, rotated into the diagonal pose.
+                val glyph = AppIconTokens.artGlyphBlue
+                withTransform({ rotate(-45f, p(0.5f, 0.5f)) }) {
+                    drawRoundRect(glyph, Offset(size.width * 0.35f, size.height * 0.06f), Size(u * 0.30f, u * 0.36f), CornerRadius(u * 0.10f))
+                    drawRoundRect(glyph, Offset(size.width * 0.35f, size.height * 0.58f), Size(u * 0.30f, u * 0.36f), CornerRadius(u * 0.10f))
+                    drawArc(
+                        glyph, 90f, 180f, false,
+                        Offset(size.width * 0.10f, size.height * 0.18f), Size(u * 0.80f, u * 0.64f),
+                        style = Stroke(width = u * 0.13f, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            "messages" -> {
+                val glyph = AppIconTokens.artGlyphBlue
+                drawRoundRect(glyph, Offset(u * 0.16f, size.height * 0.20f), Size(u * 0.68f, u * 0.48f), CornerRadius(u * 0.18f))
+                val tail = Path().apply {
+                    moveTo(u * 0.28f, size.height * 0.66f)
+                    lineTo(u * 0.28f, size.height * 0.88f)
+                    lineTo(u * 0.48f, size.height * 0.66f)
+                    close()
+                }
+                drawPath(tail, glyph)
+                drawRoundRect(Color.White, Offset(u * 0.30f, size.height * 0.36f), Size(u * 0.40f, u * 0.055f), CornerRadius(u * 0.028f))
+                drawRoundRect(Color.White, Offset(u * 0.30f, size.height * 0.50f), Size(u * 0.40f, u * 0.055f), CornerRadius(u * 0.028f))
+            }
+            "contacts" -> {
+                val glyph = AppIconTokens.artGlyphBlue
+                drawCircle(glyph, u * 0.17f, p(0.5f, 0.36f))
+                drawOval(glyph, Offset(size.width * 0.20f, size.height * 0.58f), Size(u * 0.60f, u * 0.34f))
+            }
             "calendar" -> {
                 val body = Rect(p(0.16f, 0.24f), p(0.84f, 0.86f))
                 drawRoundRect(blue, body.topLeft, body.size, CornerRadius(u * 0.08f), style = Stroke(width = u * 0.06f))

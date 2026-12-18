@@ -131,7 +131,11 @@ object AppIconTokens {
     val artYellow = Color(0xFFFBBC04)
     val artGreen = Color(0xFF34A853)
     val artBlue = Color(0xFF4285F4)
-    val artIds = setOf("mail", "maps", "browser", "photos", "calendar")
+
+    // BUG-077 step 3 (batch 87): single-hue foregrounds for phone/messages/contacts,
+    // the sampled glyph blue already used as their per-app symbol tint.
+    val artGlyphBlue = Color(0xFF1A73E8)
+    val artIds = setOf("mail", "maps", "browser", "photos", "calendar", "phone", "messages", "contacts")
     val lightPlate = Color(0xFFF1F5FA)
 }
 
