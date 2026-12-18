@@ -1064,12 +1064,26 @@ private fun ConversationThreadScreen(state: AppsState, thread: Conversation, onO
                     .semantics { contentDescription = thread.name },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AvatarInitials(thread.name, 42.dp)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(thread.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(thread.number, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                // Reference thread header: single-line title (raw number or
+                // contact name), orange generic avatar for unknown numbers.
+                if (isRawNumberName(thread.name)) {
+                    Box(
+                        Modifier.size(MessagesTokens.AVATAR_SIZE_DP.dp).clip(CircleShape)
+                            .background(MessagesTokens.UNKNOWN_AVATAR_COLOR),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HuiSymbol("person", size = 24.dp, tint = Color.White)
+                    }
+                } else {
+                    AvatarInitials(thread.name, MessagesTokens.AVATAR_SIZE_DP.dp)
                 }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    if (isRawNumberName(thread.name)) thread.number else thread.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             IconButton(
                 onClick = { if (state.placeCall(thread.number)) onOpenApp("phone") },
@@ -1116,6 +1130,16 @@ private fun ConversationThreadScreen(state: AppsState, thread: Conversation, onO
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             thread.messages.forEachIndexed { index, message ->
+                // Centered timestamp when the clock label changes (reference style).
+                if (index == 0 || message.time != thread.messages[index - 1].time) {
+                    Text(
+                        message.time,
+                        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 MessageBubble(state, thread, index, message)
             }
         }
@@ -1137,40 +1161,72 @@ private fun ConversationThreadScreen(state: AppsState, thread: Conversation, onO
                 }
             }
         }
-        // compose_message_view: top margin 16dp, attach button, hint "Send message".
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box {
-                IconButton(
-                    onClick = { attaching = true },
-                    modifier = Modifier.semantics { contentDescription = "Add an attachment" },
-                ) { HuiSymbol("attach_file") }
-                DropdownMenu(attaching, { attaching = false }) {
-                    if (state.photos.isEmpty()) DropdownMenuItem(text = { Text("No photos") }, onClick = {}, enabled = false)
-                    state.photos.forEach { photo ->
-                        DropdownMenuItem(text = { Text(photo.title) }, onClick = {
-                            state.messageAttachment = photo
-                            attaching = false
-                        })
+        // Reference composer: pill container (attach +, text, emoji, media
+        // inside) with a circular voice/send button outside it.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box {
+                    IconButton(
+                        onClick = { attaching = true },
+                        modifier = Modifier.semantics { contentDescription = "Add an attachment" },
+                    ) { HuiSymbol("add") }
+                    DropdownMenu(attaching, { attaching = false }) {
+                        if (state.photos.isEmpty()) DropdownMenuItem(text = { Text("No photos") }, onClick = {}, enabled = false)
+                        state.photos.forEach { photo ->
+                            DropdownMenuItem(text = { Text(photo.title) }, onClick = {
+                                state.messageAttachment = photo
+                                attaching = false
+                            })
+                        }
                     }
                 }
+                TextField(
+                    state.messageDraft, { state.messageDraft = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Text message") },
+                    maxLines = 4,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                    ),
+                )
+                IconButton(
+                    onClick = { state.showEmojiPicker = !state.showEmojiPicker },
+                    modifier = Modifier.semantics { contentDescription = "Emoji" },
+                ) { HuiSymbol("sentiment_satisfied") }
+                IconButton(
+                    onClick = { attaching = true },
+                    modifier = Modifier.semantics { contentDescription = "Show attach media screen" },
+                ) { HuiSymbol("image") }
             }
-            IconButton(
-                onClick = { state.showEmojiPicker = !state.showEmojiPicker },
-                modifier = Modifier.semantics { contentDescription = "Emoji" },
-            ) { HuiSymbol("sentiment_satisfied") }
-            OutlinedTextField(
-                state.messageDraft, { state.messageDraft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Send message") },
-                maxLines = 4,
-            )
-            Spacer(Modifier.width(4.dp))
-            // conversation_message_contact_icon_size = 42dp send area.
-            IconButton(
-                onClick = { state.sendMessage() },
-                enabled = state.messageDraft.isNotBlank() || state.messageAttachment != null,
-                modifier = Modifier.size(42.dp).semantics { contentDescription = "Send Message" },
-            ) { HuiSymbol("send") }
+            Spacer(Modifier.width(8.dp))
+            val canSend = state.messageDraft.isNotBlank() || state.messageAttachment != null
+            Box(
+                Modifier.size(56.dp).clip(CircleShape)
+                    .background(if (canSend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer)
+                    .clickable {
+                        if (canSend) state.sendMessage()
+                        else state.messagesMessage = "Voice messages are unavailable in this preview"
+                    }
+                    .semantics {
+                        contentDescription = if (canSend) "Send Message" else "Show record a voice message screen"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (canSend) {
+                    HuiSymbol("send", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                } else {
+                    HuiSymbol("mic", tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                }
+            }
         }
     }
     if (showDeleteDialog) {
@@ -1241,13 +1297,6 @@ private fun MessageBubble(state: AppsState, thread: Conversation, index: Int, me
                 }
             }
         }
-        // conversation_status_text_size = 12sp metadata under the bubble.
-        Text(
-            message.time,
-            Modifier.padding(top = 12.dp),
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
