@@ -88,6 +88,7 @@ import com.hui.tokens.keyguard.SceneSwipeCommit
 import com.hui.tokens.keyguard.BouncerPinShapes
 import com.hui.tokens.keyguard.BouncerPatternTokens
 import com.hui.tokens.keyguard.KeyguardClockTokens
+import com.hui.tokens.statusbar.BluetoothDetailTokens
 import com.hui.tokens.keyguard.KeyguardLayoutTokens
 import com.hui.tokens.keyguard.KeyguardSceneLayout
 import com.hui.tokens.color.LocalAndroidColors
@@ -1375,46 +1376,47 @@ private fun TileDetail(state: SystemUiState, id: String, onOpenApp: (String) -> 
                 }
             }
             "bluetooth" -> {
-                // Reference Bluetooth panel: centered subtitle + scan progress,
-                // Use Bluetooth switch, Pair new device row, filled Done.
-                // Paired-device rows are omitted: the device catalog lives in
-                // SettingsState (hui-settings), which SystemUI cannot read;
-                // the reference emulator state (none paired) shows the same rows.
+                // BluetoothTileDialogDelegate / bluetooth_tile_dialog.xml @ 008444ab: subtitle, a 152x4dp scan strip (the indeterminate
+                // progress is idle), the "Use Bluetooth" 68dp row, the 64dp "Pair new device" row, and a filled Done with 24dp side margins.
+                // Paired-device rows are omitted: the device catalog lives in SettingsState (hui-settings), which SystemUI cannot read.
+                val bt = BluetoothDetailTokens
                 Text(
                     "Tap to connect or disconnect a device",
-                    Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodyMedium,
+                    Modifier.fillMaxWidth().padding(start = bt.SUBTITLE_PADDING_START_DP.dp, end = bt.SUBTITLE_PADDING_END_DP.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = bt.SUBTITLE_SIZE_SP.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
-                Spacer(Modifier.height(12.dp))
                 Box(
-                    Modifier.fillMaxWidth(.6f).align(Alignment.CenterHorizontally).height(4.dp)
-                        .clip(RoundedCornerShape(50))
+                    Modifier.padding(top = bt.PROGRESS_TOP_MARGIN_DP.dp).align(Alignment.CenterHorizontally)
+                        .size(width = bt.PROGRESS_WIDTH_DP.dp, height = bt.PROGRESS_HEIGHT_DP.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                ) {
-                    Box(
-                        Modifier.fillMaxHeight().fillMaxWidth(.1f)
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.primary),
+                )
+                Spacer(Modifier.height(bt.SCROLL_TOP_MARGIN_DP.dp))
+                Row(Modifier.fillMaxWidth().heightIn(min = bt.TOGGLE_ROW_HEIGHT_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Use Bluetooth",
+                        Modifier.weight(1f).padding(start = bt.TOGGLE_TEXT_PADDING_START_DP.dp, end = bt.TOGGLE_TEXT_PADDING_END_DP.dp),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = bt.TOGGLE_TEXT_SIZE_SP.sp),
                     )
+                    Box(Modifier.padding(end = bt.TOGGLE_SWITCH_PADDING_END_DP.dp)) {
+                        Switch(state.bluetooth, { state.bluetooth = it }, modifier = Modifier.semantics { contentDescription = "Use Bluetooth" })
+                    }
                 }
-                Spacer(Modifier.height(20.dp))
-                SystemToggle("Use Bluetooth", state.bluetooth) { state.bluetooth = it }
                 if (state.bluetooth) {
                     Row(
-                        Modifier.fillMaxWidth().clickable { state.toast = "Pairing is unavailable in this preview" }
-                            .semantics { contentDescription = "Pair new device" }
-                            .padding(vertical = 16.dp),
+                        Modifier.fillMaxWidth().heightIn(min = bt.DEVICE_ROW_HEIGHT_DP.dp).clickable { state.toast = "Pairing is unavailable in this preview" }
+                            .padding(start = bt.DEVICE_ROW_PADDING_START_DP.dp)
+                            .semantics { contentDescription = "Pair new device" },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         HuiSymbol("add")
                         Spacer(Modifier.width(16.dp))
-                        Text("Pair new device", style = MaterialTheme.typography.bodyLarge)
+                        Text("Pair new device", style = MaterialTheme.typography.bodyLarge.copy(fontSize = bt.DEVICE_ROW_TEXT_SIZE_SP.sp))
                     }
                 }
-                Spacer(Modifier.height(20.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth().padding(start = bt.DIALOG_SIDE_PADDING_DP.dp, end = bt.DIALOG_SIDE_PADDING_DP.dp,
+                    top = bt.DONE_MARGIN_TOP_DP.dp, bottom = bt.DIALOG_BOTTOM_PADDING_DP.dp), horizontalArrangement = Arrangement.End) {
                     Button(
                         onClick = { state.detailTile = null },
                         shape = RoundedCornerShape(50),

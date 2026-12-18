@@ -425,6 +425,15 @@ class TokensVerificationTest {
     }
 
     @Test
+    fun bluetoothDetailDialogMatchesPinnedLayout() {
+        val b = com.hui.tokens.statusbar.BluetoothDetailTokens
+        assertEquals(152f, b.PROGRESS_WIDTH_DP); assertEquals(4f, b.PROGRESS_HEIGHT_DP); assertEquals(16f, b.PROGRESS_TOP_MARGIN_DP)
+        assertEquals(21f, b.SCROLL_TOP_MARGIN_DP); assertEquals(145f, b.SCROLL_MIN_HEIGHT_DP); assertEquals(68f, b.TOGGLE_ROW_HEIGHT_DP)
+        assertEquals(40f, b.TOGGLE_SWITCH_PADDING_END_DP); assertEquals(64f, b.DEVICE_ROW_HEIGHT_DP); assertEquals(26f, b.DEVICE_ROW_PADDING_START_DP)
+        assertEquals(24f, b.DIALOG_SIDE_PADDING_DP); assertEquals(18f, b.DIALOG_BOTTOM_PADDING_DP); assertEquals(9f, b.DONE_MARGIN_TOP_DP)
+    }
+
+    @Test
     fun patternMinimumLengthMatchesLockPatternUtils() {
         assertEquals(4, com.hui.tokens.keyguard.BouncerContentTokens.MIN_PATTERN_LENGTH)
     }
