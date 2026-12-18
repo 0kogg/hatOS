@@ -40,7 +40,8 @@ fun main() {
     phone.launcher.darkTheme = false; check(!system.darkTheme)
     system.toggleTile("airplane"); check(system.airplane && system.mobileData)
     system.wifi = false; check(!system.tileActive("internet"))
-    system.toggleTile("bluetooth"); check(system.bluetooth)
+    check(system.bluetooth) // D1.5: default on
+    system.toggleTile("bluetooth"); check(!system.bluetooth)
     val previous = system.tiles.toList(); system.moveTile(previous[1], -1); check(system.tiles[0] == previous[1])
     system.moveTile("not-a-tile", 1)
     system.notifications.add(PhoneNotification("ongoing", "files", "Files", "download", "Download", "Working", ongoing = true))
